@@ -1,3 +1,4 @@
+export type WiperMode = 'OFF' | 'LOW' | 'HIGH'
 export type IgnitionState = 'OFF' | 'STARTING' | 'RUNNING' | 'STOPPING'
 export interface EngineOptions { idleRpm: number; maxRpm: number; startDuration: number; stopDuration: number }
 
@@ -11,6 +12,23 @@ export class CarState {
   leftIndicator = false
   rightIndicator = false
   hazardLights = false
+  brakeLights = false
+  reverseLights = false
+  wiperMode: WiperMode = 'OFF'
+  /** Half cycle in seconds: 80 flashes/minute at the default value. */
+  blinkInterval = 0.375
+  private blinkElapsed = 0
+  get blinkOn() { return (this.leftIndicator || this.rightIndicator || this.hazardLights) && this.blinkElapsed < this.blinkInterval }
+  toggleHeadlights = () => { this.headlights = !this.headlights }
+  toggleIndicator = (side: 'left' | 'right') => {
+    const active = !this.hazardLights && (side === 'left' ? this.leftIndicator : this.rightIndicator)
+    this.hazardLights = false
+    this.leftIndicator = side === 'left' && !active
+    this.rightIndicator = side === 'right' && !active
+    this.blinkElapsed = 0
+  }
+  toggleHazards = () => { this.hazardLights = !this.hazardLights; this.leftIndicator = false; this.rightIndicator = false; this.blinkElapsed = 0 }
+  cycleWipers = () => { this.wiperMode = this.wiperMode === 'OFF' ? 'LOW' : this.wiperMode === 'LOW' ? 'HIGH' : 'OFF' }
   readonly options: EngineOptions
   private elapsed = 0
   private stopRpm = 0
@@ -36,6 +54,10 @@ export class CarState {
   setThrottle(value: number) { this.throttle = this.engineRunning && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0 }
   update(delta: number) {
     if (!Number.isFinite(delta) || delta <= 0) return
+    if (!Number.isFinite(this.blinkInterval) || this.blinkInterval <= 0) this.blinkInterval = 0.375
+    this.blinkElapsed = this.leftIndicator || this.rightIndicator || this.hazardLights ? (this.blinkElapsed + delta) % (2 * this.blinkInterval) : 0
+    if (Math.abs(this.blinkElapsed - this.blinkInterval) < 1e-9) this.blinkElapsed = this.blinkInterval
+    if (2 * this.blinkInterval - this.blinkElapsed < 1e-9) this.blinkElapsed = 0
     // Consume time in bounded steps, retaining transition remainder after a frame stall.
     let remaining = delta
     while (remaining > 1e-9) {

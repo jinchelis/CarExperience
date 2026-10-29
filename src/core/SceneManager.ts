@@ -5,6 +5,8 @@ export class SceneManager {
   readonly vehicle = new Group()
   private environment
   private ground = new Mesh(new PlaneGeometry(1, 1), new MeshStandardMaterial({ color: 0x202227, roughness: 0.9 }))
+  private fill = new DirectionalLight(0xe5efff, 1.5)
+  private hemisphere = new HemisphereLight(0xf4f6ff, 0x424044, 1)
   private key = new DirectionalLight(0xfff5e9, 3)
   constructor(renderer: WebGLRenderer) {
     this.scene.background = new Color(0x25282d)
@@ -20,9 +22,8 @@ export class SceneManager {
     this.ground.receiveShadow = true
     this.key.castShadow = true
     this.key.shadow.mapSize.set(2048, 2048)
-    const fill = new DirectionalLight(0xe5efff, 1.5)
-    fill.position.set(-3, 2, -4)
-    this.scene.add(this.vehicle, this.ground, this.key, this.key.target, fill, new HemisphereLight(0xf4f6ff, 0x424044, 1))
+    this.fill.position.set(-3, 2, -4)
+    this.scene.add(this.vehicle, this.ground, this.key, this.key.target, this.fill, this.hemisphere)
   }
   fit(size: Vector3) {
     const span = Math.max(size.x, size.y, size.z)
@@ -38,6 +39,15 @@ export class SceneManager {
     camera.far = span * 6
     camera.updateProjectionMatrix()
     this.key.shadow.normalBias = span * 0.001
+  }
+  /** Used only by the development headlight preview; production always starts in studio mode. */
+  previewDusk(enabled: boolean) {
+    this.key.intensity = enabled ? 0.25 : 3
+    this.fill.intensity = enabled ? 0.1 : 1.5
+    this.hemisphere.intensity = enabled ? 0.18 : 1
+    this.scene.environmentIntensity = enabled ? 0.12 : 0.65
+    ;(this.scene.background as Color).set(enabled ? 0x111824 : 0x25282d)
+    if (this.scene.fog) this.scene.fog.color.set(enabled ? 0x111824 : 0x25282d)
   }
   dispose() {
     this.scene.traverse(node => {

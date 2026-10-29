@@ -1,3 +1,9 @@
+import { HeadlightCalibration } from '../debug/HeadlightCalibration'
+import { ExteriorLights } from '../car/ExteriorLights'
+import { createWiperAssembly, type WiperAssembly } from '../car/WiperAssembly'
+import { WiperController } from '../car/WiperController'
+import { VehicleInput } from '../car/VehicleInput'
+import { VehicleDiagnostics } from '../debug/VehicleDiagnostics'
 import { createNeedleAssembly, type NeedleAssembly } from '../car/NeedleAssembly'
 import { DashboardController } from '../car/DashboardController'
 import { GaugeCalibration } from '../debug/GaugeCalibration'
@@ -18,6 +24,12 @@ import { SteeringController } from '../car/SteeringController'
 import { CameraManager } from '../camera/CameraManager'
 import { CockpitCalibration } from '../debug/CockpitCalibration'
 export class Experience {
+  private headlightCalibration?: HeadlightCalibration
+  private exteriorLights?: ExteriorLights
+  private wiperAssembly?: WiperAssembly
+  private wipers?: WiperController
+  private vehicleInput?: VehicleInput
+  private vehicleDiagnostics?: VehicleDiagnostics
   readonly carState = new CarState()
   private engineInput?: EngineInput
   private engineAudio = new EngineAudioController()
@@ -75,6 +87,11 @@ export class Experience {
       this.controls.minDistance = this.radius * 0.15
       this.camera.far = this.radius * 100
       this.frameModel()
+      this.exteriorLights = new ExteriorLights(gltf.scene)
+      this.exteriorLights.update(this.carState)
+      this.wiperAssembly = createWiperAssembly(gltf.scene)
+      this.wipers = new WiperController(this.wiperAssembly)
+      this.vehicleInput = new VehicleInput(this.carState)
       this.dashboard = new DashboardLighting(gltf.scene)
       this.dashboard.update(this.carState)
       this.steeringAssembly = createSteeringAssembly(gltf.scene)
@@ -87,6 +104,8 @@ export class Experience {
       if (import.meta.env.DEV) this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
       if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
       if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
+      if (this.inspector) this.vehicleDiagnostics = new VehicleDiagnostics(this.inspector.element, this.carState)
+      if (this.inspector) this.headlightCalibration = new HeadlightCalibration(this.inspector.element, this.exteriorLights, this.carState, this.studio)
       this.overlay.ready(size, summary.nodeCount, summary.meshCount)
       console.info('SLS AMG dimensions (model units, X/Y/Z):', size.toArray())
     } catch (error) {
@@ -121,12 +140,15 @@ export class Experience {
     else this.controls.update(Math.min(delta, 0.1))
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
     this.carState.update(delta)
+    this.exteriorLights?.update(this.carState)
+    this.wipers?.update(delta, this.carState)
     this.gauges?.update(this.carState)
     this.dashboard?.update(this.carState)
     this.engineAudio.update(this.carState)
+    this.headlightCalibration?.update()
     this.calibration?.update()
     this.steering?.update(delta)
-    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W stationary rev\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'available' : 'silent (no local assets)'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}`)
+    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W stationary rev\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'available' : 'silent (no local assets)'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}`)
     this.overlay.update(delta)
     this.renderer.render(this.studio.scene, this.cameras?.camera ?? this.camera)
   }
@@ -134,11 +156,16 @@ export class Experience {
     this.disposed = true
     this.renderer.setAnimationLoop(null)
     window.removeEventListener('resize', this.resize)
+    this.headlightCalibration?.dispose()
+    this.vehicleDiagnostics?.dispose()
     this.gaugeCalibration?.dispose()
     this.calibration?.dispose()
     this.cameras?.dispose()
     this.controls.dispose()
     this.inspector?.dispose()
+    this.vehicleInput?.dispose()
+    this.wiperAssembly?.dispose()
+    this.exteriorLights?.dispose()
     this.engineInput?.dispose()
     this.engineAudio.dispose()
     this.needleAssembly?.dispose()

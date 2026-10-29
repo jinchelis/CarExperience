@@ -1,7 +1,7 @@
 import { Matrix3, Vector3, type BufferGeometry } from 'three'
 
 /** Least-variance plane of unique rim samples (Jacobi eigensolver, symmetric covariance). */
-function plane(points: Vector3[]) {
+export function fitPlane(points: Vector3[]) {
   const center = points.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(points.length)
   const a = [[0,0,0],[0,0,0],[0,0,0]], v = [[1,0,0],[0,1,0],[0,0,1]]
   for (const point of points) {
@@ -31,12 +31,12 @@ export function fitSteeringRim(geometry: BufferGeometry, triangles: number[]) {
     unique.set(p.toArray().join(','),p)
   }
   const points=[...unique.values()]
-  const initial=plane(points)
+  const initial=fitPlane(points)
   // Rim samples are outside 78% of maximum radial extent; excludes hub/spokes.
   const radial=(p:Vector3)=>p.clone().sub(initial.center).projectOnPlane(initial.axis).length()
   const radius=Math.max(...points.map(radial))
   const rim=points.filter(p=>radial(p)>radius*0.78)
-  const {center,axis}=plane(rim)
+  const {center,axis}=fitPlane(rim)
   const u=new Vector3(1,0,0).projectOnPlane(axis).normalize(),w=new Vector3().crossVectors(axis,u)
   let xx=0,xy=0,yy=0,x=0,y=0,bx=0,by=0,b=0
   for(const p of rim){const d=p.clone().sub(center),i=d.dot(u),j=d.dot(w),r=i*i+j*j;xx+=i*i;xy+=i*j;yy+=j*j;x+=i;y+=j;bx+=i*r;by+=j*r;b+=r}

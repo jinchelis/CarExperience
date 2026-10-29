@@ -8,6 +8,8 @@ import { Overlay } from '../debug/Overlay'
 import { VisualMeshInspector } from '../debug/VisualMeshInspector'
 import { createSteeringAssembly, type SteeringAssembly } from '../car/SteeringAssembly'
 import { SteeringController } from '../car/SteeringController'
+import { CameraManager } from '../camera/CameraManager'
+import { CockpitCalibration } from '../debug/CockpitCalibration'
 export class Experience {
   private renderer
   private studio
@@ -17,6 +19,8 @@ export class Experience {
   private inspector?: VisualMeshInspector
   private steering?: SteeringController
   private steeringAssembly?: SteeringAssembly
+  private cameras?: CameraManager
+  private calibration?: CockpitCalibration
   private previousTime = 0
   private disposed = false
   private radius = 1
@@ -59,7 +63,9 @@ export class Experience {
       this.frameModel()
       this.steeringAssembly = createSteeringAssembly(gltf.scene)
       this.steering = new SteeringController(this.steeringAssembly)
+      this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly)
       if (import.meta.env.DEV) this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
+      if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
       this.overlay.ready(size, summary.nodeCount, summary.meshCount)
       console.info('SLS AMG dimensions (model units, X/Y/Z):', size.toArray())
     } catch (error) {
@@ -85,21 +91,26 @@ export class Experience {
     this.camera.updateProjectionMatrix()
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.renderer.setSize(width, height)
-    if (this.studio.vehicle.children.length) this.frameModel()
+    this.cameras?.resize(this.camera.aspect)
   }
   private animate = (time: number) => {
     const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
     this.previousTime = time
-    this.controls.update(Math.min(delta, 0.1))
+    if (this.cameras) this.cameras.update(delta)
+    else this.controls.update(Math.min(delta, 0.1))
+    if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
+    this.calibration?.update()
     this.steering?.update(delta)
     if (this.inspector && this.steering) this.inspector.setSteeringInfo(this.steering.debugText)
     this.overlay.update(delta)
-    this.renderer.render(this.studio.scene, this.camera)
+    this.renderer.render(this.studio.scene, this.cameras?.camera ?? this.camera)
   }
   dispose() {
     this.disposed = true
     this.renderer.setAnimationLoop(null)
     window.removeEventListener('resize', this.resize)
+    this.calibration?.dispose()
+    this.cameras?.dispose()
     this.controls.dispose()
     this.inspector?.dispose()
     this.steering?.dispose()

@@ -107,6 +107,7 @@ export class VisualMeshInspector {
   }
 
   private setEnabled(enabled: boolean) {
+    this.canvas.dispatchEvent(new CustomEvent('inspectionchange', { detail: enabled }))
     this.islands?.disable()
     this.islandControls.hidden = true
     this.islandButton.textContent = 'Object_20 islands: OFF'
@@ -122,6 +123,9 @@ export class VisualMeshInspector {
   setSteeringInfo(text: string) {
     if (this.enabled && this.steeringInfo.textContent !== text) this.steeringInfo.textContent = text
   }
+
+  get element() { return this.panel }
+  setCamera(camera: Camera) { this.camera = camera }
 
   private keyDown = (event: KeyboardEvent) => {
     if (event.key === 'F1') {

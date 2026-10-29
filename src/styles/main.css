@@ -28,3 +28,12 @@ header { text-shadow: 0 2px 14px #0009; }
 @media (max-width: 600px) { .inspector-toggle { top: 128px; right: 16px; } .mesh-inspector { top: 168px; right: 16px; max-height: calc(100dvh - 285px); } }
 .inspector-actions[hidden] { display: none; }
 .inspector-actions input { width: 95px; color: #eef0f3; background: #323841; border: 1px solid #ffffff30; border-radius: 4px; padding: 6px; }
+.camera-toggle { position: absolute; z-index: 2; left: 40px; bottom: 68px; color: #edf0f4; background: #191d24d9; border: 1px solid #ffffff25; border-radius: 5px; padding: 9px 13px; font: 11px Arial, sans-serif; cursor: pointer; }
+.camera-hint { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); padding: 9px 14px; background: #191d24df; border-radius: 5px; color: #e4e9f0; font-size: 11px; text-align: center; pointer-events: none; max-width: 85vw; width: max-content; }
+.cockpit-calibration { border-top: 1px solid #ffffff25; margin-top: 14px; padding-top: 12px; font-size: 11px; }
+.cockpit-calibration summary { cursor: pointer; margin-bottom: 10px; }
+.cockpit-calibration label { display: inline-flex; align-items: center; gap: 5px; margin: 0 8px 8px 0; }
+.cockpit-calibration input { width: 76px; padding: 5px; background: #323841; border: 1px solid #ffffff30; color: #eef0f3; border-radius: 4px; }
+.cockpit-calibration button { margin: 0 6px 6px 0; }
+#app:has(.camera-toggle[aria-pressed="true"]) footer { display: none; }
+@media(max-width:600px) { .camera-toggle { left: 24px; bottom: 55px; } .camera-hint { bottom: 12px; font-size: 10px; } }

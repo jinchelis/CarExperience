@@ -1,0 +1,156 @@
+import { Euler, PerspectiveCamera, Vector3, MathUtils, type Mesh } from 'three'
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import type { SteeringAssembly } from '../car/SteeringAssembly'
+
+export type CameraMode = 'orbit' | 'cockpit'
+export class CameraManager {
+  mode: CameraMode = 'orbit'
+  readonly cockpit = new PerspectiveCamera(64, 1, 0.005, 1000)
+  readonly eye: Vector3
+  readonly limits = { yaw: 100, pitchUp: 45, pitchDown: 50 }
+  private source: Mesh
+  private orbit: PerspectiveCamera
+  private controls: OrbitControls
+  private canvas: HTMLCanvasElement
+  private yaw = 0
+  private pitch = -5 * Math.PI / 180
+  private targetYaw = 0
+  private targetPitch = this.pitch
+  private inspecting = false
+  private drag: { id: number; x: number; y: number } | null = null
+  private dragged = false
+  private hint = document.createElement('div')
+  private toggle = document.createElement('button')
+
+  constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly) {
+    this.source = assembly.source
+    this.orbit = orbit
+    this.controls = controls
+    this.canvas = canvas
+    // Eye estimate: 50 cm back along the measured column axis + 8 cm vertically.
+    // Uses Object_20 local units and its full imported/placement transform chain.
+    this.eye = assembly.fit.pivot.clone().addScaledVector(assembly.fit.axis, 0.50).add(new Vector3(0, 0.08, 0))
+    this.cockpit.far = orbit.far
+    this.resize(orbit.aspect)
+    this.toggle.className = 'camera-toggle'
+    this.toggle.type = 'button'
+    this.toggle.onclick = () => this.switchMode()
+    this.hint.className = 'camera-hint'
+    this.hint.setAttribute('role', 'status')
+    container.append(this.toggle, this.hint)
+    this.refreshUI()
+    window.addEventListener('keydown', this.keyDown)
+    document.addEventListener('mousemove', this.mouseMove)
+    document.addEventListener('pointerlockchange', this.lockChange)
+    document.addEventListener('pointerlockerror', this.lockError)
+    canvas.addEventListener('click', this.requestLook)
+    canvas.addEventListener('pointerdown', this.pointerDown)
+    canvas.addEventListener('pointermove', this.pointerMove)
+    canvas.addEventListener('pointerup', this.pointerUp)
+    canvas.addEventListener('pointercancel', this.pointerUp)
+    canvas.addEventListener('inspectionchange', this.inspectionChange)
+  }
+  get camera() { return this.mode === 'orbit' ? this.orbit : this.cockpit }
+  switchMode() {
+    this.mode = this.mode === 'orbit' ? 'cockpit' : 'orbit'
+    this.releaseLook()
+    this.controls.enabled = this.mode === 'orbit'
+    this.refreshUI()
+    this.update(0)
+  }
+  private refreshUI() {
+    this.toggle.textContent = `C — ${this.mode === 'orbit' ? 'Enter cockpit' : 'Return to orbit'}`
+    this.toggle.setAttribute('aria-pressed', String(this.mode === 'cockpit'))
+    this.hint.hidden = this.mode !== 'cockpit'
+    this.hint.textContent = this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc to release · C to exit · A/D to steer' : 'Click or drag to look · Esc to release · C to exit · A/D to steer'
+  }
+  private keyDown = (event: KeyboardEvent) => {
+    if (event.code === 'Escape') { this.releaseLook(); return }
+    const target = event.target
+    if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName))) return
+    if (event.code === 'KeyC' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); this.switchMode() }
+  }
+  private requestLook = () => {
+    if (this.dragged) { this.dragged = false; return }
+    if (this.mode !== 'cockpit' || this.inspecting || document.pointerLockElement === this.canvas) return
+    if (!this.canvas.requestPointerLock) { this.lockError(); return }
+    const request = this.canvas.requestPointerLock()
+    request?.catch(this.lockError)
+  }
+  private lockChange = () => this.refreshUI()
+  private lockError = () => { this.hint.textContent = 'Drag to look (pointer lock unavailable) · C to return to orbit' }
+  private releaseLook() {
+    if (this.drag && this.canvas.hasPointerCapture(this.drag.id)) this.canvas.releasePointerCapture(this.drag.id)
+    this.drag = null
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock()
+  }
+  private inspectionChange = (event: Event) => {
+    this.inspecting = (event as CustomEvent<boolean>).detail
+    if (this.inspecting) this.releaseLook()
+    this.refreshUI()
+  }
+  private mouseMove = (event: MouseEvent) => {
+    if (this.mode !== 'cockpit' || this.inspecting || document.pointerLockElement !== this.canvas) return
+    this.look(event.movementX, event.movementY)
+  }
+  private pointerDown = (event: PointerEvent) => {
+    if (this.mode !== 'cockpit' || this.inspecting || event.button !== 0 || document.pointerLockElement) return
+    this.dragged = false
+    this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    this.canvas.setPointerCapture(event.pointerId)
+  }
+  private pointerMove = (event: PointerEvent) => {
+    if (!this.drag || event.pointerId !== this.drag.id || document.pointerLockElement) return
+    const dx = event.clientX-this.drag.x, dy = event.clientY-this.drag.y
+    if (dx || dy) this.dragged = true
+    this.look(dx, dy)
+    this.drag.x = event.clientX; this.drag.y = event.clientY
+  }
+  private pointerUp = () => {
+    if (this.drag && this.canvas.hasPointerCapture(this.drag.id)) this.canvas.releasePointerCapture(this.drag.id)
+    this.drag = null
+  }
+  private look(dx: number, dy: number) {
+    // Relative pointer movement is already independent of frame rate; smoothing uses delta time.
+    this.targetYaw = MathUtils.clamp(this.targetYaw - dx * 0.002, -MathUtils.degToRad(this.limits.yaw), MathUtils.degToRad(this.limits.yaw))
+    this.targetPitch = MathUtils.clamp(this.targetPitch - dy * 0.002, -MathUtils.degToRad(this.limits.pitchDown), MathUtils.degToRad(this.limits.pitchUp))
+  }
+  resize(aspect: number) { this.cockpit.aspect = aspect; this.cockpit.updateProjectionMatrix() }
+  resetLook() { this.targetYaw = this.yaw = 0; this.targetPitch = this.pitch = MathUtils.degToRad(-5) }
+  update(delta: number) {
+    if (this.mode === 'orbit') this.controls.update(Math.min(delta, 0.1))
+    const blend = 1 - Math.exp(-18 * Math.min(delta, 0.1))
+    this.yaw = MathUtils.lerp(this.yaw, this.targetYaw, blend)
+    this.pitch = MathUtils.lerp(this.pitch, this.targetPitch, blend)
+    this.source.updateWorldMatrix(true, false)
+    this.cockpit.position.copy(this.source.localToWorld(this.eye.clone()))
+    // +Z is forward in Object_20; imported rotations are applied via transformDirection.
+    const direction = new Vector3(0, 0, -1).applyEuler(new Euler(this.pitch, this.yaw + Math.PI, 0, 'YXZ')).transformDirection(this.source.matrixWorld)
+    this.cockpit.up.set(0, 1, 0).transformDirection(this.source.matrixWorld)
+    this.cockpit.lookAt(this.cockpit.position.clone().add(direction))
+  }
+  get config() {
+    return { coordinateSpace: 'Object_20 local', eye: this.eye.toArray(), forward: new Vector3(0,0,-1).applyEuler(new Euler(this.pitch,this.yaw+Math.PI,0,'YXZ')).toArray(), yawDegrees: MathUtils.radToDeg(this.yaw), initialPitchDegrees: MathUtils.radToDeg(this.pitch), fov: this.cockpit.fov, near: this.cockpit.near, lookLimitsDegrees: this.limits }
+  }
+  get debugText() {
+    return `Eye (Object_20 local): ${this.eye.toArray().map(n=>n.toFixed(4)).join(', ')}\nEye (world): ${this.cockpit.position.toArray().map(n=>n.toFixed(4)).join(', ')}\nLook (world): ${this.cockpit.getWorldDirection(new Vector3()).toArray().map(n=>n.toFixed(3)).join(', ')}\nFOV: ${this.cockpit.fov}° · Yaw: ${MathUtils.radToDeg(this.yaw).toFixed(1)}° · Pitch: ${MathUtils.radToDeg(this.pitch).toFixed(1)}°`
+  }
+  dispose() {
+    this.releaseLook()
+    window.removeEventListener('keydown',this.keyDown)
+    document.removeEventListener('mousemove',this.mouseMove)
+    document.removeEventListener('pointerlockchange',this.lockChange)
+    document.removeEventListener('pointerlockerror',this.lockError)
+    this.canvas.removeEventListener('click',this.requestLook)
+    this.canvas.removeEventListener('pointerdown',this.pointerDown)
+    this.canvas.removeEventListener('pointermove',this.pointerMove)
+    this.canvas.removeEventListener('pointerup',this.pointerUp)
+    this.canvas.removeEventListener('pointercancel',this.pointerUp)
+    this.canvas.removeEventListener('inspectionchange',this.inspectionChange)
+    this.toggle.remove();this.hint.remove()
+  }
+}
+
+
+
+

@@ -1,0 +1,98 @@
+import { Box3, Mesh, PerspectiveCamera, Vector3 } from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { AssetManager } from './AssetManager'
+import { createRenderer } from './Renderer'
+import { SceneManager } from './SceneManager'
+import { inspectModel } from '../debug/ModelInspector'
+import { Overlay } from '../debug/Overlay'
+export class Experience {
+  private renderer
+  private studio
+  private camera = new PerspectiveCamera(40, 1, 0.01, 1000)
+  private controls
+  private overlay
+  private previousTime = 0
+  private disposed = false
+  private radius = 1
+  private container: HTMLElement
+  constructor(container: HTMLElement) {
+    this.container = container
+    this.overlay = new Overlay(container)
+    this.renderer = createRenderer(container)
+    this.studio = new SceneManager(this.renderer)
+    this.camera.position.set(6, 3, 6)
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement)
+    this.controls.enableDamping = true
+    this.controls.dampingFactor = 0.07
+    this.controls.maxPolarAngle = Math.PI / 2 - 0.02
+    window.addEventListener('resize', this.resize)
+    this.resize()
+  }
+  async start() {
+    this.renderer.setAnimationLoop(this.animate)
+    try {
+      const gltf = await new AssetManager().loadCar(event => this.overlay.progress(event))
+      this.studio.vehicle.add(gltf.scene)
+      if (this.disposed) { this.studio.dispose(); return }
+      const summary = inspectModel(gltf.scene)
+      const bounds = new Box3().setFromObject(gltf.scene, true)
+      const size = bounds.getSize(new Vector3())
+      if (bounds.isEmpty() || !size.toArray().every(Number.isFinite) || size.length() === 0) throw new Error('Model has no finite bounding box.')
+      const center = bounds.getCenter(new Vector3())
+      // Only the placement wrapper moves; imported mesh transforms/materials stay intact.
+      this.studio.vehicle.position.set(-center.x, -bounds.min.y, -center.z)
+      gltf.scene.traverse(node => {
+        if (node instanceof Mesh) { node.castShadow = true; node.receiveShadow = true }
+      })
+      this.studio.fit(size)
+      this.radius = size.length() / 2
+      this.controls.target.set(0, size.y / 2, 0)
+      this.camera.near = this.radius / 100
+      this.controls.minDistance = this.radius * 0.15
+      this.camera.far = this.radius * 100
+      this.frameModel()
+      this.overlay.ready(size, summary.nodeCount, summary.meshCount)
+      console.info('SLS AMG dimensions (model units, X/Y/Z):', size.toArray())
+    } catch (error) {
+      if (this.disposed) return
+      console.error('SLS AMG loading/initialization failed:', error)
+      this.overlay.error()
+    }
+  }
+  private frameModel() {
+    const vertical = this.camera.fov * Math.PI / 360
+    const horizontal = Math.atan(Math.tan(vertical) * this.camera.aspect)
+    const distance = this.radius / Math.sin(Math.min(vertical, horizontal)) * 1.12
+    this.controls.maxDistance = Math.max(this.radius * 12, distance * 2)
+    this.camera.far = Math.max(this.radius * 100, distance * 3)
+    this.camera.position.copy(this.controls.target).add(new Vector3(1.25, 0.65, 1.5).normalize().multiplyScalar(distance))
+    this.camera.updateProjectionMatrix()
+    this.controls.update()
+  }
+  private resize = () => {
+    const width = Math.max(1, this.container.clientWidth)
+    const height = Math.max(1, this.container.clientHeight)
+    this.camera.aspect = width / height
+    this.camera.updateProjectionMatrix()
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    this.renderer.setSize(width, height)
+    if (this.studio.vehicle.children.length) this.frameModel()
+  }
+  private animate = (time: number) => {
+    const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
+    this.previousTime = time
+    this.controls.update(Math.min(delta, 0.1))
+    this.overlay.update(delta)
+    this.renderer.render(this.studio.scene, this.camera)
+  }
+  dispose() {
+    this.disposed = true
+    this.renderer.setAnimationLoop(null)
+    window.removeEventListener('resize', this.resize)
+    this.controls.dispose()
+    this.studio.dispose()
+    this.renderer.dispose()
+    this.container.replaceChildren()
+  }
+}
+

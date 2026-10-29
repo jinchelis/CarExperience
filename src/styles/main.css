@@ -15,3 +15,16 @@ footer { position: absolute; bottom: 34px; left: 40px; color: #a9afb9; font-size
 footer span { padding: 0 9px; }
 @media (max-width: 600px) { header { top: 24px; left: 24px; } footer { left: 24px; bottom: 20px; font-size: 10px; } .debug { bottom: 58px; right: 20px; font-size: 9px; } }
 header { text-shadow: 0 2px 14px #0009; }
+.inspector-toggle, .mesh-inspector button { color: #eef0f3; background: #323841; border: 1px solid #ffffff30; border-radius: 4px; padding: 8px 10px; font: 11px Arial, sans-serif; cursor: pointer; }
+.inspector-toggle { position: absolute; top: 24px; right: 24px; z-index: 3; }
+.inspector-toggle[aria-pressed="true"] { border-color: #ffb347; }
+.mesh-inspector { position: absolute; z-index: 3; top: 66px; right: 24px; width: min(390px, calc(100vw - 32px)); max-height: calc(100dvh - 190px); overflow: auto; padding: 16px; border: 1px solid #ffffff25; border-radius: 6px; background: #191d24f5; box-shadow: 0 8px 30px #0005; }
+.mesh-inspector h2 { font-size: 13px; margin: 0 0 10px; }
+.mesh-inspector p, .mesh-inspector [role="status"] { font-size: 11px; line-height: 1.6; color: #bec6d2; }
+.mesh-inspector pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.7 monospace; color: #ffe1ad; user-select: text; }
+.inspector-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mesh-inspector button:disabled { opacity: .4; cursor: default; }
+.mesh-inspector button:focus-visible, .inspector-toggle:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }
+@media (max-width: 600px) { .inspector-toggle { top: 128px; right: 16px; } .mesh-inspector { top: 168px; right: 16px; max-height: calc(100dvh - 285px); } }
+.inspector-actions[hidden] { display: none; }
+.inspector-actions input { width: 95px; color: #eef0f3; background: #323841; border: 1px solid #ffffff30; border-radius: 4px; padding: 6px; }

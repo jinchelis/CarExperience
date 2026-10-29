@@ -5,12 +5,18 @@ import { createRenderer } from './Renderer'
 import { SceneManager } from './SceneManager'
 import { inspectModel } from '../debug/ModelInspector'
 import { Overlay } from '../debug/Overlay'
+import { VisualMeshInspector } from '../debug/VisualMeshInspector'
+import { createSteeringAssembly, type SteeringAssembly } from '../car/SteeringAssembly'
+import { SteeringController } from '../car/SteeringController'
 export class Experience {
   private renderer
   private studio
   private camera = new PerspectiveCamera(40, 1, 0.01, 1000)
   private controls
   private overlay
+  private inspector?: VisualMeshInspector
+  private steering?: SteeringController
+  private steeringAssembly?: SteeringAssembly
   private previousTime = 0
   private disposed = false
   private radius = 1
@@ -51,6 +57,9 @@ export class Experience {
       this.controls.minDistance = this.radius * 0.15
       this.camera.far = this.radius * 100
       this.frameModel()
+      this.steeringAssembly = createSteeringAssembly(gltf.scene)
+      this.steering = new SteeringController(this.steeringAssembly)
+      if (import.meta.env.DEV) this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
       this.overlay.ready(size, summary.nodeCount, summary.meshCount)
       console.info('SLS AMG dimensions (model units, X/Y/Z):', size.toArray())
     } catch (error) {
@@ -82,6 +91,8 @@ export class Experience {
     const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
     this.previousTime = time
     this.controls.update(Math.min(delta, 0.1))
+    this.steering?.update(delta)
+    if (this.inspector && this.steering) this.inspector.setSteeringInfo(this.steering.debugText)
     this.overlay.update(delta)
     this.renderer.render(this.studio.scene, this.camera)
   }
@@ -90,6 +101,9 @@ export class Experience {
     this.renderer.setAnimationLoop(null)
     window.removeEventListener('resize', this.resize)
     this.controls.dispose()
+    this.inspector?.dispose()
+    this.steering?.dispose()
+    this.steeringAssembly?.dispose()
     this.studio.dispose()
     this.renderer.dispose()
     this.container.replaceChildren()

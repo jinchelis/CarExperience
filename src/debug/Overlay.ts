@@ -7,7 +7,7 @@ export class Overlay {
   private details = 'Model: not loaded'
   constructor(container: HTMLElement) {
     container.insertAdjacentHTML('beforeend', `
-      <header><span>STUDIO / 001</span><h1>Mercedes-Benz <strong>SLS AMG</strong></h1><p>2010 · Model exploration</p><p class="vehicle-hints">L lights · Q/R signals · H hazards · X wipers</p></header>
+      <header><span>STUDIO / 001</span><h1>Mercedes-Benz <strong>SLS AMG</strong></h1><p>2010 · Model exploration</p><p class="vehicle-hints">L lights · Q/R signals · H hazards · X wipers · Z/V doors</p></header>
       <div class="loading" role="status" aria-live="polite">Loading SLS AMG…</div>
       <pre class="debug" aria-label="Development statistics"></pre>
       <footer>Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Right-drag to pan</footer>`)

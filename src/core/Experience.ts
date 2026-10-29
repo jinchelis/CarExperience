@@ -1,3 +1,6 @@
+import { createDoorAssembly, type DoorAssembly } from '../car/DoorAssembly'
+import { DoorController } from '../car/DoorController'
+import { DoorCalibration } from '../debug/DoorCalibration'
 import { HeadlightCalibration } from '../debug/HeadlightCalibration'
 import { ExteriorLights } from '../car/ExteriorLights'
 import { createWiperAssembly, type WiperAssembly } from '../car/WiperAssembly'
@@ -24,6 +27,9 @@ import { SteeringController } from '../car/SteeringController'
 import { CameraManager } from '../camera/CameraManager'
 import { CockpitCalibration } from '../debug/CockpitCalibration'
 export class Experience {
+  private doorAssembly?: DoorAssembly
+  private doors?: DoorController
+  private doorCalibration?: DoorCalibration
   private headlightCalibration?: HeadlightCalibration
   private exteriorLights?: ExteriorLights
   private wiperAssembly?: WiperAssembly
@@ -98,6 +104,8 @@ export class Experience {
       this.needleAssembly = createNeedleAssembly(gltf.scene, this.steeringAssembly.movedTriangles)
       this.gauges = new DashboardController(this.needleAssembly)
       this.gauges.update(this.carState)
+      this.doorAssembly = createDoorAssembly(gltf.scene)
+      this.doors = new DoorController(this.doorAssembly)
       this.engineInput = new EngineInput(this.carState)
       this.steering = new SteeringController(this.steeringAssembly)
       this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly)
@@ -106,6 +114,7 @@ export class Experience {
       if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
       if (this.inspector) this.vehicleDiagnostics = new VehicleDiagnostics(this.inspector.element, this.carState)
       if (this.inspector) this.headlightCalibration = new HeadlightCalibration(this.inspector.element, this.exteriorLights, this.carState, this.studio)
+      if (this.inspector && this.doorAssembly && this.doors) this.doorCalibration = new DoorCalibration(this.inspector.element, this.doorAssembly, this.doors, this.carState)
       this.overlay.ready(size, summary.nodeCount, summary.meshCount)
       console.info('SLS AMG dimensions (model units, X/Y/Z):', size.toArray())
     } catch (error) {
@@ -142,13 +151,14 @@ export class Experience {
     this.carState.update(delta)
     this.exteriorLights?.update(this.carState)
     this.wipers?.update(delta, this.carState)
+    this.doors?.update(delta, this.carState)
     this.gauges?.update(this.carState)
     this.dashboard?.update(this.carState)
     this.engineAudio.update(this.carState)
     this.headlightCalibration?.update()
     this.calibration?.update()
     this.steering?.update(delta)
-    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W stationary rev\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'available' : 'silent (no local assets)'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}`)
+    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W stationary rev\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'available' : 'silent (no local assets)'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}`)
     this.overlay.update(delta)
     this.renderer.render(this.studio.scene, this.cameras?.camera ?? this.camera)
   }
@@ -156,6 +166,7 @@ export class Experience {
     this.disposed = true
     this.renderer.setAnimationLoop(null)
     window.removeEventListener('resize', this.resize)
+    this.doorCalibration?.dispose()
     this.headlightCalibration?.dispose()
     this.vehicleDiagnostics?.dispose()
     this.gaugeCalibration?.dispose()
@@ -164,6 +175,7 @@ export class Experience {
     this.controls.dispose()
     this.inspector?.dispose()
     this.vehicleInput?.dispose()
+    this.doorAssembly?.dispose()
     this.wiperAssembly?.dispose()
     this.exteriorLights?.dispose()
     this.engineInput?.dispose()

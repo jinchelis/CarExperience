@@ -12,6 +12,9 @@ export class CarState {
   leftIndicator = false
   rightIndicator = false
   hazardLights = false
+  readonly leftDoor = { targetOpen: false, openness: 0 }
+  readonly rightDoor = { targetOpen: false, openness: 0 }
+  toggleDoor = (side: 'left' | 'right') => { const door = side === 'left' ? this.leftDoor : this.rightDoor; door.targetOpen = !door.targetOpen }
   brakeLights = false
   reverseLights = false
   wiperMode: WiperMode = 'OFF'

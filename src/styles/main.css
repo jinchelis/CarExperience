@@ -37,3 +37,5 @@ header { text-shadow: 0 2px 14px #0009; }
 .cockpit-calibration button { margin: 0 6px 6px 0; }
 #app:has(.camera-toggle[aria-pressed="true"]) footer { display: none; }
 @media(max-width:600px) { .camera-toggle { left: 24px; bottom: 55px; } .camera-hint { bottom: 12px; font-size: 10px; } }
+
+.inspector-actions select { max-width: 100%; color: #eef0f3; background: #323841; border: 1px solid #ffffff30; padding: 6px; }

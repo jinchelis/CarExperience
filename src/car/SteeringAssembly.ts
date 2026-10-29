@@ -3,6 +3,7 @@ import { analyzeIslands } from '../debug/GeometryIslands.ts'
 import { fitSteeringRim } from './SteeringRimFit.ts'
 
 const inspectionGeometry = new WeakMap<Mesh, BufferGeometry>()
+export const retainInspectionGeometry = (mesh: Mesh, geometry?: BufferGeometry) => { if (geometry) inspectionGeometry.set(mesh, geometry); else inspectionGeometry.delete(mesh) }
 export const getInspectionGeometry = (mesh: Mesh) => inspectionGeometry.get(mesh) ?? mesh.geometry
 
 /** Copy only referenced vertices, preserving attribute types, normalization, seams and values. */

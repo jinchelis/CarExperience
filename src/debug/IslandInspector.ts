@@ -12,9 +12,9 @@ export class IslandInspector {
   private runtimeGeometry?: BufferGeometry
   private originalGeometry: BufferGeometry
   active = false
-  constructor(privateRoot: Object3D) {
-    const target = privateRoot.getObjectByName('Object_20')
-    if (!(target instanceof Mesh)) throw new Error('Object_20 mesh missing')
+  constructor(privateRoot: Object3D, name = 'Object_20') {
+    const target = privateRoot.getObjectByName(name)
+    if (!(target instanceof Mesh)) throw new Error(`${name} mesh missing`)
     this.target = target
     this.originalGeometry = getInspectionGeometry(target)
     this.analysis = analyzeIslands(this.originalGeometry)
@@ -63,7 +63,7 @@ export class IslandInspector {
     const fmt = (v: { toArray(): number[] }) => v.toArray().map(n => n.toFixed(6)).join(', ')
     return [
       'Geometry island candidate (NOT identified):',
-      'source: Object_20 / material_11',
+      `source: ${this.target.name} / ${[this.target.material].flat().map(m => m.name).join(', ')}`,
       `island ID (zero-based): ${island.id} of ${islands.length}`,
       `triangles: ${island.triangles.length}; source vertices: ${island.vertexCount}`,
       `local bounds min: ${fmt(island.bounds.min)}`,
@@ -71,8 +71,8 @@ export class IslandInspector {
       `local center (AABB, NOT a pivot): ${fmt(island.center)}`,
       `local size: ${fmt(island.size)}`,
       'Connectivity: exact shared positions (including UV/normal seams).',
-      'Only Object_20 is shown; orange marks this island, including occluded faces.',
-      'The wheel may consist of multiple islands and materials.',
+      'Only the selected mesh is shown; orange includes occluded faces.',
+      'A component may span multiple islands/materials; identity is unverified.',
     ].join('\n')
   }
   dispose() {

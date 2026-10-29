@@ -1,0 +1,70 @@
+export type IgnitionState = 'OFF' | 'STARTING' | 'RUNNING' | 'STOPPING'
+export interface EngineOptions { idleRpm: number; maxRpm: number; startDuration: number; stopDuration: number }
+
+/** Sole authority for ignition, engine and stationary simulation. No DOM dependencies. */
+export class CarState {
+  ignition: IgnitionState = 'OFF'
+  rpm = 0
+  throttle = 0
+  readonly speed = 0
+  headlights = false
+  leftIndicator = false
+  rightIndicator = false
+  hazardLights = false
+  readonly options: EngineOptions
+  private elapsed = 0
+  private stopRpm = 0
+  constructor(options: Partial<EngineOptions> = {}) {
+    this.options = { idleRpm: 800, maxRpm: 6500, startDuration: 1.5, stopDuration: 1.1, ...options }
+    const o = this.options
+    if (![o.idleRpm, o.maxRpm, o.startDuration, o.stopDuration].every(Number.isFinite) || o.idleRpm <= 0 || o.maxRpm < o.idleRpm + 500 || o.startDuration <= 0 || o.stopDuration <= 0) throw Error('Invalid engine options')
+  }
+  get engineRunning() { return this.ignition === 'RUNNING' }
+  get dashboardPower() {
+    if (this.ignition === 'OFF') return 0
+    if (this.ignition === 'STOPPING') return Math.max(0, 1 - this.elapsed / this.options.stopDuration)
+    return Math.min(1, this.elapsed / 0.25)
+  }
+  /** Shared action for keyboard and a future verified physical button hotspot. */
+  toggleEngine = () => {
+    if (this.ignition === 'STARTING' || this.ignition === 'STOPPING') return
+    this.elapsed = 0
+    this.throttle = 0
+    if (this.ignition === 'OFF') this.ignition = 'STARTING'
+    else { this.stopRpm = this.rpm; this.ignition = 'STOPPING' }
+  }
+  setThrottle(value: number) { this.throttle = this.engineRunning && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0 }
+  update(delta: number) {
+    if (!Number.isFinite(delta) || delta <= 0) return
+    // Consume time in bounded steps, retaining transition remainder after a frame stall.
+    let remaining = delta
+    while (remaining > 1e-9) {
+      const dt = Math.min(remaining, 1 / 60)
+      remaining -= dt
+      this.elapsed += dt
+      const o = this.options
+      switch (this.ignition) {
+        case 'OFF': this.rpm = 0; this.throttle = 0; break
+        case 'STARTING': {
+          this.throttle = 0
+          const t = Math.min(1, this.elapsed / o.startDuration)
+          // Crank briefly, flare, then settle continuously to idle.
+          this.rpm = t < 0.2 ? 220 * t / 0.2 : t < 0.5 ? 220 + (o.idleRpm + 500 - 220) * (t - 0.2) / 0.3 : o.idleRpm + 500 * (1 - (t - 0.5) / 0.5) ** 2
+          if (t === 1) { this.ignition = 'RUNNING'; this.rpm = o.idleRpm }
+          break
+        }
+        case 'RUNNING': {
+          const target = o.idleRpm + this.throttle * (o.maxRpm - o.idleRpm)
+          this.rpm += (target - this.rpm) * (1 - Math.exp(-(this.throttle ? 2.5 : 1.8) * dt))
+          break
+        }
+        case 'STOPPING': {
+          this.throttle = 0
+          const t = Math.min(1, this.elapsed / o.stopDuration)
+          this.rpm = this.stopRpm * (1 - t) ** 2
+          if (t === 1) { this.ignition = 'OFF'; this.rpm = 0 }
+        }
+      }
+    }
+  }
+}

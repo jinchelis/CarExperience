@@ -27,6 +27,7 @@ export class VisualMeshInspector {
   private copyText = ''
   private steeringInfo = document.createElement('pre')
   private islands?: IslandInspector
+  private islandTarget = document.createElement('select')
   private islandButton = document.createElement('button')
   private islandControls = document.createElement('div')
 
@@ -56,20 +57,38 @@ export class VisualMeshInspector {
     for (const button of [this.parentButton, this.hitButton, this.copyButton]) button.type = 'button'
     this.copyStatus.setAttribute('role', 'status')
     actions.append(this.parentButton, this.hitButton, this.copyButton)
+    root.traverse(node => {
+      if (node instanceof Mesh && !node.name.startsWith('SteeringWheel')) {
+        const option = document.createElement('option')
+        option.value = node.name
+        option.textContent = `${node.name} / ${[node.material].flat().map(m => m.name).join(', ')}`
+        this.islandTarget.append(option)
+      }
+    })
+    this.islandTarget.value = 'Object_20'
+    this.islandTarget.setAttribute('aria-label', 'Mesh for geometry island inspection')
+    this.islandTarget.onchange = () => {
+      this.islands?.dispose()
+      this.islands = undefined
+      this.islandControls.hidden = true
+      this.islandButton.textContent = 'Mesh islands: OFF'
+      this.select(null)
+    }
+    actions.append(this.islandTarget)
     this.islandButton.type = 'button'
-    this.islandButton.textContent = 'Object_20 islands: OFF'
+    this.islandButton.textContent = 'Mesh islands: OFF'
     this.islandButton.onclick = () => {
       if (this.islands?.active) {
         this.islands.disable()
         this.islandControls.hidden = true
-        this.islandButton.textContent = 'Object_20 islands: OFF'
+        this.islandButton.textContent = 'Mesh islands: OFF'
         this.select(null)
         return
       }
       this.select(null)
-      this.islands ??= new IslandInspector(this.root)
+      this.islands ??= new IslandInspector(this.root, this.islandTarget.value)
       this.islandControls.hidden = false
-      this.islandButton.textContent = 'Object_20 islands: ON (solo)'
+      this.islandButton.textContent = 'Mesh islands: ON (solo)'
       this.showIsland(this.islands.enable(this.root))
     }
     this.islandControls.className = 'inspector-actions'
@@ -110,7 +129,7 @@ export class VisualMeshInspector {
     this.canvas.dispatchEvent(new CustomEvent('inspectionchange', { detail: enabled }))
     this.islands?.disable()
     this.islandControls.hidden = true
-    this.islandButton.textContent = 'Object_20 islands: OFF'
+    this.islandButton.textContent = 'Mesh islands: OFF'
     this.enabled = enabled
     this.panel.hidden = !enabled
     this.toggle.textContent = `Mesh Inspector: ${enabled ? 'ON' : 'OFF'} · F1`

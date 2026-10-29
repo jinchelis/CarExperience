@@ -1,3 +1,10 @@
+import { createNeedleAssembly, type NeedleAssembly } from '../car/NeedleAssembly'
+import { DashboardController } from '../car/DashboardController'
+import { GaugeCalibration } from '../debug/GaugeCalibration'
+import { CarState } from '../car/CarState'
+import { EngineInput } from '../car/EngineInput'
+import { EngineAudioController } from '../car/EngineAudioController'
+import { DashboardLighting } from '../car/DashboardLighting'
 import { Box3, Mesh, PerspectiveCamera, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { AssetManager } from './AssetManager'
@@ -11,6 +18,13 @@ import { SteeringController } from '../car/SteeringController'
 import { CameraManager } from '../camera/CameraManager'
 import { CockpitCalibration } from '../debug/CockpitCalibration'
 export class Experience {
+  readonly carState = new CarState()
+  private engineInput?: EngineInput
+  private engineAudio = new EngineAudioController()
+  private needleAssembly?: NeedleAssembly
+  private gauges?: DashboardController
+  private gaugeCalibration?: GaugeCalibration
+  private dashboard?: DashboardLighting
   private renderer
   private studio
   private camera = new PerspectiveCamera(40, 1, 0.01, 1000)
@@ -61,11 +75,18 @@ export class Experience {
       this.controls.minDistance = this.radius * 0.15
       this.camera.far = this.radius * 100
       this.frameModel()
+      this.dashboard = new DashboardLighting(gltf.scene)
+      this.dashboard.update(this.carState)
       this.steeringAssembly = createSteeringAssembly(gltf.scene)
+      this.needleAssembly = createNeedleAssembly(gltf.scene, this.steeringAssembly.movedTriangles)
+      this.gauges = new DashboardController(this.needleAssembly)
+      this.gauges.update(this.carState)
+      this.engineInput = new EngineInput(this.carState)
       this.steering = new SteeringController(this.steeringAssembly)
       this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly)
       if (import.meta.env.DEV) this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
       if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
+      if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
       this.overlay.ready(size, summary.nodeCount, summary.meshCount)
       console.info('SLS AMG dimensions (model units, X/Y/Z):', size.toArray())
     } catch (error) {
@@ -99,9 +120,13 @@ export class Experience {
     if (this.cameras) this.cameras.update(delta)
     else this.controls.update(Math.min(delta, 0.1))
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
+    this.carState.update(delta)
+    this.gauges?.update(this.carState)
+    this.dashboard?.update(this.carState)
+    this.engineAudio.update(this.carState)
     this.calibration?.update()
     this.steering?.update(delta)
-    if (this.inspector && this.steering) this.inspector.setSteeringInfo(this.steering.debugText)
+    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W stationary rev\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'available' : 'silent (no local assets)'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}`)
     this.overlay.update(delta)
     this.renderer.render(this.studio.scene, this.cameras?.camera ?? this.camera)
   }
@@ -109,10 +134,15 @@ export class Experience {
     this.disposed = true
     this.renderer.setAnimationLoop(null)
     window.removeEventListener('resize', this.resize)
+    this.gaugeCalibration?.dispose()
     this.calibration?.dispose()
     this.cameras?.dispose()
     this.controls.dispose()
     this.inspector?.dispose()
+    this.engineInput?.dispose()
+    this.engineAudio.dispose()
+    this.needleAssembly?.dispose()
+    this.dashboard?.dispose()
     this.steering?.dispose()
     this.steeringAssembly?.dispose()
     this.studio.dispose()

@@ -1,0 +1,68 @@
+[
+  {
+    "pack": "city-kit-suburban",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/city-kit-suburban",
+    "license": "CC0 1.0 Universal",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "rights": "Modification and redistribution permitted; attribution not required.",
+    "archiveSHA256": "5869c35cf30b1c87bdb2d197b6d325eebadd2ef08ea27f04797e8e08d77a9a39",
+    "modifications": "Selected files copied byte-for-byte. Runtime: scale/rotation/placement; vegetation shared nonmetallic materials, green/pink palette. No source topology edits.",
+    "files": [
+      {
+        "original": "Models/GLB format/building-type-a.glb",
+        "derived": "suburban/building-type-a.glb",
+        "bytes": 98604,
+        "sha256": "49f32e20b9dcd24b1c8f6d6488807b8c8cb684cbb595bfb0bb36ad903e470faa"
+      },
+      {
+        "original": "Models/GLB format/building-type-e.glb",
+        "derived": "suburban/building-type-e.glb",
+        "bytes": 145512,
+        "sha256": "9ec43994c8c332b1ae5b058d8b9646255831fd91047c1a35b1fc1ecae4c082fc"
+      },
+      {
+        "original": "Models/GLB format/building-type-l.glb",
+        "derived": "suburban/building-type-l.glb",
+        "bytes": 109232,
+        "sha256": "5f03bf2e65a3a795afc18f7e56a5da891908d59d937e660be8478b66905d2cee"
+      },
+      {
+        "original": "Models/GLB format/building-type-u.glb",
+        "derived": "suburban/building-type-u.glb",
+        "bytes": 117912,
+        "sha256": "fb259246fc73bdce626eed8b7167d5e97bd63651890551661ec4507311eba279"
+      },
+      {
+        "original": "Models/GLB format/Textures/colormap.png",
+        "derived": "suburban/Textures/colormap.png",
+        "bytes": 11784,
+        "sha256": "9b5de86078c25ef02351a80d35ff3c978693a1044565b73eedd9ae9b5b80665d"
+      }
+    ]
+  },
+  {
+    "pack": "nature-kit",
+    "author": "Kenney",
+    "source": "https://kenney.nl/assets/nature-kit",
+    "license": "CC0 1.0 Universal",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "rights": "Modification and redistribution permitted; attribution not required.",
+    "archiveSHA256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
+    "modifications": "Selected files copied byte-for-byte. Runtime: scale/rotation/placement; vegetation shared nonmetallic materials, green/pink palette. No source topology edits.",
+    "files": [
+      {
+        "original": "Models/GLTF format/tree_detailed.glb",
+        "derived": "nature/tree_detailed.glb",
+        "bytes": 31412,
+        "sha256": "c041daf2f0fb1d49e4325227cbcd58667adbe51e9b55e8c1f0a94b74cc521b3b"
+      },
+      {
+        "original": "Models/GLTF format/tree_oak.glb",
+        "derived": "nature/tree_oak.glb",
+        "bytes": 14644,
+        "sha256": "d7fd8773674928c50c11b66d12c636d49bdcc15a8b1c7fbb98e6f63a3439a3f3"
+      }
+    ]
+  }
+]

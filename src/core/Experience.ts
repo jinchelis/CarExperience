@@ -1,3 +1,5 @@
+import { WorldFoundation } from '../world/WorldFoundation'
+import { WorldDiagnostics } from '../debug/WorldDiagnostics'
 import { MiniatureCalibration } from '../debug/MiniatureCalibration'
 import { DrivingDiagnostics } from '../debug/DrivingDiagnostics'
 import { VehiclePhysics } from '../car/VehiclePhysics'
@@ -41,6 +43,8 @@ import { SteeringController } from '../car/SteeringController'
 import { CameraManager } from '../camera/CameraManager'
 import { CockpitCalibration } from '../debug/CockpitCalibration'
 export class Experience {
+  private world?: WorldFoundation
+  private worldDiagnostics?: WorldDiagnostics
   private drivingDiagnostics?: DrivingDiagnostics
   private physics?: VehiclePhysics
   private drivingInput?: DrivingInput
@@ -136,20 +140,29 @@ export class Experience {
       this.bodyPanels = new BodyPanelController(this.bodyAssembly)
       this.physics = await VehiclePhysics.create()
       if(this.disposed){this.physics.dispose();return}
+      this.world = new WorldFoundation()
+      await this.world.loadAssets(import.meta.env.BASE_URL)
+      if(this.disposed){this.world.dispose();return}
+      this.studio.scene.add(this.world.root)
+      this.controls.maxDistance=320
+      this.camera.far=700;this.camera.updateProjectionMatrix()
+      this.world.installPhysics(this.physics)
+      this.physics.reset(this.carState)
       this.carState.driving = true
       this.roadWheels = createRoadWheels(gltf.scene)
-      this.studio.vehicle.position.set(0,.04,0)
+      this.roadWheels.update(this.physics.render(this.studio.vehicle))
       this.drivingInput = new DrivingInput(this.carState)
       this.engineInput = new EngineInput(this.carState)
       this.steering = new SteeringController(this.steeringAssembly)
       this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly, this.studio.vehicle)
       this.interaction = new CockpitInteraction(this.container, this.renderer.domElement, gltf.scene, createCockpitControls(gltf.scene, getVehicleActions(this.carState), this.carState), () => this.cameras!.camera, () => this.cameras!.mode === 'cockpit', active => this.cameras!.setInteractionMode(active))
       if (import.meta.env.DEV) this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
+      if (this.inspector) this.worldDiagnostics = new WorldDiagnostics(this.inspector.element,this.world,this.renderer,progress=>{this.physics!.reset(this.carState,this.world!.road.spawn(progress));this.roadWheels?.update(this.physics!.render(this.studio.vehicle));this.cameras?.reseed()})
       if (this.inspector) this.miniatureCalibration = new MiniatureCalibration(this.inspector.element, this.cameras)
       if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
       if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
       if (this.inspector) this.vehicleDiagnostics = new VehicleDiagnostics(this.inspector.element, this.carState)
-      if(this.inspector && this.physics)this.drivingDiagnostics=new DrivingDiagnostics(this.inspector.element,this.studio.vehicle,this.physics,this.carState)
+      if(this.inspector && this.physics)this.drivingDiagnostics=new DrivingDiagnostics(this.inspector.element,this.studio.vehicle,this.physics,this.carState,()=>{this.physics!.reset(this.carState);this.roadWheels?.update(this.physics!.render(this.studio.vehicle));this.cameras?.reseed()})
       if (this.inspector) this.audioDiagnostics = new EngineAudioDiagnostics(this.inspector.element, this.audioVoice)
       if (this.inspector) this.headlightCalibration = new HeadlightCalibration(this.inspector.element, this.exteriorLights, this.carState, this.studio)
       if (this.inspector && this.doorAssembly && this.doors) this.doorCalibration = new DoorCalibration(this.inspector.element, this.doorAssembly, this.doors, this.carState)
@@ -186,6 +199,7 @@ export class Experience {
     const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
     this.previousTime = time
     if(this.physics){this.physics.update(delta,this.carState);this.roadWheels?.update(this.physics.render(this.studio.vehicle))}
+    this.studio.update(this.studio.vehicle.position)
     if (this.cameras) this.cameras.update(delta)
     else this.controls.update(Math.min(delta, 0.1))
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
@@ -201,6 +215,7 @@ export class Experience {
     this.engineAudio.update(this.carState, this.cameras?.mode === 'cockpit' ? 'cockpit' : 'exterior')
     this.audioDiagnostics?.update()
     this.drivingDiagnostics?.update()
+    this.worldDiagnostics?.update(this.studio.vehicle.position)
     this.headlightCalibration?.update()
     this.calibration?.update()
     this.steering?.update(delta,this.physics?this.carState.steering:undefined)
@@ -240,6 +255,8 @@ export class Experience {
     this.dashboard?.dispose()
     this.steering?.dispose()
     this.steeringAssembly?.dispose()
+    this.worldDiagnostics?.dispose()
+    this.world?.dispose()
     this.studio.dispose()
     this.renderer.dispose()
     this.container.replaceChildren()

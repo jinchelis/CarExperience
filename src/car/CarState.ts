@@ -12,6 +12,11 @@ export class CarState {
   leftIndicator = false
   rightIndicator = false
   hazardLights = false
+  readonly hood = { targetOpen: false, openness: 0 }
+  readonly trunk = { targetOpen: false, openness: 0 }
+  toggleHood = () => { this.hood.targetOpen = !this.hood.targetOpen }
+  toggleTrunk = () => { this.trunk.targetOpen = !this.trunk.targetOpen }
+  cycleIndicators = () => { if (this.hazardLights || !this.leftIndicator && !this.rightIndicator) this.toggleIndicator('left'); else if (this.leftIndicator) this.toggleIndicator('right'); else this.toggleIndicator('right') }
   readonly leftDoor = { targetOpen: false, openness: 0 }
   readonly rightDoor = { targetOpen: false, openness: 0 }
   toggleDoor = (side: 'left' | 'right') => { const door = side === 'left' ? this.leftDoor : this.rightDoor; door.targetOpen = !door.targetOpen }

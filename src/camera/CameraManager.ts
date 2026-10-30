@@ -17,6 +17,7 @@ export class CameraManager {
   private targetYaw = 0
   private targetPitch = this.pitch
   private inspecting = false
+  private interacting = false
   private drag: { id: number; x: number; y: number } | null = null
   private dragged = false
   private hint = document.createElement('div')
@@ -58,11 +59,12 @@ export class CameraManager {
     this.refreshUI()
     this.update(0)
   }
+  setInteractionMode(active: boolean) { this.interacting = active; this.releaseLook(); this.refreshUI() }
   private refreshUI() {
     this.toggle.textContent = `C — ${this.mode === 'orbit' ? 'Enter cockpit' : 'Return to orbit'}`
     this.toggle.setAttribute('aria-pressed', String(this.mode === 'cockpit'))
     this.hint.hidden = this.mode !== 'cockpit'
-    this.hint.textContent = this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc to release · C to exit · A/D to steer · E engine · W rev' : 'Click or drag to look · Esc to release · C to exit · A/D to steer · E engine · W rev'
+    this.hint.textContent = this.interacting && !this.inspecting ? 'Click controls · Right-drag to look · Controls button to return' : this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc then Controls to interact · C to exit · A/D to steer · E engine · W rev' : 'Click or drag to look · Esc to release · C to exit · A/D to steer · E engine · W rev'
   }
   private keyDown = (event: KeyboardEvent) => {
     if (event.code === 'Escape') { this.releaseLook(); return }
@@ -72,7 +74,7 @@ export class CameraManager {
   }
   private requestLook = () => {
     if (this.dragged) { this.dragged = false; return }
-    if (this.mode !== 'cockpit' || this.inspecting || document.pointerLockElement === this.canvas) return
+    if (this.mode !== 'cockpit' || this.inspecting || this.interacting || document.pointerLockElement === this.canvas) return
     if (!this.canvas.requestPointerLock) { this.lockError(); return }
     const request = this.canvas.requestPointerLock()
     request?.catch(this.lockError)
@@ -90,11 +92,11 @@ export class CameraManager {
     this.refreshUI()
   }
   private mouseMove = (event: MouseEvent) => {
-    if (this.mode !== 'cockpit' || this.inspecting || document.pointerLockElement !== this.canvas) return
+    if (this.mode !== 'cockpit' || this.inspecting || this.interacting || document.pointerLockElement !== this.canvas) return
     this.look(event.movementX, event.movementY)
   }
   private pointerDown = (event: PointerEvent) => {
-    if (this.mode !== 'cockpit' || this.inspecting || event.button !== 0 || document.pointerLockElement) return
+    if (this.mode !== 'cockpit' || this.inspecting || event.button !== (this.interacting ? 2 : 0) || document.pointerLockElement) return
     this.dragged = false
     this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
     this.canvas.setPointerCapture(event.pointerId)

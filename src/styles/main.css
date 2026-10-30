@@ -41,3 +41,8 @@ header { text-shadow: 0 2px 14px #0009; }
 .inspector-actions select { max-width: 100%; color: #eef0f3; background: #323841; border: 1px solid #ffffff30; padding: 6px; }
 
 header .vehicle-hints { margin-top: 10px; font-size: 10px; color: #c0c6d0; }
+
+.cockpit-interact-toggle { position: absolute; z-index: 2; left: 40px; bottom: 108px; color: #edf0f4; background: #191d24d9; border: 1px solid #ffffff25; border-radius: 5px; padding: 9px 13px; font: 11px Arial, sans-serif; cursor: pointer; }
+.cockpit-interact-toggle[aria-pressed="true"] { border-color: #a4d5c5; }
+.cockpit-control-label { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); background: #191d24ed; border: 1px solid #ffffff25; border-radius: 4px; padding: 7px 11px; color: #e4e9f0; font: 11px Arial, sans-serif; pointer-events: none; }
+@media(max-width:600px) { .cockpit-interact-toggle { left: 24px; bottom: 94px; } .cockpit-control-label { bottom: 132px; max-width: 80vw; width: max-content; } }

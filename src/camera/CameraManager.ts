@@ -1,10 +1,19 @@
-import { Euler, PerspectiveCamera, Vector3, MathUtils, type Mesh } from 'three'
+import { MiniatureCamera } from './MiniatureCamera.ts'
+import { Euler, PerspectiveCamera, Vector3, MathUtils, type Mesh, type Object3D } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { SteeringAssembly } from '../car/SteeringAssembly'
 
-export type CameraMode = 'orbit' | 'cockpit'
+export type CameraMode = 'orbit' | 'cockpit' | 'miniature'
 export class CameraManager {
-  mode: CameraMode = 'orbit'
+  mode: CameraMode = 'miniature'
+  readonly miniature = new MiniatureCamera()
+  private playerMode: 'cockpit' | 'miniature' = 'miniature'
+  private vehicle: Object3D
+  private lastOrbitPosition = new Vector3()
+  private movement = new Vector3()
+  private eyeWorld = new Vector3()
+  private direction = new Vector3()
+  private lookEuler = new Euler(0, 0, 0, 'YXZ')
   readonly cockpit = new PerspectiveCamera(64, 1, 0.005, 1000)
   readonly eye: Vector3
   readonly limits = { yaw: 100, pitchUp: 45, pitchDown: 50 }
@@ -23,7 +32,10 @@ export class CameraManager {
   private hint = document.createElement('div')
   private toggle = document.createElement('button')
 
-  constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly) {
+  constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly, vehicle: Object3D) {
+    this.vehicle = vehicle
+    controls.enabled = false
+    this.miniature.reseed(vehicle)
     this.source = assembly.source
     this.orbit = orbit
     this.controls = controls
@@ -51,17 +63,35 @@ export class CameraManager {
     canvas.addEventListener('pointercancel', this.pointerUp)
     canvas.addEventListener('inspectionchange', this.inspectionChange)
   }
-  get camera() { return this.mode === 'orbit' ? this.orbit : this.cockpit }
+  get camera() { return this.mode === 'orbit' ? this.orbit : this.mode === 'cockpit' ? this.cockpit : this.miniature.camera }
   switchMode() {
-    this.mode = this.mode === 'orbit' ? 'cockpit' : 'orbit'
+    this.setMode(this.playerMode === 'cockpit' ? 'miniature' : 'cockpit')
+  }
+  setDevelopmentOrbit(active: boolean) {
+    if (import.meta.env.DEV) this.setMode(active ? 'orbit' : this.playerMode)
+  }
+  private setMode(mode: CameraMode) {
+    this.mode = mode
+    if (mode !== 'orbit') this.playerMode = mode
     this.releaseLook()
-    this.controls.enabled = this.mode === 'orbit'
-    this.refreshUI()
+    this.controls.enabled = mode === 'orbit'
+    if (mode === 'orbit') {
+      this.vehicle.getWorldPosition(this.lastOrbitPosition)
+      this.movement.copy(this.orbit.position).sub(this.controls.target)
+      this.controls.target.copy(this.lastOrbitPosition).add(new Vector3(0, .65, 0))
+      this.orbit.position.copy(this.controls.target).add(this.movement)
+    }
+    if (mode === 'miniature') this.miniature.reseed(this.vehicle)
+    this.refreshUI(); this.update(0)
+  }
+  reseed() {
+    this.miniature.reseed(this.vehicle)
+    if (this.mode === 'orbit') this.setMode('orbit')
     this.update(0)
   }
   setInteractionMode(active: boolean) { this.interacting = active; this.releaseLook(); this.refreshUI() }
   private refreshUI() {
-    this.toggle.textContent = `C — ${this.mode === 'orbit' ? 'Enter cockpit' : 'Return to orbit'}`
+    this.toggle.textContent = `C — ${this.playerMode === 'miniature' ? 'Enter cockpit' : 'Miniature view'}`
     this.toggle.setAttribute('aria-pressed', String(this.mode === 'cockpit'))
     this.hint.hidden = this.mode !== 'cockpit'
     this.hint.textContent = this.interacting && !this.inspecting ? 'Click controls · Right-drag to look · Controls button to return' : this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc then Controls to interact · C to exit · A/D to steer · E engine · W throttle · S brake/reverse' : 'Click or drag to look · Esc to release · C to exit · A/D to steer · E engine · W throttle · S brake/reverse'
@@ -80,7 +110,7 @@ export class CameraManager {
     request?.catch(this.lockError)
   }
   private lockChange = () => this.refreshUI()
-  private lockError = () => { this.hint.textContent = 'Drag to look (pointer lock unavailable) · C to return to orbit' }
+  private lockError = () => { this.hint.textContent = 'Drag to look (pointer lock unavailable) · C for Miniature' }
   private releaseLook() {
     if (this.drag && this.canvas.hasPointerCapture(this.drag.id)) this.canvas.releasePointerCapture(this.drag.id)
     this.drag = null
@@ -117,19 +147,26 @@ export class CameraManager {
     this.targetYaw = MathUtils.clamp(this.targetYaw - dx * 0.002, -MathUtils.degToRad(this.limits.yaw), MathUtils.degToRad(this.limits.yaw))
     this.targetPitch = MathUtils.clamp(this.targetPitch - dy * 0.002, -MathUtils.degToRad(this.limits.pitchDown), MathUtils.degToRad(this.limits.pitchUp))
   }
-  resize(aspect: number) { this.cockpit.aspect = aspect; this.cockpit.updateProjectionMatrix() }
+  resize(aspect: number) { this.cockpit.aspect = aspect; this.cockpit.updateProjectionMatrix(); this.miniature.resize(aspect) }
   resetLook() { this.targetYaw = this.yaw = 0; this.targetPitch = this.pitch = MathUtils.degToRad(-5) }
   update(delta: number) {
-    if (this.mode === 'orbit') this.controls.update(Math.min(delta, 0.1))
+    if (this.mode === 'orbit') {
+      this.vehicle.getWorldPosition(this.movement)
+      this.movement.sub(this.lastOrbitPosition)
+      this.controls.target.add(this.movement); this.orbit.position.add(this.movement)
+      this.vehicle.getWorldPosition(this.lastOrbitPosition)
+      this.controls.update(Math.min(delta, .1))
+    }
+    if (this.mode === 'miniature') this.miniature.update(delta, this.vehicle)
     const blend = 1 - Math.exp(-18 * Math.min(delta, 0.1))
     this.yaw = MathUtils.lerp(this.yaw, this.targetYaw, blend)
     this.pitch = MathUtils.lerp(this.pitch, this.targetPitch, blend)
     this.source.updateWorldMatrix(true, false)
-    this.cockpit.position.copy(this.source.localToWorld(this.eye.clone()))
+    this.cockpit.position.copy(this.source.localToWorld(this.eyeWorld.copy(this.eye)))
     // +Z is forward in Object_20; imported rotations are applied via transformDirection.
-    const direction = new Vector3(0, 0, -1).applyEuler(new Euler(this.pitch, this.yaw + Math.PI, 0, 'YXZ')).transformDirection(this.source.matrixWorld)
+    const direction = this.direction.set(0, 0, -1).applyEuler(this.lookEuler.set(this.pitch, this.yaw + Math.PI, 0)).transformDirection(this.source.matrixWorld)
     this.cockpit.up.set(0, 1, 0).transformDirection(this.source.matrixWorld)
-    this.cockpit.lookAt(this.cockpit.position.clone().add(direction))
+    this.cockpit.lookAt(this.eyeWorld.copy(this.cockpit.position).add(direction))
   }
   get config() {
     return { coordinateSpace: 'Object_20 local', eye: this.eye.toArray(), forward: new Vector3(0,0,-1).applyEuler(new Euler(this.pitch,this.yaw+Math.PI,0,'YXZ')).toArray(), yawDegrees: MathUtils.radToDeg(this.yaw), initialPitchDegrees: MathUtils.radToDeg(this.pitch), fov: this.cockpit.fov, near: this.cockpit.near, lookLimitsDegrees: this.limits }

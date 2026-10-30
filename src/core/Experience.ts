@@ -1,3 +1,4 @@
+import { MiniatureCalibration } from '../debug/MiniatureCalibration'
 import { DrivingDiagnostics } from '../debug/DrivingDiagnostics'
 import { VehiclePhysics } from '../car/VehiclePhysics'
 import { DrivingInput } from '../car/DrivingInput'
@@ -44,7 +45,7 @@ export class Experience {
   private physics?: VehiclePhysics
   private drivingInput?: DrivingInput
   private roadWheels?: ReturnType<typeof createRoadWheels>
-  private lastVehiclePosition = new Vector3()
+  private miniatureCalibration?: MiniatureCalibration
   private bodyAssembly?: BodyPanelAssembly
   private bodyPanels?: BodyPanelController
   private bodyCalibration?: BodyPanelCalibration
@@ -138,13 +139,13 @@ export class Experience {
       this.carState.driving = true
       this.roadWheels = createRoadWheels(gltf.scene)
       this.studio.vehicle.position.set(0,.04,0)
-      this.lastVehiclePosition.copy(this.studio.vehicle.position)
       this.drivingInput = new DrivingInput(this.carState)
       this.engineInput = new EngineInput(this.carState)
       this.steering = new SteeringController(this.steeringAssembly)
-      this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly)
+      this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly, this.studio.vehicle)
       this.interaction = new CockpitInteraction(this.container, this.renderer.domElement, gltf.scene, createCockpitControls(gltf.scene, getVehicleActions(this.carState), this.carState), () => this.cameras!.camera, () => this.cameras!.mode === 'cockpit', active => this.cameras!.setInteractionMode(active))
       if (import.meta.env.DEV) this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
+      if (this.inspector) this.miniatureCalibration = new MiniatureCalibration(this.inspector.element, this.cameras)
       if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
       if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
       if (this.inspector) this.vehicleDiagnostics = new VehicleDiagnostics(this.inspector.element, this.carState)
@@ -184,7 +185,7 @@ export class Experience {
   private animate = (time: number) => {
     const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
     this.previousTime = time
-    if(this.physics){this.physics.update(delta,this.carState);this.roadWheels?.update(this.physics.render(this.studio.vehicle));const movement=this.studio.vehicle.position.clone().sub(this.lastVehiclePosition);this.controls.target.add(movement);this.camera.position.add(movement);this.lastVehiclePosition.copy(this.studio.vehicle.position)}
+    if(this.physics){this.physics.update(delta,this.carState);this.roadWheels?.update(this.physics.render(this.studio.vehicle))}
     if (this.cameras) this.cameras.update(delta)
     else this.controls.update(Math.min(delta, 0.1))
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
@@ -220,6 +221,7 @@ export class Experience {
     this.audioDiagnostics?.dispose()
     this.drivingDiagnostics?.dispose()
     this.gaugeCalibration?.dispose()
+    this.miniatureCalibration?.dispose()
     this.calibration?.dispose()
     this.cameras?.dispose()
     this.controls.dispose()

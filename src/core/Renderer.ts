@@ -5,7 +5,7 @@ export function createRenderer(container: HTMLElement) {
   renderer.toneMapping = ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
-  renderer.domElement.setAttribute('aria-label', 'Interactive SLS AMG. Drag to orbit, scroll to zoom.')
+  renderer.domElement.setAttribute('aria-label', 'Interactive SLS AMG. C switches Cockpit and Miniature; W/S drive and brake, A/D steer.')
   container.append(renderer.domElement)
   return renderer
 }

@@ -1,0 +1,32 @@
+{
+  "batchcomplete": "",
+  "query": {
+    "normalized": [
+      {
+        "from": "File:Mercedes-Benz_SLS_AMG.ogg",
+        "to": "File:Mercedes-Benz SLS AMG.ogg"
+      }
+    ],
+    "pages": {
+      "10870879": {
+        "pageid": 10870879,
+        "ns": 6,
+        "title": "File:Mercedes-Benz SLS AMG.ogg",
+        "revisions": [
+          {
+            "revid": 1234441305,
+            "parentid": 1180446528,
+            "timestamp": "2026-06-20T04:19:29Z",
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{en|1=Mercedes-Benz SLS AMG (2010) pulling away from the start on the Saturday of the Goodwood Festival of Speed hillclimb 2010}}\n|Source={{own}}\n|Author=[[User:Edvvc|Edvvc]]\n|Date=2010-07-03\n|Permission=\n|other_versions=\n}}\n{{location|50|52|8.01|N|0|44|10.46|W|region:GB_heading:S}}\n== {{int:license-header}} ==\n{{self|cc-by-sa-3.0|GFDL}}\n\n[[Category:Mercedes-Benz C197 SLS AMG Coup\u00e9 (2009\u20132014)]]\n[[Category:Sounds of automobiles]]\n[[Category:Automobiles at the Goodwood Festival of Speed 2010]]"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

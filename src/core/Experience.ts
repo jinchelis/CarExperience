@@ -20,6 +20,8 @@ import { GaugeCalibration } from '../debug/GaugeCalibration'
 import { CarState } from '../car/CarState'
 import { EngineInput } from '../car/EngineInput'
 import { EngineAudioController } from '../car/EngineAudioController'
+import { WebAudioEngineVoice } from '../car/WebAudioEngineVoice'
+import { EngineAudioDiagnostics } from '../debug/EngineAudioDiagnostics'
 import { DashboardLighting } from '../car/DashboardLighting'
 import { Box3, Mesh, PerspectiveCamera, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -50,7 +52,9 @@ export class Experience {
   private vehicleDiagnostics?: VehicleDiagnostics
   readonly carState = new CarState()
   private engineInput?: EngineInput
-  private engineAudio = new EngineAudioController()
+  private audioVoice = new WebAudioEngineVoice(undefined, import.meta.env.BASE_URL)
+  private engineAudio = new EngineAudioController(this.audioVoice)
+  private audioDiagnostics?: EngineAudioDiagnostics
   private needleAssembly?: NeedleAssembly
   private gauges?: DashboardController
   private gaugeCalibration?: GaugeCalibration
@@ -128,6 +132,7 @@ export class Experience {
       if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
       if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
       if (this.inspector) this.vehicleDiagnostics = new VehicleDiagnostics(this.inspector.element, this.carState)
+      if (this.inspector) this.audioDiagnostics = new EngineAudioDiagnostics(this.inspector.element, this.audioVoice)
       if (this.inspector) this.headlightCalibration = new HeadlightCalibration(this.inspector.element, this.exteriorLights, this.carState, this.studio)
       if (this.inspector && this.doorAssembly && this.doors) this.doorCalibration = new DoorCalibration(this.inspector.element, this.doorAssembly, this.doors, this.carState)
       if (this.inspector && this.bodyAssembly && this.bodyPanels) this.bodyCalibration = new BodyPanelCalibration(this.inspector.element, this.bodyAssembly, this.bodyPanels, getVehicleActions(this.carState))
@@ -174,11 +179,12 @@ export class Experience {
     this.hotspotInspector?.update()
     this.gauges?.update(this.carState)
     this.dashboard?.update(this.carState)
-    this.engineAudio.update(this.carState)
+    this.engineAudio.update(this.carState, this.cameras?.mode === 'cockpit' ? 'cockpit' : 'exterior')
+    this.audioDiagnostics?.update()
     this.headlightCalibration?.update()
     this.calibration?.update()
     this.steering?.update(delta)
-    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W stationary rev\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'available' : 'silent (no local assets)'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}\nHood B: ${this.carState.hood.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.hood.openness * 100).toFixed(1)}% · Trunk N: ${this.carState.trunk.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.trunk.openness * 100).toFixed(1)}%\n${this.bodyPanels?.debugText}`)
+    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W stationary rev\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'acceleration textures ready; idle/start/stop unavailable' : 'locked/loading or unavailable; see Audio diagnostics'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}\nHood B: ${this.carState.hood.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.hood.openness * 100).toFixed(1)}% · Trunk N: ${this.carState.trunk.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.trunk.openness * 100).toFixed(1)}%\n${this.bodyPanels?.debugText}`)
     this.overlay.update(delta)
     this.renderer.render(this.studio.scene, this.cameras?.camera ?? this.camera)
   }
@@ -192,6 +198,7 @@ export class Experience {
     this.doorCalibration?.dispose()
     this.headlightCalibration?.dispose()
     this.vehicleDiagnostics?.dispose()
+    this.audioDiagnostics?.dispose()
     this.gaugeCalibration?.dispose()
     this.calibration?.dispose()
     this.cameras?.dispose()

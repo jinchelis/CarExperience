@@ -1,0 +1,119 @@
+{
+  "batchcomplete": "",
+  "query": {
+    "normalized": [
+      {
+        "from": "File:Mercedes-Benz_SLS_AMG.ogg",
+        "to": "File:Mercedes-Benz SLS AMG.ogg"
+      }
+    ],
+    "pages": {
+      "10870879": {
+        "pageid": 10870879,
+        "ns": 6,
+        "title": "File:Mercedes-Benz SLS AMG.ogg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "size": 233748,
+            "width": 0,
+            "height": 0,
+            "duration": 9.416621315192744,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Mercedes-Benz_SLS_AMG.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_SLS_AMG.ogg",
+            "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=10870879",
+            "sha1": "86ce58cb1ec374332c640816f01aa032a4050b77",
+            "extmetadata": {
+              "DateTime": {
+                "value": "2010-07-12 16:22:39",
+                "source": "mediawiki-metadata",
+                "hidden": ""
+              },
+              "ObjectName": {
+                "value": "Mercedes-Benz SLS AMG",
+                "source": "mediawiki-metadata"
+              },
+              "CommonsMetadataExtension": {
+                "value": 1.2,
+                "source": "extension",
+                "hidden": ""
+              },
+              "Categories": {
+                "value": "GFDL|License migration redundant|Self-published work|Sounds of automobiles|Files with coordinates missing SDC location of creation (50\u00b0 N, 1\u00b0 W)|Mercedes-Benz C197 SLS AMG Coup\u00e9 (2009\u20132014)|Automobiles at the Goodwood Festival of Speed 2010",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "Assessments": {
+                "value": "",
+                "source": "commons-categories",
+                "hidden": ""
+              },
+              "GPSLatitude": {
+                "value": "50.868892",
+                "source": "commons-desc-page"
+              },
+              "GPSLongitude": {
+                "value": "-0.736239",
+                "source": "commons-desc-page"
+              },
+              "GPSMapDatum": {
+                "value": "WGS-84",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "ImageDescription": {
+                "value": "Mercedes-Benz SLS AMG (2010) pulling away from the start on the Saturday of the Goodwood Festival of Speed hillclimb 2010",
+                "source": "commons-desc-page"
+              },
+              "DateTimeOriginal": {
+                "value": "2010-07-03",
+                "source": "commons-desc-page"
+              },
+              "Credit": {
+                "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+                "source": "commons-desc-page"
+              },
+              "Artist": {
+                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Edvvc\" title=\"User:Edvvc\">Edvvc</a>",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 3.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "UsageTerms": {
+                "value": "Creative Commons Attribution-Share Alike 3.0",
+                "source": "commons-desc-page"
+              },
+              "AttributionRequired": {
+                "value": "true",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/3.0",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-sa-3.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

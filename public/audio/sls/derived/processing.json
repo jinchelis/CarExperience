@@ -1,0 +1,56 @@
+{
+  "sourceSha256": "a515bc2834a5cf30251496bd361c1a160ee9d4e440daf4006e655dd35d9b34bf",
+  "sampleRate": 44100,
+  "missing": [
+    "startup",
+    "stationary idle",
+    "shutdown"
+  ],
+  "layers": [
+    {
+      "id": "low",
+      "sourceSeconds": [
+        0.65,
+        1.45
+      ],
+      "crossfadeSeconds": 0.08,
+      "gainDb": 3.1592491846946875,
+      "duration": 0.72,
+      "bytes": 9861,
+      "peak": 0.35097384452819824,
+      "seamStep": 0.0007772557437419891,
+      "typicalStep99": 0.013249065726995468,
+      "sha256": "728c14c27e6c8759bc0c46e44b6f411c750b5b6fb84714e54287526849850c14"
+    },
+    {
+      "id": "mid",
+      "sourceSeconds": [
+        1.5,
+        2.15
+      ],
+      "crossfadeSeconds": 0.08,
+      "gainDb": -1.7027035002351185,
+      "duration": 0.57,
+      "bytes": 8582,
+      "peak": 0.41539615392684937,
+      "seamStep": 0.0054015181958675385,
+      "typicalStep99": 0.016223604604601864,
+      "sha256": "0bd4a18b6afb3a75f3a925054dc50fa37603f199303f0cade239541174ee26aa"
+    },
+    {
+      "id": "high",
+      "sourceSeconds": [
+        2.3,
+        2.95
+      ],
+      "crossfadeSeconds": 0.08,
+      "gainDb": -8.887283910067836,
+      "duration": 0.57,
+      "bytes": 8306,
+      "peak": 0.3107473850250244,
+      "seamStep": 0.002850361168384552,
+      "typicalStep99": 0.020028460770845413,
+      "sha256": "adc129e35115812a6e97271c17e6db5e4c39e229b6fd778f94aae4cfa0725857"
+    }
+  ]
+}

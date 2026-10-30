@@ -7,7 +7,7 @@
     "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
     "rights": "Modification and redistribution permitted; attribution not required.",
     "archiveSHA256": "5869c35cf30b1c87bdb2d197b6d325eebadd2ef08ea27f04797e8e08d77a9a39",
-    "modifications": "Selected files copied byte-for-byte. Runtime: scale/rotation/placement; vegetation shared nonmetallic materials, green/pink palette. No source topology edits.",
+    "modifications": "Selected files remain byte-for-byte originals. Runtime scale, rotation and placement. Phase 2: cloned building UVs and generated palette variants; instance tints; reused tree trunks with project-authored instanced crowns. No original asset file edits.",
     "files": [
       {
         "original": "Models/GLB format/building-type-a.glb",
@@ -49,7 +49,7 @@
     "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
     "rights": "Modification and redistribution permitted; attribution not required.",
     "archiveSHA256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d",
-    "modifications": "Selected files copied byte-for-byte. Runtime: scale/rotation/placement; vegetation shared nonmetallic materials, green/pink palette. No source topology edits.",
+    "modifications": "Selected files remain byte-for-byte originals. Runtime scale, rotation and placement. Phase 2: cloned building UVs and generated palette variants; instance tints; reused tree trunks with project-authored instanced crowns. No original asset file edits.",
     "files": [
       {
         "original": "Models/GLTF format/tree_detailed.glb",

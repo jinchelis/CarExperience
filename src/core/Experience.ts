@@ -151,6 +151,7 @@ export class Experience {
       this.carState.driving = true
       this.roadWheels = createRoadWheels(gltf.scene)
       this.roadWheels.update(this.physics.render(this.studio.vehicle))
+      this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
       this.drivingInput = new DrivingInput(this.carState)
       this.engineInput = new EngineInput(this.carState)
       this.steering = new SteeringController(this.steeringAssembly)
@@ -200,6 +201,7 @@ export class Experience {
     this.previousTime = time
     if(this.physics){this.physics.update(delta,this.carState);this.roadWheels?.update(this.physics.render(this.studio.vehicle))}
     this.studio.update(this.studio.vehicle.position)
+    this.world?.update(delta)
     if (this.cameras) this.cameras.update(delta)
     else this.controls.update(Math.min(delta, 0.1))
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)

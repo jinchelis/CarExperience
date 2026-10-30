@@ -64,7 +64,7 @@ export class CameraManager {
     this.toggle.textContent = `C — ${this.mode === 'orbit' ? 'Enter cockpit' : 'Return to orbit'}`
     this.toggle.setAttribute('aria-pressed', String(this.mode === 'cockpit'))
     this.hint.hidden = this.mode !== 'cockpit'
-    this.hint.textContent = this.interacting && !this.inspecting ? 'Click controls · Right-drag to look · Controls button to return' : this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc then Controls to interact · C to exit · A/D to steer · E engine · W rev' : 'Click or drag to look · Esc to release · C to exit · A/D to steer · E engine · W rev'
+    this.hint.textContent = this.interacting && !this.inspecting ? 'Click controls · Right-drag to look · Controls button to return' : this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc then Controls to interact · C to exit · A/D to steer · E engine · W throttle · S brake/reverse' : 'Click or drag to look · Esc to release · C to exit · A/D to steer · E engine · W throttle · S brake/reverse'
   }
   private keyDown = (event: KeyboardEvent) => {
     if (event.code === 'Escape') { this.releaseLook(); return }

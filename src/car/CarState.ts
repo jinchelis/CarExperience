@@ -7,7 +7,15 @@ export class CarState {
   ignition: IgnitionState = 'OFF'
   rpm = 0
   throttle = 0
-  readonly speed = 0
+  speed = 0
+  driving = false
+  drivingRpm = 800
+  engineLoad = 0
+  brake = 0
+  driveDemand = 0
+  steeringInput = 0
+  steering = 0
+  direction: 'FORWARD' | 'REVERSE' = 'FORWARD'
   headlights = false
   leftIndicator = false
   rightIndicator = false
@@ -84,7 +92,7 @@ export class CarState {
           break
         }
         case 'RUNNING': {
-          const target = o.idleRpm + this.throttle * (o.maxRpm - o.idleRpm)
+          const target = this.driving ? this.drivingRpm : o.idleRpm + this.throttle * (o.maxRpm - o.idleRpm)
           this.rpm += (target - this.rpm) * (1 - Math.exp(-(this.throttle ? 2.5 : 1.8) * dt))
           break
         }

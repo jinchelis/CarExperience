@@ -26,7 +26,8 @@ export class SteeringController {
   }
   private keyUp=(event:KeyboardEvent)=>{this.keys.delete(event.code)}
   private clear=()=>{this.keys.clear()}
-  update(delta:number) {
+  update(delta:number, normalized?:number) {
+    if(normalized!==undefined){this.input=normalized;this.angle=normalized*this.options.maxAngle;this.assembly.pivot.quaternion.setFromAxisAngle(this.assembly.fit.axis,this.angle);return}
     const dt=Math.min(Math.max(delta,0),0.1)
     this.input=Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'))-Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))
     const target=this.input*this.options.maxAngle

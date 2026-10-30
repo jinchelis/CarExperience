@@ -1,3 +1,7 @@
+import { DrivingDiagnostics } from '../debug/DrivingDiagnostics'
+import { VehiclePhysics } from '../car/VehiclePhysics'
+import { DrivingInput } from '../car/DrivingInput'
+import { createRoadWheels } from '../car/RoadWheelAssembly'
 import { createBodyPanelAssembly, type BodyPanelAssembly } from '../car/BodyPanelAssembly'
 import { BodyPanelController } from '../car/BodyPanelController'
 import { BodyPanelCalibration } from '../debug/BodyPanelCalibration'
@@ -36,6 +40,11 @@ import { SteeringController } from '../car/SteeringController'
 import { CameraManager } from '../camera/CameraManager'
 import { CockpitCalibration } from '../debug/CockpitCalibration'
 export class Experience {
+  private drivingDiagnostics?: DrivingDiagnostics
+  private physics?: VehiclePhysics
+  private drivingInput?: DrivingInput
+  private roadWheels?: ReturnType<typeof createRoadWheels>
+  private lastVehiclePosition = new Vector3()
   private bodyAssembly?: BodyPanelAssembly
   private bodyPanels?: BodyPanelController
   private bodyCalibration?: BodyPanelCalibration
@@ -124,6 +133,13 @@ export class Experience {
       this.doors = new DoorController(this.doorAssembly)
       this.bodyAssembly = createBodyPanelAssembly(gltf.scene)
       this.bodyPanels = new BodyPanelController(this.bodyAssembly)
+      this.physics = await VehiclePhysics.create()
+      if(this.disposed){this.physics.dispose();return}
+      this.carState.driving = true
+      this.roadWheels = createRoadWheels(gltf.scene)
+      this.studio.vehicle.position.set(0,.04,0)
+      this.lastVehiclePosition.copy(this.studio.vehicle.position)
+      this.drivingInput = new DrivingInput(this.carState)
       this.engineInput = new EngineInput(this.carState)
       this.steering = new SteeringController(this.steeringAssembly)
       this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly)
@@ -132,6 +148,7 @@ export class Experience {
       if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
       if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
       if (this.inspector) this.vehicleDiagnostics = new VehicleDiagnostics(this.inspector.element, this.carState)
+      if(this.inspector && this.physics)this.drivingDiagnostics=new DrivingDiagnostics(this.inspector.element,this.studio.vehicle,this.physics,this.carState)
       if (this.inspector) this.audioDiagnostics = new EngineAudioDiagnostics(this.inspector.element, this.audioVoice)
       if (this.inspector) this.headlightCalibration = new HeadlightCalibration(this.inspector.element, this.exteriorLights, this.carState, this.studio)
       if (this.inspector && this.doorAssembly && this.doors) this.doorCalibration = new DoorCalibration(this.inspector.element, this.doorAssembly, this.doors, this.carState)
@@ -167,10 +184,11 @@ export class Experience {
   private animate = (time: number) => {
     const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
     this.previousTime = time
+    if(this.physics){this.physics.update(delta,this.carState);this.roadWheels?.update(this.physics.render(this.studio.vehicle));const movement=this.studio.vehicle.position.clone().sub(this.lastVehiclePosition);this.controls.target.add(movement);this.camera.position.add(movement);this.lastVehiclePosition.copy(this.studio.vehicle.position)}
     if (this.cameras) this.cameras.update(delta)
     else this.controls.update(Math.min(delta, 0.1))
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
-    this.carState.update(delta)
+    if(!this.physics)this.carState.update(delta)
     this.exteriorLights?.update(this.carState)
     this.wipers?.update(delta, this.carState)
     this.doors?.update(delta, this.carState)
@@ -181,10 +199,11 @@ export class Experience {
     this.dashboard?.update(this.carState)
     this.engineAudio.update(this.carState, this.cameras?.mode === 'cockpit' ? 'cockpit' : 'exterior')
     this.audioDiagnostics?.update()
+    this.drivingDiagnostics?.update()
     this.headlightCalibration?.update()
     this.calibration?.update()
-    this.steering?.update(delta)
-    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W stationary rev\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'acceleration textures ready; idle/start/stop unavailable' : 'locked/loading or unavailable; see Audio diagnostics'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}\nHood B: ${this.carState.hood.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.hood.openness * 100).toFixed(1)}% · Trunk N: ${this.carState.trunk.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.trunk.openness * 100).toFixed(1)}%\n${this.bodyPanels?.debugText}`)
+    this.steering?.update(delta,this.physics?this.carState.steering:undefined)
+    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W throttle · S brake/reverse\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'acceleration textures ready; idle/start/stop unavailable' : 'locked/loading or unavailable; see Audio diagnostics'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}\nHood B: ${this.carState.hood.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.hood.openness * 100).toFixed(1)}% · Trunk N: ${this.carState.trunk.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.trunk.openness * 100).toFixed(1)}%\n${this.bodyPanels?.debugText}`)
     this.overlay.update(delta)
     this.renderer.render(this.studio.scene, this.cameras?.camera ?? this.camera)
   }
@@ -199,11 +218,15 @@ export class Experience {
     this.headlightCalibration?.dispose()
     this.vehicleDiagnostics?.dispose()
     this.audioDiagnostics?.dispose()
+    this.drivingDiagnostics?.dispose()
     this.gaugeCalibration?.dispose()
     this.calibration?.dispose()
     this.cameras?.dispose()
     this.controls.dispose()
     this.inspector?.dispose()
+    this.drivingInput?.dispose()
+    this.roadWheels?.dispose()
+    this.physics?.dispose()
     this.vehicleInput?.dispose()
     this.bodyAssembly?.dispose()
     this.doorAssembly?.dispose()

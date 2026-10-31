@@ -93,3 +93,11 @@ The browser report records exact imported bounds, placement counts, per-instance
 | miniature-wide | 629 | 3,273,927 | 6.094 | 6.20 | 164.1 |
 
 Sustained 15-second windows: residential: 6.060ms mean / 6.20ms p95 / 6.40ms maximum (2472 samples), overview: 6.060ms mean / 6.20ms p95 / 6.60ms maximum (2471 samples). Both browser error lists are empty.
+
+## Follow-up after riverside location clarification
+
+The user clarified that the unavailable screenshot showed the right edge of an external Miniature view beside/behind the river, and authorized reporting the mass as not reproduced without speculative changes. Ten additional Miniature captures cover route progress .27, .31, .35, .40, .44, .48, .52 and .56 at the normal 135° azimuth, plus opposing 315° views at .35/.48. The large white mass was not reproduced.
+
+Expanded the audit from the neighborhood to all visible renderable scene instances: 6,168 checked, with no non-finite bounds. Intentionally empty retained car source meshes were excluded after checking that they have no positions. Large world-space objects are accounted for: terrain, road/edge/verge ribbons, canal water, bridge fascias/handrails, the three authored hills, landscape apron, shallow paving and visible perimeter walls. Their transforms/materials match their purpose. The sky is a 2048×1024 texture, with no cloud meshes. This does not establish the cause of the absent screenshot artifact.
+
+The sweep did verify a smaller, separate riverbank defect: fixed-length stone pieces centered on segment starts overshot bend endpoints and formed visible pale spurs into the canal. Bank sections now use shared miter points, segment-centered placement and lengths fitted to each span. Recaptured views confirm those spurs are gone; no unrelated objects were hidden. Collision geometry and its registrations remain unchanged. Build, integrity stress suite, full road lap and whitespace checks pass again; browser errors are empty. The one-off follow-up runner was removed, with ten screenshots and the detailed bounds audit retained in the local visualization `riverside-followup/` directory.

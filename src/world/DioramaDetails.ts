@@ -82,12 +82,21 @@ export class DioramaDetails {
     }
   }
   private banks(road: RoadLoop) {
-    for (let i = 1; i < riverPoints.length; i++) {
-      const a = riverPoints[i - 1]!, b = riverPoints[i]!, dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz)
-      const yaw = Math.atan2(dx, dz)
-      for (let d = 0; d < length; d += 3.2) for (const side of [-1, 1]) {
-        const x = a[0] + dx * d / length + dz / length * side * 5.2, z = a[1] + dz * d / length - dx / length * side * 5.2
-        this.block([x, -1.17 + .025*Math.sin(d), z], [.65, .4, 3.22], this.palette.stone, yaw)
+    // Offset adjacent banks onto shared miter points. Fixed-length pieces centered
+    // on segment starts used to overshoot bends and jut visibly into the water.
+    const normal=(a:readonly number[],b:readonly number[])=>new Vector3(b[1]!-a[1]!,0,a[0]!-b[0]!).normalize()
+    for(const side of [-1,1]){
+      const bank=riverPoints.map((p,i)=>{
+        const before=normal(riverPoints[Math.max(0,i-1)]!,riverPoints[i===0?1:i]!),after=normal(riverPoints[i===riverPoints.length-1?i-1:i]!,riverPoints[Math.min(riverPoints.length-1,i+1)]!)
+        const bisector=before.clone().add(after).normalize(),offset=5.2/bisector.dot(before)
+        return new Vector3(p[0],0,p[1]).addScaledVector(bisector,side*offset)
+      })
+      for(let i=1;i<bank.length;i++){
+        const a=bank[i-1]!,b=bank[i]!,delta=b.clone().sub(a),length=delta.length(),count=Math.ceil(length/3.2),yaw=Math.atan2(delta.x,delta.z)
+        for(let j=0;j<count;j++){
+          const p=a.clone().lerp(b,(j+.5)/count)
+          this.block([p.x,-1.17+.025*Math.sin(j),p.z],[.65,.4,length/count+.02],this.palette.stone,yaw)
+        }
       }
     }
     // Small bridge end posts, retaining walls and reflectors, outside the drivable ribbon.

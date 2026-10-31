@@ -1,9 +1,11 @@
+import { createHillGeometry, hillHeight, hills, perimeterSolids, roadsideClear } from './WorldIntegrity.ts'
+import { Neighborhood } from './Neighborhood.ts'
+import { installEnvironmentCollision } from './EnvironmentCollision.ts'
 import { DioramaDetails } from './DioramaDetails.ts'
-import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh,  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SphereGeometry, SRGBColorSpace, RepeatWrapping, Vector3, type Material } from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { createTerrainGeometry, installWorldSurfaces } from './WorldSurfaces.ts'
+import { Box3, BoxGeometry, CatmullRomCurve3, TubeGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh,  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, RepeatWrapping, Vector3, type Material } from 'three'
+import { createTerrainGeometry, createVergeGeometry, installWorldSurfaces } from './WorldSurfaces.ts'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
-import { RoadLoop, riverDistance, riverPoints, worldBounds } from './RoadLoop.ts'
+import { RoadLoop, riverPoints, worldBounds } from './RoadLoop.ts'
 
 /** Curated finite Phase-1 layout. Kit sources are shared; world owns their resources. */
 export class WorldFoundation {
@@ -16,34 +18,32 @@ export class WorldFoundation {
   readonly bounds = worldBounds
   readonly materials = {
     grass:new MeshStandardMaterial({color:0x619441,roughness:1}), road:new MeshStandardMaterial({color:0x39454b,roughness:.94}),
-    concrete:new MeshStandardMaterial({color:0xbcc1b8,roughness:1}), water:new MeshStandardMaterial({color:0x288a9c,roughness:.23,metalness:.28}),
+    concrete:new MeshStandardMaterial({color:0xbcc1b8,roughness:1}), water:new MeshStandardMaterial({color:0x346b70,roughness:.32,metalness:.12}),
+    boundary:new MeshStandardMaterial({color:0x727d6b,roughness:1}),
     metal:new MeshStandardMaterial({color:0x646d6d,roughness:.75}), white:new MeshStandardMaterial({color:0xf5f0da,roughness:.8}),
     leaf:new MeshStandardMaterial({color:0x367742,roughness:1}), leafLight:new MeshStandardMaterial({color:0x578b40,roughness:1}), pink:new MeshStandardMaterial({color:0xe9a7bf,roughness:1}), bark:new MeshStandardMaterial({color:0x76634c,roughness:1}),
   }
-  private canopy = new SphereGeometry(1,12,8)
-  private hills = [[24,-1,91,25,14,25],[-14,-2,106,31,19,25],[66,-2,118,30,22,28]]
+  readonly neighborhood = new Neighborhood(this.road)
   private boxGeometry = new BoxGeometry(1,1,1)
   private resources = new Set<Object3D>()
   private textures = new Set<CanvasTexture>()
   private batches = new Map<string,{geometry:BufferGeometry;material:Material;matrices:Matrix4[];shadow:boolean}>()
   private dummy = new Object3D()
-  private kitPalette?: ImageData
-  private styledGeometry = new Map<BufferGeometry,BufferGeometry>()
-  private kitMaterials = new Map<string,Material>()
   private disposed = false
   constructor() {
     this.root.name='Japanese suburban diorama / Bright Day'
-    this.details = new DioramaDetails(this.road); this.root.add(this.details.root)
+    this.details = new DioramaDetails(this.road,this.neighborhood.layout.plots); this.root.add(this.details.root)
     const terrain=createTerrainGeometry();this.terrain=terrain
     this.mesh(terrain,this.materials.grass,'Terrain / authored canal bed')
     this.roadGeometry=this.road.ribbon();this.mesh(this.roadGeometry,this.materials.road,'Continuous road')
     this.makeSurfaceMaterials()
     for (const side of [-1,1]) this.mesh(this.road.ribbon(.075,side*3.7,.008),this.materials.white,'Continuous road edge')
-    for(const side of [-1,1])this.mesh(this.road.ribbon(1.35,side*4.7,-.055),this.materials.concrete,'Compact verge / sidewalk')
+    for(const side of [-1,1])this.mesh(createVergeGeometry(this.road,side),this.materials.concrete,'Beveled compact verge / sidewalk')
     const marking=new MeshStandardMaterial({color:0xf4eacf,roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})
     this.materials.white.polygonOffset=true;this.materials.white.polygonOffsetFactor=-4;this.materials.white.polygonOffsetUnits=-4
     for(let i=0;i<this.road.length;i+=6){const s=this.road.sample(i/this.road.length);this.box([s.position.x,s.position.y+.012,s.position.z],[.12,.012,2.4],marking,Math.atan2(s.tangent.x,s.tangent.z),false)}
     this.makeRiver();this.makeBridge();this.makeMountains();this.makeIdentity();this.makeBoundary()
+    for(const s of perimeterSolids())this.box([s.x,s.y,s.z],[s.width,s.height,s.depth],this.materials.boundary,s.yaw)
   }
   private mesh(geometry:BufferGeometry,material:Material,name:string,shadow=false) {const m=new Mesh(geometry,material);m.name=name;m.receiveShadow=true;m.castShadow=shadow;this.root.add(m);return m}
   private instance(geometry:BufferGeometry,material:Material,position:number[],scale:number[],yaw=0,shadow=false) {
@@ -67,7 +67,13 @@ export class WorldFoundation {
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 waterPosition;').replace('#include <begin_vertex>','#include <begin_vertex>\nwaterPosition=position;')
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float waterTime; varying vec3 waterPosition;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(.065*sin(waterPosition.z*4.0+waterPosition.x*2.0+waterTime*.8),.025*cos(waterPosition.x*7.0-waterTime),.04*sin(waterPosition.z*8.0-waterTime*.6)));')
     }
-    this.materials.water.customProgramCacheKey=()=> 'suburban-ripples-v1'
+    this.materials.water.customProgramCacheKey=()=> 'suburban-ripples-v2'
+    // A small repeating tonal map breaks the baseplate appearance without terrain layers.
+    const lawn=document.createElement('canvas');lawn.width=lawn.height=128
+    const lc=lawn.getContext('2d')!;lc.fillStyle='#b9c5a5';lc.fillRect(0,0,128,128)
+    for(let i=0;i<180;i++){lc.fillStyle=i%2?'rgba(94,118,68,.012)':'rgba(234,223,163,.015)';lc.beginPath();lc.ellipse((i*37)%128,(i*61)%128,8+i%13,5+i%9,0,0,Math.PI*2);lc.fill()}
+    const grass=new CanvasTexture(lawn);grass.wrapS=grass.wrapT=RepeatWrapping;grass.repeat.set(10,14);grass.colorSpace=SRGBColorSpace;this.textures.add(grass);this.materials.grass.map=grass
+
   }
   update(delta:number) { this.waterTime.value=(this.waterTime.value+Math.min(Math.max(delta,0),.1))%1000 }
   private makeRiver() {
@@ -81,18 +87,13 @@ export class WorldFoundation {
     // Side fascias only: the continuous road and verges already form the deck top.
     for(const side of [-1,1])this.mesh(this.road.ribbon(.22,side*5.25,-.14,64,(center-14)/this.road.length,(center+14)/this.road.length),this.materials.concrete,'Bridge deck edge',true)
     for(let d=-14;d<=14;d+=2){const s=this.road.sample((center+d)/this.road.length),yaw=Math.atan2(s.tangent.x,s.tangent.z),left=new Vector3(s.tangent.z,0,-s.tangent.x).normalize();
-      for(const side of [-1,1]){const p=s.position.clone().addScaledVector(left,side*5.1);this.box([p.x,p.y+.6,p.z],[.1,1.2,.1],this.materials.metal,yaw);this.box([p.x,p.y+1.15,p.z],[.1,.12,2.2],this.materials.white,yaw);this.box([p.x,p.y+.55,p.z],[.07,.07,2.2],this.materials.metal,yaw)}
+      for(const side of [-1,1]){const p=s.position.clone().addScaledVector(left,side*5.1);this.box([p.x,p.y+.6,p.z],[.1,1.2,.1],this.materials.metal,yaw)}
+    }
+    for(const side of [-1,1])for(const height of [.55,1.15]){
+      const points=Array.from({length:57},(_,i)=>{const s=this.road.sample((center-15+i*.5357)/this.road.length);return s.position.clone().add(new Vector3(s.tangent.z*side*5.1,height,-s.tangent.x*side*5.1))})
+      this.mesh(new TubeGeometry(new CatmullRomCurve3(points),112,.045,6,false),height>1?this.materials.white:this.materials.metal,'Continuous bridge handrail')
     }
     for(const d of [-10,10]){const s=this.road.sample((center+d)/this.road.length);this.box([s.position.x,-.25,s.position.z],[7,2.6,1.4],this.materials.concrete,Math.atan2(s.tangent.x,s.tangent.z))}
-  }
-  private hillHeight(x:number,z:number) {
-    let height=0
-    for(const [hx,hy,hz,sx,sy,sz] of this.hills){const nx=(x-hx!)/sx!,nz=(z-hz!)/sz!,r=1-nx*nx-nz*nz;if(r>0)height=Math.max(height,hy!+sy!*Math.sqrt(r)*(1+.07*Math.sin(nx*11+nz*7)+.04*Math.cos(nz*17)))}
-    return height
-  }
-  private crown(x:number,y:number,z:number,scale:number,pink=false){
-    const material=pink?this.materials.pink:this.materials.leaf
-    for(let i=0;i<4;i++){const a=i*Math.PI/2;this.instance(this.canopy,!pink&&i%2===0?this.materials.leafLight:material,[x+Math.sin(a)*scale*.18,y+scale*(.83+(i%2)*.15),z+Math.cos(a)*scale*.18],[scale*.29,scale*.31,scale*.29])}
   }
   private makeBoundary() {
     // Visual apron continues beyond the collision bounds; no second surface beneath the canal.
@@ -103,9 +104,8 @@ export class WorldFoundation {
     const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(p,3));g.setIndex(indices);g.computeVertexNormals();this.mesh(g,this.materials.grass,'Landscape apron beyond simulation bounds')
   }
   private makeMountains() {
-    const hill=new SphereGeometry(1,48,24)
-    const hp=hill.getAttribute('position'); for(let i=0;i<hp.count;i++){const x=hp.getX(i),y=hp.getY(i),z=hp.getZ(i); hp.setY(i,y*(1+.07*Math.sin(x*11+z*7)+.04*Math.cos(z*17)))} hill.computeVertexNormals()
-    for(const [x,y,z,sx,sy,sz] of this.hills){const m=this.mesh(hill,this.materials.leaf,'JINDEV foothills');m.position.set(x!,y!,z!);m.scale.set(sx!,sy!,sz!)}
+    const hill=createHillGeometry()
+    for(const [x,y,z,sx,sy,sz] of hills){const m=this.mesh(hill,this.materials.leaf,'JINDEV foothills');m.position.set(x,y,z);m.scale.set(sx,sy,sz)}
     this.sign('JINDEV',[28,9.5,71],12,2.1,Math.PI,'#fffaf0',undefined)
     this.box([28,8.35,71.2],[12,.2,.5],this.materials.concrete)
     for(const x of [24,32])this.box([x,7.7,71.3],[.12,1.2,.12],this.materials.metal)
@@ -118,88 +118,24 @@ export class WorldFoundation {
     const mesh=this.mesh(new PlaneGeometry(width,height),mat,text+' sign');mesh.position.set(position[0]!,position[1]!,position[2]!);mesh.rotation.y=yaw
   }
   private makeIdentity() {
-    // Fictional teal/cream identity, not the trade dress of a real convenience chain.
-    this.box([-10,.08,25],[12,.2,15],this.materials.concrete)
-    this.sign('JINCHELIS',[-5.95,3.4,25],7,.95,Math.PI/2,'#fff7db','#27656a')
-    this.box([-5.6,2.8,25],[1.4,.14,7.5],this.materials.white,0,true)
-    const vending=new MeshStandardMaterial({color:0x447e94,roughness:.5});this.box([-5.5,1.05,30],[.8,1.9,1.2],vending,0,true)
-    this.sign('DRINKS',[-5.08,1.65,30],.9,.25,Math.PI/2,'#ffffff','#447e94')
-    this.box([-5.1,2.4,18],[.09,4.8,.09],this.materials.metal)
-    this.sign('J / MARKET',[-5.05,4.35,18],2.2,.65,Math.PI/2,'#fff7db','#27656a')
-    this.box([8,1.4,34],[.1,2.8,.1],this.materials.metal)
-    const mirror=this.mesh(new CylinderGeometry(.5,.5,.07,24),new MeshStandardMaterial({color:0xd6e4e5,metalness:.7,roughness:.25}),'Road mirror');mirror.position.set(8,2.9,34);mirror.rotation.x=Math.PI/2
+    this.sign('JINCHELIS',[-6.81,3.45,25],7.7,.65,Math.PI/2,'#fff7db','#27656a')
+    const s=this.road.sample(.12),side=new Vector3(s.tangent.z,0,-s.tangent.x).normalize(),p=s.position.clone().addScaledVector(side,6.5)
+    if(!roadsideClear(this.road,p.x,p.z,.45))throw new Error('Road mirror clearance')
+    this.box([p.x,1.4,p.z],[.09,2.8,.09],this.materials.metal)
+    const mirror=this.mesh(new CylinderGeometry(.42,.42,.07,32),new MeshStandardMaterial({color:0xd6e4e5,metalness:.8,roughness:.18}),'Convex road mirror / outside asphalt')
+    mirror.position.set(p.x,2.9,p.z);mirror.rotation.set(Math.PI/2,0,-Math.atan2(side.x,side.z))
   }
   async loadAssets(baseURL:string) {
-    const loader=new GLTFLoader(),base=baseURL+'models/world/kenney/'
-    const [a,e,l,u,tree,oak]=await Promise.all(['suburban/building-type-a.glb','suburban/building-type-e.glb','suburban/building-type-l.glb','suburban/building-type-u.glb','nature/tree_detailed.glb','nature/tree_oak.glb'].map(path=>loader.loadAsync(base+path).then(g=>g.scene)))
-    const assets=[a!,e!,l!,u!,tree!,oak!];assets.forEach(asset=>this.resources.add(asset))
+    await this.neighborhood.load(baseURL,hillHeight)
+    this.root.add(this.neighborhood.root)
+    this.neighborhood.sources.forEach(s=>this.resources.add(s))
     if(this.disposed){this.dispose();return}
-    const plots=[[-11,2,0],[-11,14,1],[-10,25,3],[11,10,2],[12,24,1],[-25,8,2],[-25,23,0],[2,49,1],[19,54,2],[30,30,0],[39,31,2],[88,39,2],[91,53,1],[70,5,0],[53,-21,1],[34,-31,2],[16,-44,1],[-4,-45,0],[-25,-23,2],[-25,-8,0],[-25,37,1],[11,-8,0],[27,13,1],[42,16,2],[92,21,0],[79,-12,1],[63,-25,2],[34,-45,0]]
-    plots.forEach(([x,z,index],i)=>{
-      const asset=assets[index!]!,scale=index===0?6.2:index===3?6.1:6.5,yaw=x!<0?Math.PI/2:x!>60?-Math.PI/2:0
-      this.placeAsset(asset,new Vector3(x!,-.05,z!),new Vector3(scale,scale,scale),yaw,true)
-      if(index!==3)this.details.frontage(x!,z!,yaw,i)
-      // Compact plots; repeated foundations establish street rhythm without full decoration.
-      this.box([x!,-.035,z!],[10,.09,10],this.materials.concrete)
-      if(i%3===0)this.box([x!-4.6,.6,z!],[.18,1.2,7],this.materials.white)
-    })
-    const trees=[[-17,-4],[-18,13],[18,0],[19,32],[28,-7],[35,6],[40,-4],[-18,37],[-24,40],[19,20],[24,27],[35,25],[41,9],[43,0],[45,-3],[65,26],[67,34],[68,42],[72,68],[80,70],[88,63],[34,61],[25,64],[14,67],[-5,56],[-16,51],[-28,-35],[1,-43],[20,-39],[45,-30],[69,-7],[85,16]]
-    trees.forEach(([x,z],i)=>{if(x!>18&&x!<40&&z!>45&&z!<80)return;const y=this.hillHeight(x!,z!);this.placeAsset(i%2?tree!:oak!,new Vector3(x!,y,z!),new Vector3(4.2,4.6,4.2),i*.7,i%3===0,i===0||i===10||i===20);this.crown(x!,y,z!,4.2,i===0||i===10||i===20)})
-    // Curated banks and perimeter groves: road/river clearances are checked before placing.
-    for(let i=0;i<160;i++){
-      const edge=i<90, x=edge ? -39+(i%30)*4.7 : 36+Math.sin(i*2.4)*15,
-        z=edge ? (i<30?-52:i<60?85:101) + Math.sin(i*1.7)*3 : 8+(i-90)*1.25
-      const p=new Vector3(x,this.hillHeight(x,z),z)
-      if((x>18&&x<40&&z>45&&z<80)||riverDistance(x,z)<8.4 || this.road.nearest(p).position.distanceTo(p)<8)continue
-      const scale=3.6+(Math.sin(i*8.1)+1)*1.1
-      this.placeAsset(i%3?tree!:oak!,p,new Vector3(scale,scale,scale),i*1.3,false,i===109||i===127);this.crown(x,p.y,z,scale,i===109||i===127)
-    }
-    // Fill the side silhouettes and forest the hill slopes, without touching the route.
-    for(let i=0;i<100;i++){
-      const x=i<40?(i%2?-40:101)+Math.sin(i*2.3)*3:-32+(i%20)*6,
-        z=i<40?-40+Math.floor(i/2)*6.6:73+Math.floor((i-40)/20)*12+Math.sin(i)*3,
-        y=this.hillHeight(x,z),p=new Vector3(x,y,z)
-      if(riverDistance(x,z)<9 || this.road.nearest(p).position.distanceTo(p)<9)continue
-      // Leave a small opening around the landmark lettering.
-      if(Math.abs(x-28)<12&&z<80)continue
-      const scale=3.7+(Math.sin(i*5.2)+1)*.6
-      this.placeAsset(tree!,p,new Vector3(scale,scale,scale),i,false);this.crown(x,y,z,scale)
-    }
-    this.details.flush(); this.flush()
+    this.flush()
   }
-  private placeAsset(source:Object3D,position:Vector3,scale:Vector3,yaw:number,shadow:boolean,_pink=false) {
-    source.updateMatrixWorld(true);const placement=new Matrix4().compose(position,new Quaternion().setFromAxisAngle(new Vector3(0,1,0),yaw),scale)
-    source.traverse(o=>{if(!(o instanceof Mesh))return;const original=Array.isArray(o.material)?o.material[0]:o.material;let mat=original
-      if(original.name.toLowerCase().includes('leaf'))return // Rounded shared crowns replace kit leaf silhouettes at runtime.
-      else if(original.name.toLowerCase().includes('wood'))mat=this.materials.bark
-      else {const key=original.name;if(this.kitMaterials.has(key))mat=this.kitMaterials.get(key)!;else{this.kitMaterials.set(key,mat);if(mat instanceof MeshStandardMaterial){mat.metalness=0;mat.roughness=.88
-          if(mat.map){
-            const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d')!;ctx.drawImage(mat.map.image as CanvasImageSource,0,0,512,512)
-            const pixels=ctx.getImageData(0,0,512,512);this.kitPalette=ctx.getImageData(0,0,512,512)
-            for(let i=0;i<pixels.data.length;i+=4){const r=pixels.data[i]!,g=pixels.data[i+1]!,b=pixels.data[i+2]!
-              // Mint roof swatch becomes deep blue-grey tile; warm wood and cream remain.
-              if(g>r*1.2&&g>b*1.03){const light=g/255;pixels.data[i]=42+light*20;pixels.data[i+1]=58+light*24;pixels.data[i+2]=65+light*26}
-            }
-            ctx.putImageData(pixels,0,0);ctx.fillStyle='#4a8746';ctx.fillRect(0,0,16,16);const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.flipY=mat.map.flipY;this.textures.add(texture);mat.map=texture
-          }}}}
-      let geometry:BufferGeometry=o.geometry
-      if(original.name==='colormap'&&this.kitPalette){
-        let styled=this.styledGeometry.get(geometry)
-        if(!styled){styled=geometry.clone();const uv=styled.getAttribute('uv'),p=styled.getAttribute('position'),pixels=this.kitPalette.data
-          for(let i=0;i<uv.count;i++){const ix=Math.max(0,Math.min(511,Math.floor(uv.getX(i)*512))),iy=Math.max(0,Math.min(511,Math.floor(uv.getY(i)*512))),k=(iy*512+ix)*4,r=pixels[k]!,g=pixels[k+1]!,b=pixels[k+2]!
-            // Preserve low planter foliage while recoloring the same atlas swatch on roofs.
-            if(p.getY(i)<.25&&g>r*1.2&&g>b*1.03)uv.setXY(i,8/512,8/512)
-          }
-          this.styledGeometry.set(geometry,styled)
-        }
-        geometry=styled
-      }
-      const key=geometry.uuid+mat.uuid+shadow;let batch=this.batches.get(key);if(!batch){batch={geometry,material:mat,matrices:[],shadow};this.batches.set(key,batch)}batch.matrices.push(new Matrix4().multiplyMatrices(placement,o.matrixWorld))
-    })
-  }
-  private flush() {for(const batch of this.batches.values()){const mesh=new InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((m,i)=>{mesh.setMatrixAt(i,m);if(batch.material===this.kitMaterials.get('colormap'))mesh.setColorAt(i,new Color([0xffffff,0xffeed7,0xe0e8e6,0xf2e9db][i%4]))});mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=batch.shadow;mesh.receiveShadow=true;mesh.computeBoundingSphere();mesh.name='Shared world kit batch';this.root.add(mesh)}this.batches.clear()}
+  private flush() {for(const batch of this.batches.values()){const mesh=new InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((m,i)=>{mesh.setMatrixAt(i,m)});mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=batch.shadow;mesh.receiveShadow=true;mesh.computeBoundingSphere();mesh.name='Shared world kit batch';this.root.add(mesh)}this.batches.clear()}
   installPhysics(physics:VehiclePhysics) {
     installWorldSurfaces(physics,this.road,this.terrain)
+    installEnvironmentCollision(physics,[...this.neighborhood.layout.solids,...this.neighborhood.layout.secondary])
   }
   get stats() {
     const geometries=new Set<BufferGeometry>(),materials=new Set<Material>();let triangles=0,shadowCasters=0

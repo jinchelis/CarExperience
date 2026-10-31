@@ -1,0 +1,390 @@
+{
+  "retrieved": "2026-10-31",
+  "note": "Original AI-generated assets published by 3D Assets. CC0 permits commercial use, modification and raw redistribution; no attribution required. Runtime material harmonization; source GLBs unchanged.",
+  "assets": [
+    {
+      "id": 36400,
+      "slug": "izakaya-alley-and-ramen-shop-alley-wall-bay-156e2667",
+      "source": "https://3dassets.dev/assets/izakaya-alley-and-ramen-shop-alley-wall-bay-156e2667",
+      "download": "https://cdn.3dassets.dev/assets/36400/v1/model.glb",
+      "author": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "stats": {
+        "fileSize": 69556,
+        "triangles": 84,
+        "vertices": 188,
+        "meshes": 4,
+        "materials": 4,
+        "textures": 2,
+        "animations": [],
+        "boundingBox": {
+          "min": [
+            -2,
+            -8.542798467492396e-05,
+            -0.1262340323580746
+          ],
+          "max": [
+            2.001199960708618,
+            3.2000854756683905,
+            0.2650743054180167
+          ]
+        },
+        "sizeMeters": [
+          4.001,
+          3.2,
+          0.391
+        ],
+        "hasDraco": false,
+        "hasMeshopt": false,
+        "hasKTX2": false,
+        "extensionsUsed": [
+          "KHR_mesh_quantization",
+          "EXT_texture_webp"
+        ]
+      },
+      "sha256": "3ba9362f7ebf9a0848a1b2b85405ea74c61b64ddc4977dbf5e9269f2a57a1983",
+      "embeddedImageSizes": [
+        [
+          512,
+          512
+        ],
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    {
+      "id": 36399,
+      "slug": "izakaya-alley-and-ramen-shop-upper-storey-bay-d027a420",
+      "source": "https://3dassets.dev/assets/izakaya-alley-and-ramen-shop-upper-storey-bay-d027a420",
+      "download": "https://cdn.3dassets.dev/assets/36399/v1/model.glb",
+      "author": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "stats": {
+        "fileSize": 72468,
+        "triangles": 132,
+        "vertices": 300,
+        "meshes": 4,
+        "materials": 4,
+        "textures": 2,
+        "animations": [],
+        "boundingBox": {
+          "min": [
+            -2,
+            -6.716456270505766e-05,
+            -0.12612706438631477
+          ],
+          "max": [
+            2.001199960708618,
+            2.8000671168789895,
+            0.2850843818905618
+          ]
+        },
+        "sizeMeters": [
+          4.001,
+          2.8,
+          0.411
+        ],
+        "hasDraco": false,
+        "hasMeshopt": false,
+        "hasKTX2": false,
+        "extensionsUsed": [
+          "KHR_mesh_quantization",
+          "EXT_texture_webp"
+        ]
+      },
+      "sha256": "d6d53c19f39ec3edd186e3555d3be3c65cee3276984c8f9b458b28d0515dd028",
+      "embeddedImageSizes": [
+        [
+          512,
+          512
+        ],
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    {
+      "id": 36403,
+      "slug": "izakaya-alley-and-ramen-shop-upper-storey-balcony-bay-faf33b5c",
+      "source": "https://3dassets.dev/assets/izakaya-alley-and-ramen-shop-upper-storey-balcony-bay-faf33b5c",
+      "download": "https://cdn.3dassets.dev/assets/36403/v1/model.glb",
+      "author": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "stats": {
+        "fileSize": 82724,
+        "triangles": 360,
+        "vertices": 823,
+        "meshes": 7,
+        "materials": 7,
+        "textures": 2,
+        "animations": [],
+        "boundingBox": {
+          "min": [
+            -2,
+            -6.716456270505766e-05,
+            -0.12612706438631477
+          ],
+          "max": [
+            2.001199960708618,
+            2.8000671168789895,
+            1.1851102958015263
+          ]
+        },
+        "sizeMeters": [
+          4.001,
+          2.8,
+          1.311
+        ],
+        "hasDraco": false,
+        "hasMeshopt": false,
+        "hasKTX2": false,
+        "extensionsUsed": [
+          "KHR_mesh_quantization",
+          "EXT_texture_webp"
+        ]
+      },
+      "sha256": "9c4964cd692178ea5ab64d26d053b9c54e061c4c66809fe91cb8b9baf64e3abd",
+      "embeddedImageSizes": [
+        [
+          512,
+          512
+        ],
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    {
+      "id": 36409,
+      "slug": "izakaya-alley-and-ramen-shop-air-conditioning-outdoor--3525cc98",
+      "source": "https://3dassets.dev/assets/izakaya-alley-and-ramen-shop-air-conditioning-outdoor--3525cc98",
+      "download": "https://cdn.3dassets.dev/assets/36409/v1/model.glb",
+      "author": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "stats": {
+        "fileSize": 67232,
+        "triangles": 384,
+        "vertices": 860,
+        "meshes": 4,
+        "materials": 3,
+        "textures": 1,
+        "animations": [
+          "spin"
+        ],
+        "boundingBox": {
+          "min": [
+            -0.550000011920929,
+            1.8305687478403776e-05,
+            -0.25499183679835224
+          ],
+          "max": [
+            0.550000011920929,
+            1.2699796936433556,
+            0.26755028113384005
+          ]
+        },
+        "sizeMeters": [
+          1.1,
+          1.27,
+          0.523
+        ],
+        "hasDraco": false,
+        "hasMeshopt": false,
+        "hasKTX2": false,
+        "extensionsUsed": [
+          "KHR_mesh_quantization",
+          "EXT_texture_webp"
+        ]
+      },
+      "sha256": "3f2554ee9da69b65c11d357a5e6fd925a0d8e601ff700b326882c0c38a8b21ee",
+      "embeddedImageSizes": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    {
+      "id": 30080,
+      "slug": "japanese-school-and-city-street-vending-machine-e6d81bc5",
+      "source": "https://3dassets.dev/assets/japanese-school-and-city-street-vending-machine-e6d81bc5",
+      "download": "https://cdn.3dassets.dev/assets/30080/v1/model.glb",
+      "author": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "stats": {
+        "fileSize": 122924,
+        "triangles": 1732,
+        "vertices": 3701,
+        "meshes": 7,
+        "materials": 6,
+        "textures": 1,
+        "animations": [
+          "open",
+          "close"
+        ],
+        "boundingBox": {
+          "min": [
+            -0.5249573986487447,
+            2.716173709964992e-05,
+            -0.38998713867697515
+          ],
+          "max": [
+            0.5249573986487447,
+            2.8299999237060547,
+            0.4339821758984821
+          ]
+        },
+        "sizeMeters": [
+          1.05,
+          2.83,
+          0.824
+        ],
+        "hasDraco": false,
+        "hasMeshopt": false,
+        "hasKTX2": false,
+        "extensionsUsed": [
+          "KHR_materials_transmission",
+          "KHR_mesh_quantization",
+          "EXT_texture_webp"
+        ]
+      },
+      "sha256": "dbd389674cfad7324f4bc0f96a1b972e93aac947b0ebb8675147f263c18eaf97",
+      "embeddedImageSizes": [
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    {
+      "id": 36417,
+      "slug": "izakaya-alley-and-ramen-shop-delivery-bicycle-with-car-48461923",
+      "source": "https://3dassets.dev/assets/izakaya-alley-and-ramen-shop-delivery-bicycle-with-car-48461923",
+      "download": "https://cdn.3dassets.dev/assets/36417/v1/model.glb",
+      "author": {
+        "username": "3dassets",
+        "name": "3D Assets",
+        "url": "https://3dassets.dev/u/3dassets"
+      },
+      "license": {
+        "slug": "cc0-1.0",
+        "name": "CC0 1.0 Universal",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false
+      },
+      "stats": {
+        "fileSize": 30868,
+        "triangles": 736,
+        "vertices": 1653,
+        "meshes": 8,
+        "materials": 4,
+        "textures": 0,
+        "animations": [
+          "roll"
+        ],
+        "boundingBox": {
+          "min": [
+            -0.790018245538248,
+            -3.576278662098531e-09,
+            -0.3400000035762787
+          ],
+          "max": [
+            0.5469930081896589,
+            1.2200170416634712,
+            0.3400000035762787
+          ]
+        },
+        "sizeMeters": [
+          1.337,
+          1.22,
+          0.68
+        ],
+        "hasDraco": false,
+        "hasMeshopt": false,
+        "hasKTX2": false,
+        "extensionsUsed": [
+          "KHR_mesh_quantization"
+        ]
+      },
+      "sha256": "65e9d3f89cb9edbae00dd68fa5d94a953a6b866dcf1ef972cbc19b9274efd5d7",
+      "embeddedImageSizes": []
+    }
+  ],
+  "foliage": {
+    "source": "https://polyhaven.com/a/tree_small_02",
+    "author": "Rico Cilliers / Poly Haven",
+    "license": "CC0 1.0 Universal",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "licenseEvidence": "https://polyhaven.com/license",
+    "commercialUse": true,
+    "modification": true,
+    "rawRedistribution": true,
+    "attributionRequired": false,
+    "inputs": [
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/tree_small_02/tree_small_02_leaves_diff_1k.png",
+        "md5": "2c667193084725e8553062ddbdc73c7d",
+        "size": 2338424,
+        "sha256": "d3fc48522c76aa1f91076c6b86f302669822ebe4e2acabd67d42c4d57eaa5ba0"
+      },
+      {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/tree_small_02/tree_small_02_leaves_alpha_1k.png",
+        "md5": "63199ba87a9e8928424bd8c3b8017bd0",
+        "size": 264711,
+        "sha256": "4f143e2dda8a6a572f427ac378b92255d21761e4611de0d26e21816c01aa533b"
+      }
+    ],
+    "derived": "leaf.png",
+    "processing": "Combine diffuse RGB with alpha mask; crop normalized rectangle [0.025,0.04,0.22,0.17]; max size 256px. Final 200x134 RGBA. Authored branch and foliage geometry; no Poly Haven tree mesh imported.",
+    "sha256": "34d25712c885c78b1e249d9719058172925c5074285724104dde5b78f7424ecd"
+  }
+}

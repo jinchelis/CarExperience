@@ -1,0 +1,155 @@
+import { Box3, BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type Material } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { createNeighborhoodLayout, localPoint, roadDistance, type Plot } from './NeighborhoodLayout.ts'
+import { riverDistance, type RoadLoop } from './RoadLoop.ts'
+
+/** Measured façade modules, complete shells and authored planting share one placement plan. */
+export class Neighborhood {
+  readonly root=new Group()
+  readonly layout:ReturnType<typeof createNeighborhoodLayout>
+  readonly sources:Object3D[]=[]
+  readonly audit:{name:string;min:number[];max:number[]}[]=[]
+  private box=new BoxGeometry(1,1,1)
+  private batches=new Map<string,{geometry:BufferGeometry;material:Material;matrices:Matrix4[];shadow:boolean}>()
+  private dummy=new Object3D()
+  private facadeColors=[0xe6dfcf,0xc3baa7,0xc2c8c4,0x89958f].map(color=>new MeshStandardMaterial({color,roughness:.95}))
+  private materials={
+    plaster:new MeshStandardMaterial({color:0xe6dfcf,roughness:.95}),
+    ivory:new MeshStandardMaterial({color:0xc9c6b6,roughness:.95}),
+    roof:new MeshStandardMaterial({color:0x364950,roughness:.82}),
+    tile:new MeshStandardMaterial({color:0x52616a,roughness:.78}),
+    wood:new MeshStandardMaterial({color:0x675441,roughness:.86}),
+    glass:new MeshStandardMaterial({color:0x68858b,roughness:.24,metalness:.3}),
+    metal:new MeshStandardMaterial({color:0x455456,roughness:.65}),
+    paving:new MeshStandardMaterial({color:0xaaa998,roughness:1}),
+    white:new MeshStandardMaterial({color:0xe8e5d9,roughness:.8}),
+    teal:new MeshStandardMaterial({color:0x28676b,roughness:.75}),
+  }
+  private road:RoadLoop
+  constructor(road:RoadLoop){this.road=road;this.layout=createNeighborhoodLayout(road);this.root.name='Japanese homes / measured modular neighborhood'}
+  private add(g:BufferGeometry,m:Material,matrix:Matrix4,shadow=true){const key=g.uuid+m.uuid+shadow;let b=this.batches.get(key);if(!b){b={geometry:g,material:m,matrices:[],shadow};this.batches.set(key,b)}b.matrices.push(matrix.clone())}
+  private matrix(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx=1,sy=1,sz=1,ry=0,rx=0){const q=localPoint(p,x,z);this.dummy.position.set(q.x,y,q.z);this.dummy.rotation.set(rx,p.yaw+ry,0,'YXZ');this.dummy.scale.set(sx,sy,sz);this.dummy.updateMatrix();return this.dummy.matrix.clone()}
+  private block(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx:number,sy:number,sz:number,m:Material,rx=0){this.add(this.box,m,this.matrix(p,x,y,z,sx,sy,sz,0,rx))}
+  private asset(source:Object3D,matrix:Matrix4,plaster?:Material){source.updateMatrixWorld(true);source.traverse(o=>{if(o instanceof Mesh){if(Array.isArray(o.material))throw new Error('Expected single-material imported primitive');this.add(o.geometry,plaster&&o.material===this.materials.plaster?plaster:o.material,new Matrix4().multiplyMatrices(matrix,o.matrixWorld))}})}
+  async load(baseURL:string,hillHeight:(x:number,z:number)=>number){
+    const ids=[36400,36399,36403,36409,30080,36417],loader=new GLTFLoader()
+    const assets=await Promise.all(ids.map(id=>loader.loadAsync(baseURL+'models/world/japan/'+id+'.glb').then(g=>g.scene)))
+    this.sources.push(...assets)
+    // Share material identities across exports and replace noisy placeholder plaster/glass.
+    const shared=new Map<string,Material>()
+    assets.forEach((a,i)=>{a.updateMatrixWorld(true);const b=new Box3().setFromObject(a);this.audit.push({name:String(ids[i]),min:b.min.toArray(),max:b.max.toArray()});a.traverse(o=>{if(!(o instanceof Mesh))return;const m=o.material as MeshStandardMaterial
+      if(m.name==='concrete'||m.name==='render')o.material=this.materials.plaster
+      else if(m.name==='glass')o.material=this.materials.glass
+      else if(m.name==='darkwood')o.material=this.materials.wood
+      else if(shared.has(m.name))o.material=shared.get(m.name)!
+      else shared.set(m.name,m)
+      if(o.material!==m){m.map?.dispose();m.dispose()}
+    })})
+    // This export has an exploded cabinet: its shell starts at y=.91 while its plinth
+    // starts at zero. Reassemble measured rigid primitives in world/model space;
+    // keep the immutable GLB, quantized attributes and original parent transforms.
+    const vending=new Group(),offsets:Record<string,number>={'vending-machine_0':-.91,'vending-machine_1':0,'vending-machine_2':-.41,'vending-machine_3':-.41,'vending-machine_4':0,'vending-machine_5':-.41,'vend-flap_1':-.21}
+    assets[4]!.traverse(o=>{if(!(o instanceof Mesh))return;if(!(o.name in offsets))throw new Error('Vending export hierarchy changed');const m=new Mesh(o.geometry,o.material);m.matrixAutoUpdate=false;m.matrix.copy(new Matrix4().makeTranslation(0,offsets[o.name]!,o.name==='vending-machine_4'?.1:0).multiply(o.matrixWorld));vending.add(m)})
+    this.sources.push(vending);assets[4]=vending
+    for(const p of this.layout.plots){
+      this.block(p,0,-.04,0,p.width+.15,.08,p.depth+.15,this.materials.ivory)
+      if(p.store){this.store(p,assets[4]!);this.asset(assets[5]!,this.matrix(p,4.65,-.06,1.5,1,1,1,Math.PI/2));continue}
+      const floors=p.height>6?3:2,level=2.7
+      // Narrow detached homes and occasional three-storey apartments; all four sides finished.
+      this.block(p,0,p.height/2,0,p.width-.3,p.height,p.depth-.3,p.index%3?this.materials.plaster:this.materials.ivory)
+      for(let f=0;f<floors;f++)for(const side of [0,1,2,3]){
+        const front=side===0,back=side===2,width=front||back?p.width:p.depth
+        const x=side===1?p.width/2:side===3?-p.width/2:0,z=front?p.depth/2:back?-p.depth/2:0
+        const source=f===0?assets[0]!:front?assets[2]!:assets[1]!
+        this.asset(source,this.matrix(p,x,f*level,z,width/4,level/(f===0?3.2:2.8),1,side*Math.PI/2),this.facadeColors[(p.index+(f===0?1:0))%4])
+      }
+      this.block(p,-p.width*.34,1.15,p.depth/2+.15,.94,2.14,.12,this.materials.wood)
+      this.block(p,-p.width*.34,1.95,p.depth/2+.22,.65,.32,.04,this.materials.glass)
+      this.block(p,-p.width*.28,1.12,p.depth/2+.24,.035,.25,.06,this.materials.metal)
+      this.block(p,-p.width*.34,2.32,p.depth/2+.5,1.45,.09,.9,this.materials.roof)
+      // Ceramic seams, deep eaves, closed gables, gutters and downpipes.
+      const half=p.depth/2+.45,rise=1.05,angle=Math.atan2(rise,half),slope=Math.hypot(half,rise)
+      for(const side of [-1,1]){
+        this.block(p,0,p.height+.55,side*half/2,p.width+1,.16,slope,this.materials.roof,side*angle)
+        for(let x=-p.width/2-.35;x<p.width/2+.45;x+=.24)this.block(p,x,p.height+.65,side*half/2,.04,.045,slope,this.materials.tile,side*angle)
+        for(let row=1;row<7;row++){const z=side*half*row/7;this.block(p,0,p.height+1.13-rise*row/7,z,p.width+1,.035,.045,this.materials.tile)}
+        this.block(p,0,p.height+.05,side*(half+.03),p.width+1.06,.14,.14,this.materials.metal)
+      }
+      this.block(p,0,p.height+1.14,0,p.width+1.05,.16,.2,this.materials.tile)
+      const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute([-p.width/2,p.height,-p.depth/2,-p.width/2,p.height,p.depth/2,-p.width/2,p.height+1,0,p.width/2,p.height,p.depth/2,p.width/2,p.height,-p.depth/2,p.width/2,p.height+1,0],3));g.computeVertexNormals();this.add(g,this.materials.plaster,this.matrix(p,0,0,0))
+      for(const side of [-1,1])this.block(p,side*(p.width/2+.12),p.height/2,-p.depth/2-.13,.09,p.height,.09,this.materials.metal)
+      this.asset(assets[3]!,this.matrix(p,p.width/2+.28,-.06,-.8,.75,.65,.75,Math.PI/2))
+      this.block(p,-p.width/2-.5,1.18,p.depth/2+.8,.45,.27,.2,this.materials.metal)
+      this.block(p,-p.width/2-.5,.57,p.depth/2+.8,.065,1.14,.065,this.materials.metal)
+      // Slim entrance screen, meter box and exterior siding joints.
+      for(let x=-p.width/2+.05;x<-p.width/2+.42;x+=.12)this.block(p,x,1.25,p.depth/2+.32,.045,2.4,.06,this.materials.wood)
+      this.block(p,p.width/2+.15,1.6,1.7,.23,.38,.29,this.materials.ivory)
+      for(let y=.4;y<2.6;y+=.26)this.block(p,0,y,-p.depth/2-.135,p.width,.015,.012,this.materials.ivory)
+      // Flat paving continues through the 3m gate, with no wall collider across it.
+      this.block(p,p.width/4,.032,p.depth/2+1.3,p.width/2-.2,.015,1.8,this.materials.white)
+      this.block(p,p.width/4,.045,p.depth/2+1.3,p.width/2-.27,.02,1.75,this.materials.paving)
+      for(let z=-p.depth/2;z<p.depth/2+2;z+=.8)this.block(p,-p.width/2-.7,.04,z,.48,.02,.52,this.materials.ivory)
+    }
+    for(const s of this.layout.secondary)this.block(s,0,s.y,0,s.width,s.height,s.depth,this.materials.paving,s.pitch??0)
+    for(const s of this.layout.solids){if(s.kind==='architecture'||s.kind==='bridge'||s.name.startsWith('Woodland retaining'))continue;const p={x:s.x,z:s.z,yaw:s.yaw}
+      if(s.kind==='wall'){this.block(p,0,s.y,0,s.width,s.height,s.depth,this.materials.ivory);this.block(p,0,s.height+.03,0,s.width+.07,.08,s.depth+.07,this.materials.roof)
+        const length=Math.max(s.width,s.depth);for(let t=-length/2+.3;t<length/2;t+=.6){if(s.width>s.depth)this.block(p,t,.55,.095,.014,1,.01,this.materials.paving);else this.block(p,.095,.55,t,.01,1,.014,this.materials.paving)}
+      }else{this.block(p,0,.55,0,.09,1.1,.09,this.materials.metal);for(const y of [.42,1.08])this.block(p,0,y,0,.07,.07,s.depth,this.materials.metal)}
+    }
+    await this.vegetation(baseURL,hillHeight)
+    this.flush()
+  }
+  private store(p:Plot,vending:Object3D){
+    this.block(p,0,1.9,0,8,3.8,6,this.materials.plaster)
+    this.block(p,0,3.87,0,8.7,.18,6.7,this.materials.roof)
+    this.block(p,0,1.55,3.04,7.2,2.4,.09,this.materials.glass)
+    for(const x of [-3.5,-1.8,0,1.8,3.5])this.block(p,x,1.55,3.12,.065,2.45,.09,this.materials.white)
+    this.block(p,0,.37,3.14,7.3,.3,.13,this.materials.teal)
+    this.block(p,0,2.95,3.55,8.4,.13,1.2,this.materials.teal)
+    for(const x of [-3.9,3.9])this.block(p,x,1.47,4.03,.08,2.94,.08,this.materials.metal)
+    this.block(p,0,3.45,3.08,8.2,.8,.15,this.materials.teal)
+    this.asset(vending,this.matrix(p,-4.7,-.06,2.3,.9,1,.9))
+    // Loading shutters and service door keep the rear and sides complete.
+    for(const x of [-2.5,1.8]){this.block(p,x,1.4,-3.03,2.3,2.7,.08,this.materials.metal);for(let y=.2;y<2.7;y+=.16)this.block(p,x,y,-3.09,2.2,.035,.035,this.materials.tile)}
+  }
+  private async vegetation(baseURL:string,hillHeight:(x:number,z:number)=>number){
+    const map=await new TextureLoader().loadAsync(baseURL+'models/world/japan/leaf.png');map.colorSpace=SRGBColorSpace
+    const leaf=new MeshStandardMaterial({map,alphaTest:.45,side:DoubleSide,roughness:.95,color:0xc4de94})
+    const blossom=new MeshStandardMaterial({color:0xf1c5d4,side:DoubleSide,roughness:1})
+    const bark=new MeshStandardMaterial({color:0x71604d,roughness:1})
+    let seed=781;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+    const trees=[]
+    for(let variant=0;variant<4;variant++){
+      const wood:BufferGeometry[]=[],leaves:BufferGeometry[]=[]
+      const branch=(a:Vector3,b:Vector3,r:number)=>{const delta=b.clone().sub(a),g=new CylinderGeometry(r*.5,r,delta.length(),7,1);g.applyMatrix4(new Matrix4().compose(a.clone().add(b).multiplyScalar(.5),new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize()),new Vector3(1,1,1)));wood.push(g)}
+      branch(new Vector3(),new Vector3(.12,2.5,.05),.14)
+      for(let limb=0;limb<11;limb++){const angle=limb*2.399+variant,base=new Vector3(.1,1.4+limb*.1,0),tip=new Vector3(Math.sin(angle)*(1.15+random()*.5),2.7+random()*1.4,Math.cos(angle)*(1.15+random()*.5));branch(base,tip,.055)
+        for(let twig=0;twig<4;twig++){const end=tip.clone().add(new Vector3((random()-.5)*1.1,random()*.6,(random()-.5)*1.1));branch(tip,end,.018)
+          for(let j=0;j<36;j++){const a=random()*Math.PI*2,r=Math.sqrt(random())*.65,pos=end.clone().add(new Vector3(Math.cos(a)*r,(random()-.5)*.65,Math.sin(a)*r)),g=variant===3?new CircleGeometry(.09,5):new PlaneGeometry(.32,.23);this.dummy.position.copy(pos);this.dummy.rotation.set(random()*Math.PI,random()*Math.PI,random()*Math.PI);this.dummy.scale.setScalar(.8+random()*.5);this.dummy.updateMatrix();g.applyMatrix4(this.dummy.matrix);leaves.push(g)}
+        }
+      }
+      const trunk=mergeGeometries(wood)!,crown=mergeGeometries(leaves)!;wood.forEach(g=>g.dispose());leaves.forEach(g=>g.dispose());trees.push({trunk,crown})
+    }
+    const points:number[][]=[[-19,-4],[19,0],[21,30],[35,7],[-20,40],[74,68],[90,64],[14,68],[-5,56],[-29,-35],[1,-47],[22,-42],[44,-34],[91,12]]
+    for(let i=0;i<125;i++){const x=-38+random()*138,z=-52+random()*156;points.push([x,z])}
+    for(let i=0;i<96;i++){const x=-33+(i%16)*6+(random()-.5)*3,z=75+Math.floor(i/16)*6+(random()-.5)*3;if(hillHeight(x,z)>2)points.push([x,z])}
+    let planted=0;const plantedCenters:{x:number;z:number}[]=[]
+    for(const [x,z] of points){if(roadDistance(this.road,x!,z!)<8.7||riverDistance(x!,z!)<8.9||Math.hypot(x!+10,z!-25)<12||(x!>16&&x!<41&&z!>44&&z!<81))continue
+      if(this.layout.plots.some(p=>{const dx=x!-p.x,dz=z!-p.z,lx=dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw),lz=dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw);return Math.abs(lx)<p.width/2+3.3&&Math.abs(lz)<p.depth/2+3.7}))continue
+      if(plantedCenters.some(p=>Math.hypot(p.x-x!,p.z-z!)<(hillHeight(x!,z!)<2?5:3.5)))continue
+      const variant=planted%13===0?3:planted%3,t=trees[variant]!,height=hillHeight(x!,z!),scale=.78+random()*.22,p={x:x!,z:z!,yaw:random()*Math.PI*2},matrix=this.matrix(p,0,height,0,scale,scale,scale)
+      this.add(t.trunk,bark,matrix);this.add(t.crown,variant===3?blossom:leaf,matrix,planted<45)
+      this.layout.solids.push({name:`Tree trunk ${planted}`,kind:'trunk',x:x!,y:height+1.25*scale,z:z!,width:.28*scale,height:2.5*scale,depth:.28*scale,yaw:0});plantedCenters.push({x:x!,z:z!});planted++
+    }
+    for(const p of this.layout.plots){if(p.store)continue
+      const q=localPoint(p,-p.width/2+.8,p.depth/2+.62)
+      this.block(p,-p.width/2+.8,.1,p.depth/2+.62,.65,.33,.65,this.materials.wood)
+      this.add(trees[0]!.crown,leaf,this.matrix({x:q.x,z:q.z,yaw:p.yaw},0,-.02,0,.16,.13,.16),false)
+      for(const z of [-1.8,0,1.8]){const q=localPoint(p,-p.width/2-.5,z);this.add(trees[1]!.crown,leaf,this.matrix({x:q.x,z:q.z,yaw:z},0,-.1,0,.16,.16,.23),false)}
+    }
+    // Low fern-like planting uses the same fine leaves rather than opaque sphere shrubs.
+    for(let i=0;i<40;i++){const x=35+random()*35,z=10+random()*80;if(roadDistance(this.road,x,z)<6.8||riverDistance(x,z)<7.5||this.layout.plots.some(p=>Math.hypot(p.x-x,p.z-z)<7))continue;const matrix=this.matrix({x,z,yaw:i},0,0,0,.18,.12,.18);this.add(trees[0]!.crown,leaf,matrix,false)}
+  }
+  private flush(){for(const b of this.batches.values()){const m=new InstancedMesh(b.geometry,b.material,b.matrices.length);b.matrices.forEach((matrix,i)=>m.setMatrixAt(i,matrix));m.castShadow=b.shadow;m.receiveShadow=true;m.computeBoundingSphere();m.name='Neighborhood shared geometry';this.root.add(m)}this.batches.clear()}
+}

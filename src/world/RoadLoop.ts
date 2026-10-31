@@ -1,6 +1,6 @@
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Quaternion, Vector3 } from 'three'
 
-export const worldBounds = { minX: -46, maxX: 106, minZ: -60, maxZ: 110 }
+export const worldBounds = { minX: -50, maxX: 110, minZ: -64, maxZ: 152 }
 export const zones = ['residential', 'jinchelis', 'green-transition', 'bridge', 'riverside', 'mountain-return', 'south-neighborhood'] as const
 export type RoadZone = typeof zones[number]
 export interface RoadSample { progress: number; position: Vector3; tangent: Vector3; curvature: number; elevation: number; width: number; recommendedSpeed: number; bridge: boolean; zone: RoadZone }

@@ -1,0 +1,929 @@
+{
+  "results": [
+    {
+      "name": "residential",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 829,
+        "calls": 562,
+        "triangles": 3171807,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.0605714285714205,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 6.30000000000291,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "store",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 1218,
+        "calls": 577,
+        "triangles": 3176329,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.198857142857159,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 12.200000000000728,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "store-approach",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 1629,
+        "calls": 572,
+        "triangles": 3176051,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.061142857142861,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 6.200000000000728,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "river",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 2038,
+        "calls": 539,
+        "triangles": 3184351,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.061714285714282,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 6.200000000000728,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "bridge",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 2447,
+        "calls": 540,
+        "triangles": 3188765,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.061142857142861,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 6.200000000000728,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "bridge-river",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 2839,
+        "calls": 547,
+        "triangles": 3267975,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.06,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 6.299999999999272,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "mountain",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 3248,
+        "calls": 557,
+        "triangles": 3269747,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.0605714285714205,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000000728,
+      "maxMs": 6.30000000000291,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "overview",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 3654,
+        "calls": 649,
+        "triangles": 3276145,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.0605714285714205,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000004366,
+      "maxMs": 6.299999999995634,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "miniature-wide",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 4058,
+        "calls": 629,
+        "triangles": 3273927,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 26
+      },
+      "frameMs": 6.094285714285714,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000004366,
+      "maxMs": 13.900000000001455,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "cockpit",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 4464,
+        "calls": 511,
+        "triangles": 3158561,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.06,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.19999999999709,
+      "maxMs": 6.30000000000291,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "hero",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 4880,
+        "calls": 559,
+        "triangles": 3252985,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.060571428571462,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000004366,
+      "maxMs": 6.30000000000291,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "mountain-approach",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 5276,
+        "calls": 226,
+        "triangles": 1732514,
+        "points": 0,
+        "lines": 528
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.0605714285714205,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000004366,
+      "maxMs": 6.400000000001455,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "mountain-backside",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 5679,
+        "calls": 635,
+        "triangles": 3275691,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.06,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000004366,
+      "maxMs": 6.200000000004366,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "perimeter-west",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 6073,
+        "calls": 237,
+        "triangles": 1734742,
+        "points": 0,
+        "lines": 528
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.0617142857142605,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.299999999995634,
+      "maxMs": 6.5,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "azimuth-north",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 6477,
+        "calls": 581,
+        "triangles": 3171925,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.06,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000004366,
+      "maxMs": 6.30000000000291,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "azimuth-south",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 6884,
+        "calls": 589,
+        "triangles": 3264441,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.0611428571428405,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000004366,
+      "maxMs": 6.30000000000291,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "azimuth-east",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 7297,
+        "calls": 581,
+        "triangles": 3171925,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.129714285714269,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.19999999999709,
+      "maxMs": 12.19999999999709,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "azimuth-west",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 7702,
+        "calls": 601,
+        "triangles": 3183617,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.0605714285714205,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.19999999999709,
+      "maxMs": 6.200000000004366,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "shop-rear",
+      "environment": {
+        "triangles": 1089468,
+        "geometries": 88,
+        "materials": 42,
+        "shadowCasters": 87,
+        "bounds": [
+          960,
+          61.69718909263611,
+          1016
+        ]
+      },
+      "triangles": 1310526,
+      "materials": 103,
+      "textureCount": 18,
+      "textureBytes": 35750826.666666664,
+      "shadows": 175,
+      "render": {
+        "frame": 8101,
+        "calls": 599,
+        "triangles": 3171961,
+        "points": 0,
+        "lines": 1056
+      },
+      "memory": {
+        "geometries": 204,
+        "textures": 27
+      },
+      "frameMs": 6.06,
+      "medianMs": 6.099999999998545,
+      "p95Ms": 6.200000000004366,
+      "maxMs": 6.30000000000291,
+      "contacts": [
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "errors": [],
+  "collisionReview": [
+    {
+      "kind": "architecture",
+      "name": "House 1",
+      "closest": 2.2814613523091056,
+      "hit": true,
+      "up": 0.9986504232794085
+    },
+    {
+      "kind": "wall",
+      "name": "Plot 1 entrance wall",
+      "closest": 2.277042411900104,
+      "hit": true,
+      "up": 0.9974274544409194
+    },
+    {
+      "kind": "trunk",
+      "name": "Tree trunk 0",
+      "closest": 2.2393494920196013,
+      "hit": true,
+      "up": 0.9999999990388625
+    },
+    {
+      "kind": "riverbank",
+      "name": "Canal fence 5/1/1",
+      "closest": 2.2361229838776517,
+      "hit": true,
+      "up": 0.9999784303356709
+    },
+    {
+      "kind": "bridge",
+      "name": "Bridge rail 1/0",
+      "closest": 2.258484303062059,
+      "hit": true,
+      "up": 0.9999968725070105
+    }
+  ],
+  "placement": {
+    "assetBounds": [
+      {
+        "name": "36400",
+        "min": [
+          -2,
+          -0.00008542798467492396,
+          -0.1262340323580746
+        ],
+        "max": [
+          2.001199960708618,
+          3.2000854756683905,
+          0.2650743054180167
+        ]
+      },
+      {
+        "name": "36399",
+        "min": [
+          -2,
+          -0.00006716456270505766,
+          -0.12612706438631477
+        ],
+        "max": [
+          2.001199960708618,
+          2.8000671168789895,
+          0.2850843818905618
+        ]
+      },
+      {
+        "name": "36403",
+        "min": [
+          -2,
+          -0.00006716456270505766,
+          -0.12612706438631477
+        ],
+        "max": [
+          2.001199960708618,
+          2.8000671168789895,
+          1.1851102958015263
+        ]
+      },
+      {
+        "name": "36409",
+        "min": [
+          -0.550000011920929,
+          0.000018305687478403776,
+          -0.25499183679835224
+        ],
+        "max": [
+          0.550000011920929,
+          1.2699796936433556,
+          0.26755028113384005
+        ]
+      },
+      {
+        "name": "30080",
+        "min": [
+          -0.5249573986487447,
+          0.00002716173709964992,
+          -0.38998713867697515
+        ],
+        "max": [
+          0.5249573986487447,
+          2.8299999237060547,
+          0.4339821758984821
+        ]
+      },
+      {
+        "name": "36417",
+        "min": [
+          -0.790018245538248,
+          -3.576278662098531e-9,
+          -0.3400000035762787
+        ],
+        "max": [
+          0.5469930119149492,
+          1.2200170416634712,
+          0.3400000035762787
+        ]
+      }
+    ],
+    "plots": 26,
+    "solids": 351,
+    "trunks": 115,
+    "secondary": 48
+  },
+  "geometryAudit": {
+    "instances": 5571,
+    "maxExtent": 15.934993063565344,
+    "large": [],
+    "longPaving": [
+      {
+        "name": "Neighborhood shared geometry",
+        "material": "",
+        "i": 68,
+        "min": [
+          60.37545238179155,
+          -0.16499675065279007,
+          -10.042231769941282
+        ],
+        "max": [
+          76.31044544535689,
+          0.11999674886465073,
+          -0.5743968769093044
+        ]
+      }
+    ],
+    "invalid": []
+  },
+  "driving": {
+    "forward": 6.304145160371018,
+    "stopped": -0.0001081525445780219,
+    "reverse": -3.5818054976943645,
+    "reset": true
+  },
+  "extra": {
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Ti Laptop GPU (0x00002563) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "sky": {
+      "width": 2048,
+      "height": 1024
+    },
+    "environment": {
+      "width": 384,
+      "height": 512,
+      "type": 1016
+    }
+  }
+}

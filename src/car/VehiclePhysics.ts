@@ -28,15 +28,18 @@ export class VehiclePhysics {
  roadWheels.forEach((w,i)=>{v.addWheel({x:w.x,y:w.y+c.rest,z:w.z},{x:0,y:-1,z:0},{x:-1,y:0,z:0},c.rest,w.radius);v.setWheelSuspensionStiffness(i,c.stiffness);v.setWheelSuspensionCompression(i,c.compression);v.setWheelSuspensionRelaxation(i,c.relaxation);v.setWheelMaxSuspensionTravel(i,c.travel);v.setWheelMaxSuspensionForce(i,18000);v.setWheelFrictionSlip(i,c.friction);v.setWheelSideFrictionStiffness(i,1)})
  return v}
  private capture(){this.previousPosition.copy(this.body.translation());this.previousRotation.copy(this.body.rotation());this.previousWheels=this.wheelState.map(w=>({...w}))}
- update(delta:number,state:CarState){this.accumulator+=Math.min(Math.max(delta,0),.1);let steps=0;while(this.accumulator>=1/60&&steps++<6){this.capture();this.step(state);this.accumulator-=1/60}}
+ update(delta:number,state:CarState){this.accumulator+=Math.min(Math.max(delta,0),.1);let steps=0;while(this.accumulator>=1/60&&steps++<6){this.capture();this.step(state);this.accumulator=Math.max(0,this.accumulator-1/60)}}
  private step(s:CarState){const dt=1/60;s.driving=true;s.throttle=s.engineRunning?s.driveDemand:0;s.engineLoad=s.throttle;s.brakeLights=s.brake>0;s.reverseLights=s.direction==='REVERSE';this.steering+=(s.steeringInput-this.steering)*(1-Math.exp(-5*dt));s.steering=this.steering
  if(s.throttle>.05&&!this.driveWasActive)for(const panel of [s.leftDoor,s.rightDoor,s.hood,s.trunk])panel.targetOpen=false
  if(s.throttle>0||s.brake>0||Math.abs(s.steeringInput)>0)this.body.wakeUp()
  this.driveWasActive=s.throttle>.05
  const angles=roadSteering(this.steering,s.speed)
  for(let i=0;i<4;i++){this.controller.setWheelSteering(i,i<2?angles[i]!:0);const limit=s.direction==='FORWARD'?35:8;const force=s.throttle*c.engineForce*Math.max(0,1-Math.abs(s.speed)/limit)*(s.direction==='FORWARD'?1:-1);this.controller.setWheelEngineForce(i,i>=2?force:0);this.controller.setWheelBrake(i,s.brake*c.brake+(s.driveDemand===0&&Math.abs(s.speed)<.3?8:0))}
- this.controller.updateVehicle(dt,undefined,undefined,collider=>collider.parent()?.handle!==this.body.handle)
+ // Query road (1), paving (4), terrain (8), excluding architecture/barriers (2).
+ this.controller.updateVehicle(dt,undefined,0xffff000d,collider=>collider.parent()?.handle!==this.body.handle)
  this.world.step()
+ // Catastrophic integrity guard only; use the existing authored safe spawn.
+ if(this.body.translation().y < -8){this.reset(s);return}
  const forward=new Vector3(0,0,1).applyQuaternion(new Quaternion().copy(this.body.rotation()));s.speed=new Vector3().copy(this.body.linvel()).dot(forward)
  roadWheels.forEach((_,i)=>{const a=this.wheelState[i]!;a.length=this.controller.wheelSuspensionLength(i)??c.rest;a.steer=i<2?angles[i]!:0;a.contact=this.controller.wheelIsInContact(i);a.rotation=this.controller.wheelRotation(i)??a.rotation})
  s.drivingRpm=Math.min(s.options.maxRpm,Math.max(s.options.idleRpm,Math.abs(((this.wheelState[2]!.rotation-this.previousWheels[2]!.rotation)+(this.wheelState[3]!.rotation-this.previousWheels[3]!.rotation))/(2*dt))*60/(2*Math.PI)*6.5+s.throttle*1100));s.update(dt)

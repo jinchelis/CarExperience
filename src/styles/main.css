@@ -46,6 +46,12 @@ footer { padding: 6px 10px; border-radius: 4px; background: #182c3acc; color: #e
 .inspector-actions select { max-width: 100%; color: #eef0f3; background: #323841; border: 1px solid #ffffff30; padding: 6px; }
 
 header .vehicle-hints { margin-top: 10px; font-size: 10px; color: #c0c6d0; }
+.recover-car { margin-top: 8px; min-height: 30px; padding: 5px 10px; color: #edf0f4; background: #191d24; border: 1px solid #ffffff40; border-radius: 5px; font: 11px Arial, sans-serif; pointer-events: auto; cursor: pointer; }
+.recover-car:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }
+header > .cruise-hud { margin-inline-start: 8px; color: #e0e7ec; letter-spacing: .04em; line-height: 1.7; }
+.cruise-hud kbd { padding: 1px 4px; border: 1px solid #ffffff55; border-radius: 3px; }
+.cruise-hud[data-mode="on"] .cruise-status { color: #b5e5d0; }
+.cruise-hud[data-mode="obstacle"] .cruise-status, .cruise-hud[data-mode="lost"] .cruise-status { color: #ffd89c; }
 
 .cockpit-interact-toggle { position: absolute; z-index: 2; left: 40px; bottom: 108px; color: #edf0f4; background: #191d24d9; border: 1px solid #ffffff25; border-radius: 5px; padding: 9px 13px; font: 11px Arial, sans-serif; cursor: pointer; }
 .cockpit-interact-toggle[aria-pressed="true"] { border-color: #a4d5c5; }

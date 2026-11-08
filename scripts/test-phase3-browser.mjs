@@ -12,7 +12,7 @@ const output = process.env.WORLD_REPORT_DIR
 if (output) mkdirSync(output, { recursive: true })
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'en-US' })
   const errors = []
   page.on('pageerror', error => errors.push(String(error)))
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
@@ -153,6 +153,8 @@ try {
   })
   assert.equal(framing, true)
 
+  const recoverCar = page.getByRole('button', { name: 'Recover Car' })
+  assert.equal(await recoverCar.getAttribute('aria-keyshortcuts'), 'T')
   const beforeRecovery = await page.evaluate(() => {
     const { world, physics, carState } = window.experience
     const tree = world.neighborhood.layout.solids.find(s => s.kind === 'trunk' && s.y < 1.3 && s.x > 15 && s.x < 25 && Math.abs(s.z) < 2)
@@ -160,16 +162,25 @@ try {
     const pose = world.road.spawn()
     pose.position.set(tree.x, .25, tree.z)
     physics.reset(carState, pose)
-    return pose.position.toArray()
+    return { position: pose.position.toArray(), revision: physics.poseRevision }
     function assertTree(tree) { if (!tree) throw Error('Expected a real roadside trunk') }
   })
-  await page.keyboard.press('KeyT')
+  await page.keyboard.down('KeyA')
+  await recoverCar.click()
+  // A key held through recovery must stay cleared when its repeat arrives.
+  await page.keyboard.down('KeyA')
+  assert.equal(await page.evaluate(() => window.experience.carState.steeringInput), 0)
+  await page.keyboard.up('KeyA')
   await page.locator('.recovery-status').getByText('Recovered nearby', { exact: true }).waitFor()
-  await page.waitForFunction(() => window.experience.physics.wheelState.every(wheel => wheel.contact))
+  await page.waitForFunction(revision => {
+    const { physics } = window.experience
+    return physics.poseRevision === revision + 1 && physics.wheelState.every(wheel => wheel.contact)
+  }, beforeRecovery.revision)
   assert.ok(await page.evaluate(([x, , z]) => {
     const position = window.experience.physics.body.translation()
-    return Math.hypot(x - position.x, z - position.z) < 20
-  }, beforeRecovery))
+    const distance = Math.hypot(x - position.x, z - position.z)
+    return distance > 1 && distance < 20
+  }, beforeRecovery.position))
   await page.evaluate(() => {
     const { physics, carState, world } = window.experience
     const pose = world.road.spawn(world.road.bridgeProgress)
@@ -183,14 +194,26 @@ try {
   await zoom(-900, 5)
   await page.waitForFunction(() => window.experience.cameras.miniature.distance < 10)
   if (output) await page.screenshot({ path: output + '/bridge.png' })
-  await page.evaluate(() => {
+  await page.keyboard.press('KeyC')
+  await waitMode('cockpit')
+  const beforeFallback = await page.evaluate(() => {
     const { physics, carState, world } = window.experience
     const pose = world.road.spawn()
-    pose.position.y = -10
+    pose.position.set(400, .25, 400)
     physics.reset(carState, pose)
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' }))
+    return physics.poseRevision
   })
+  await recoverCar.click()
   await page.locator('.recovery-status').getByText('Recovered at safe spawn', { exact: true }).waitFor()
+  await page.waitForFunction(revision => {
+    const { physics, world } = window.experience
+    const { x, z } = physics.body.translation()
+    const spawn = world.road.spawn().position
+    return physics.poseRevision === revision + 1 && Math.hypot(x - spawn.x, z - spawn.z) < .5 &&
+      physics.wheelState.every(wheel => wheel.contact)
+  }, beforeFallback)
+  await page.keyboard.press('KeyC')
+  await waitMode('miniature')
   await page.keyboard.press('KeyE')
   await page.waitForFunction(() => window.experience.carState.engineRunning)
   await page.keyboard.down('KeyS')
@@ -205,7 +228,7 @@ try {
   })
   await page.evaluate(() => window.experience.dispose())
   assert.deepEqual(errors, [])
-  console.log('PASS native camera controls, cockpit right-look, real tree and bridge recovery, fallback, reverse and disposal')
+  console.log('PASS native camera controls, cockpit right-look, Recover Car in both views, T bridge recovery, reverse and disposal')
   console.log(JSON.stringify({ close, wide, profiles, gpu }, null, 2))
 } finally {
   await browser.close()

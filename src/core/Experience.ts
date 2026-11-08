@@ -5,6 +5,7 @@ import { DrivingDiagnostics } from '../debug/DrivingDiagnostics'
 import { VehiclePhysics } from '../car/VehiclePhysics'
 import { findRecoveryPose } from '../car/VehicleRecovery'
 import { DrivingInput } from '../car/DrivingInput'
+import { AutoCruise } from '../car/AutoCruise'
 import { createRoadWheels } from '../car/RoadWheelAssembly'
 import { createBodyPanelAssembly, type BodyPanelAssembly } from '../car/BodyPanelAssembly'
 import { BodyPanelController } from '../car/BodyPanelController'
@@ -52,6 +53,7 @@ export class Experience {
   private physics?: VehiclePhysics
   private poseRevision = 0
   private drivingInput?: DrivingInput
+  private cruise?: AutoCruise
   private roadWheels?: ReturnType<typeof createRoadWheels>
   private miniatureCalibration?: MiniatureCalibration
   private bodyAssembly?: BodyPanelAssembly
@@ -93,7 +95,7 @@ export class Experience {
   private container: HTMLElement
   constructor(container: HTMLElement) {
     this.container = container
-    this.overlay = new Overlay(container)
+    this.overlay = new Overlay(container, () => this.drivingInput?.recoverHere())
     this.renderer = createRenderer(container)
     this.studio = new SceneManager(this.renderer)
     this.camera.position.set(6, 3, 6)
@@ -157,7 +159,8 @@ export class Experience {
       this.roadWheels = createRoadWheels(gltf.scene)
       this.roadWheels.update(this.physics.render(this.studio.vehicle))
       this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
-      this.drivingInput = new DrivingInput(this.carState, this.recoverHere)
+      this.cruise = new AutoCruise(this.world.network, this.physics, this.carState)
+      this.drivingInput = new DrivingInput(this.carState, this.recoverHere, this.cruise)
       this.engineInput = new EngineInput(this.carState)
       this.steering = new SteeringController(this.steeringAssembly)
       const miniature = new MiniatureCamera()
@@ -216,7 +219,7 @@ export class Experience {
     const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
     this.previousTime = time
     if (this.physics) {
-      this.physics.update(delta, this.carState)
+      this.physics.update(delta, this.carState, this.cruise?.update)
       this.roadWheels?.update(this.physics.render(this.studio.vehicle))
       if (this.poseRevision !== this.physics.poseRevision) {
         this.poseRevision = this.physics.poseRevision
@@ -246,6 +249,7 @@ export class Experience {
     this.calibration?.update()
     this.steering?.update(delta,this.physics?this.carState.steering:undefined)
     if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W throttle · S brake/reverse\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'acceleration textures ready; idle/start/stop unavailable' : 'locked/loading or unavailable; see Audio diagnostics'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}\nHood B: ${this.carState.hood.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.hood.openness * 100).toFixed(1)}% · Trunk N: ${this.carState.trunk.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.trunk.openness * 100).toFixed(1)}%\n${this.bodyPanels?.debugText}`)
+    if (this.cruise) this.overlay.cruise(this.cruise, this.carState.speed)
     this.overlay.update(delta)
     this.renderer.render(this.studio.scene, this.cameras?.camera ?? this.camera)
   }
@@ -268,6 +272,7 @@ export class Experience {
     this.controls.dispose()
     this.inspector?.dispose()
     this.drivingInput?.dispose()
+    this.cruise?.stop()
     this.roadWheels?.dispose()
     this.physics?.dispose()
     this.vehicleInput?.dispose()

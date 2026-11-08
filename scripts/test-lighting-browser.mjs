@@ -10,7 +10,7 @@ const output = process.env.WORLD_REPORT_DIR
 if (output) mkdirSync(output, { recursive: true })
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'en-US' })
   const errors = []
   page.on('pageerror', error => errors.push(String(error)))
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })

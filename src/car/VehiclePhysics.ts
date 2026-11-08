@@ -29,7 +29,7 @@ export class VehiclePhysics {
  roadWheels.forEach((w,i)=>{v.addWheel({x:w.x,y:w.y+c.rest,z:w.z},{x:0,y:-1,z:0},{x:-1,y:0,z:0},c.rest,w.radius);v.setWheelSuspensionStiffness(i,c.stiffness);v.setWheelSuspensionCompression(i,c.compression);v.setWheelSuspensionRelaxation(i,c.relaxation);v.setWheelMaxSuspensionTravel(i,c.travel);v.setWheelMaxSuspensionForce(i,18000);v.setWheelFrictionSlip(i,c.friction);v.setWheelSideFrictionStiffness(i,1)})
  return v}
  private capture(){this.previousPosition.copy(this.body.translation());this.previousRotation.copy(this.body.rotation());this.previousWheels=this.wheelState.map(w=>({...w}))}
- update(delta:number,state:CarState){this.accumulator+=Math.min(Math.max(delta,0),.1);let steps=0;while(this.accumulator>=1/60&&steps++<6){this.capture();this.step(state);this.accumulator=Math.max(0,this.accumulator-1/60)}}
+ update(delta:number,state:CarState,beforeStep?:(dt:number)=>void){this.accumulator+=Math.min(Math.max(delta,0),.1);let steps=0;while(this.accumulator>=1/60&&steps++<6){beforeStep?.(1/60);this.capture();this.step(state);this.accumulator=Math.max(0,this.accumulator-1/60)}}
  private step(s:CarState){const dt=1/60;s.driving=true;s.throttle=s.engineRunning?s.driveDemand:0;s.engineLoad=s.throttle;s.brakeLights=s.brake>0;s.reverseLights=s.direction==='REVERSE';this.steering+=(s.steeringInput-this.steering)*(1-Math.exp(-5*dt));s.steering=this.steering
  if(s.throttle>.05&&!this.driveWasActive)for(const panel of [s.leftDoor,s.rightDoor,s.hood,s.trunk])panel.targetOpen=false
  if(s.throttle>0||s.brake>0||Math.abs(s.steeringInput)>0)this.body.wakeUp()

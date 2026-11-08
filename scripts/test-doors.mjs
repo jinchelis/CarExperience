@@ -21,7 +21,7 @@ const assembly=createDoorAssembly(root),controller=new DoorController(assembly),
 assert.equal(count(),total);assert.equal(assembly.doors.length,2);console.log('DOOR FITS',assembly.doors.map(d=>({side:d.side,pivot:d.fit.pivot.toArray(),axis:d.fit.axis.toArray(),samples:d.fit.samples,parts:d.parts.map(p=>[p.name,p.geometry.index.count/3])})))
 for(const source of assembly.partitions){
  const oldIds=mapRuntimeTriangles(source.original,source.runtime),remaining=mapRuntimeTriangles(source.original,source.remainder),selected=new Set()
- for(const door of assembly.doors){const mesh=door.parts.find(p=>p.name.endsWith('_'+source.mesh.name)),ids=mapRuntimeTriangles(source.original,mesh.geometry)
+ for(const door of assembly.doors)for(const mesh of door.parts.filter(p=>p.name.endsWith('_'+source.mesh.name))){const ids=mapRuntimeTriangles(source.original,mesh.geometry)
   assert.equal(mesh.material,source.mesh.material)
   for(const t of ids){assert.ok(!selected.has(t));selected.add(t)}
   // Exact corner attribute checks catch seams, normals, UVs, types and normalization loss.
@@ -62,6 +62,31 @@ for(const name of['Object_9','Object_20','Object_45','Object_78']){const inspect
 root.position.set(5,2,-3);root.rotation.y=.7;root.scale.setScalar(.8);root.updateWorldMatrix(true,true);const local=root.matrixWorld.clone().invert();for(const [mesh,matrix]of closed){const actual=new Matrix4().multiplyMatrices(local,mesh.matrixWorld);for(let i=0;i<16;i++)assert.ok(Math.abs(actual.elements[i]-matrix.elements[i])<1e-10)}
 globalThis.window=new EventTarget();globalThis.HTMLElement=class{};const input=new VehicleInput(state),key=(code,repeat=false,target)=>{const e=new Event('keydown',{cancelable:true});Object.assign(e,{code,repeat});if(target)Object.defineProperty(e,'target',{value:target});window.dispatchEvent(e)}
 key('KeyZ');assert.ok(state.leftDoor.targetOpen);assert.equal(state.rightDoor.targetOpen,false);key('KeyZ',true);assert.ok(state.leftDoor.targetOpen);key('KeyV');assert.ok(state.rightDoor.targetOpen);const field=new HTMLElement();field.tagName='INPUT';key('KeyV',false,field);assert.ok(state.rightDoor.targetOpen);input.dispose();key('KeyZ');assert.ok(state.leftDoor.targetOpen)
+lights.attachMirrors(assembly)
+const repeaters=lights.lamps.filter(lamp=>lamp.kind==='mirrorSignal')
+assert.equal(repeaters.length,2)
+const beforeOpen=repeaters.map(lamp=>lamp.mesh.localToWorld(lamp.mesh.geometry.boundingBox.getCenter(new Vector3())))
+controller.update(3,state)
+root.updateWorldMatrix(true,true)
+for (const [i,lamp] of repeaters.entries()) {
+ const door=assembly.doors[i]
+ assert.equal(lamp.mesh,door.mirrorLens)
+ assert.equal(lamp.mesh.parent,door.restFrame)
+ assert.equal(lamp.mesh.geometry.index.count,(door.side==='left'?109:110)*3)
+ assert.ok(beforeOpen[i].distanceTo(lamp.mesh.localToWorld(lamp.mesh.geometry.boundingBox.getCenter(new Vector3())))>.4)
+}
+const channels=side=>lights.lamps.filter(lamp=>lamp.side===side&&['mirrorSignal','frontSignal','rearSignal','coverSignal'].includes(lamp.kind))
+const emitted=(side,on)=>channels(side).every(lamp=>(lamp.material.emissiveIntensity>0)===on)
+state.toggleIndicator('left');lights.update(state);assert.ok(emitted('left',true)&&emitted('right',false))
+state.toggleHazards();lights.update(state);assert.ok(emitted('left',true)&&emitted('right',true))
+assert.ok(repeaters.every(lamp=>lamp.material.opacity>lamp.original.opacity && lamp.material.transmission>0))
+state.update(.375);lights.update(state);assert.ok(emitted('left',false)&&emitted('right',false))
+assert.ok(repeaters.every(lamp=>lamp.material.opacity===lamp.original.opacity && lamp.material.transmission===lamp.original.transmission))
+state.toggleIndicator('right');lights.update(state);assert.ok(emitted('left',false)&&emitted('right',true))
+const inspector=new IslandInspector(root,'Object_9')
+inspector.enable(root);assert.ok(repeaters.every(lamp=>!lamp.mesh.visible))
+inspector.disable();assert.ok(repeaters.every(lamp=>lamp.mesh.visible));inspector.dispose()
 assembly.dispose();for(const [name,geometry]of previous)assert.equal(root.getObjectByName(name).geometry,geometry)
 needles.dispose();steering.dispose();wipers.dispose();lights.dispose();assert.equal(count(),total);for(const[name,source]of originalSources){assert.equal(root.getObjectByName(name).geometry,source.geometry);assert.equal(root.getObjectByName(name).material,source.material)}assert.equal(hash(),before)
+assert.ok(repeaters.every(lamp=>lamp.mesh.material===lamp.original))
 console.log('PASS: full-car partition composition, exact attributes/materials/transforms, independent doors, frame rates, smooth reversal, simultaneous opening, 100-cycle closure/no drift, calibration closure, inspectors, scene migration, keyboard and source hash')

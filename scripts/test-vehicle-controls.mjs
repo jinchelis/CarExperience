@@ -19,7 +19,7 @@ for(const name of ['Object_9','Object_10','Object_29','Object_30','Object_31','O
 const lights=new ExteriorLights(root),assembly=createWiperAssembly(root),wipers=new WiperController(assembly),state=new CarState()
 console.log('Fitted wiper shafts',assembly.wipers.map(w=>({id:w.id,pivot:w.pivot.toArray(),axis:w.axis.toArray(),error:w.ringError,triangles:w.triangles.length})))
 lights.update(state)
-for(const lamp of lights.lamps){assert.equal(lamp.material.emissiveIntensity,0);assert.notEqual(lamp.material,lamp.original);assert.ok(lamp.material.color.equals(lamp.original.color));if(lamp.beam)assert.equal(lamp.beam.visible,false)}
+for(const lamp of lights.lamps){assert.equal(lamp.material.emissiveIntensity,0);assert.notEqual(lamp.material,lamp.original);assert.ok(lamp.material.color.equals(lamp.original.color));if(lamp.beam){assert.equal(lamp.beam.visible,true);assert.equal(lamp.beam.intensity,0);assert.equal(lamp.beam.castShadow,false)}}
 state.toggleHeadlights();lights.update(state)
 for(const lamp of lights.lamps.filter(l=>l.kind==='head')){assert.ok(lamp.material.emissiveIntensity>0);assert.ok(lamp.beam.visible);assert.equal(Math.sign(lamp.mesh.geometry.boundingBox.getCenter(new Vector3()).x),lamp.side==='left'?1:-1)}
 // Photometric check at each beam's intersection with a level road, not just a state flag.
@@ -28,20 +28,26 @@ for (const lamp of lights.lamps.filter(l=>l.kind==='head')) {
  assert.ok(direction.z>0 && direction.y<0)
  const distance=beam.position.y/-direction.y
  const roadLux=beam.intensity*(-direction.y)/(distance*distance)
- assert.ok(distance<beam.distance && roadLux>2, `Insufficient road illumination: ${roadLux} lux`)
+ assert.ok(distance>3 && distance<7 && roadLux>2, `Insufficient near-road illumination: ${roadLux} lux at ${distance} m`)
  assert.equal(lamp.material.emissiveMap,lamp.original.emissiveMap)
- assert.ok(lamp.spill.visible)
 }
 lights.options.headlightIntensity=.5;lights.options.beamIntensity=10000;lights.options.beamDistance=35;lights.update(state)
 for(const lamp of lights.lamps.filter(l=>l.kind==='head')){assert.equal(lamp.beam.intensity,5000);assert.equal(lamp.beam.distance,35)}
-lights.options.headlightIntensity=1;lights.options.beamIntensity=6000;lights.options.beamDistance=45
+lights.options.headlightIntensity=1;lights.options.beamIntensity=340;lights.options.beamDistance=36
 const signals=side=>lights.lamps.filter(l=>['frontSignal','rearSignal'].includes(l.kind)&&l.side===side)
-state.toggleHeadlights();state.toggleIndicator('left');lights.update(state);assert.ok(signals('left').every(l=>l.material.emissiveIntensity===2));assert.ok(signals('right').every(l=>l.material.emissiveIntensity===0))
+state.toggleHeadlights();state.toggleIndicator('left');lights.update(state);assert.ok(signals('left').every(l=>l.material.emissiveIntensity>2));assert.ok(signals('right').every(l=>l.material.emissiveIntensity===0))
+assert.ok(lights.lamps.filter(l=>l.beam).every(l=>l.beam.visible && l.beam.intensity===0 && l.material.emissiveIntensity===0))
 state.update(.4);lights.update(state);assert.ok(signals('left').every(l=>l.material.emissiveIntensity===0))
 state.toggleIndicator('right');assert.equal(state.leftIndicator,false);assert.equal(state.rightIndicator,true)
-state.toggleHazards();assert.equal(state.leftIndicator,false);assert.equal(state.rightIndicator,false);lights.update(state);assert.ok([...signals('left'),...signals('right')].every(l=>l.material.emissiveIntensity===2))
+state.toggleHazards();assert.equal(state.leftIndicator,false);assert.equal(state.rightIndicator,false);lights.update(state);assert.ok([...signals('left'),...signals('right')].every(l=>l.material.emissiveIntensity>2))
 state.toggleIndicator('left');assert.equal(state.hazardLights,false);assert.equal(state.leftIndicator,true);state.toggleHazards();state.toggleHazards();assert.equal(state.blinkOn,false)
 state.brakeLights=true;state.reverseLights=true;lights.update(state);assert.ok(lights.lamps.filter(l=>['brake','tail','reverse'].includes(l.kind)).every(l=>l.material.emissiveIntensity>0));state.brakeLights=false;state.reverseLights=false;lights.update(state);assert.ok(lights.lamps.every(l=>l.material.emissiveIntensity===0))
+state.toggleHeadlights();lights.update(state)
+const running = lights.lamps.find(l=>l.kind==='tail').material.emissiveIntensity
+state.brakeLights=true;lights.update(state)
+assert.ok(lights.lamps.filter(l=>l.kind==='tail').every(l=>l.material.emissiveIntensity>running))
+assert.ok(lights.lamps.filter(l=>l.kind==='reverse').every(l=>l.material.emissiveIntensity===0))
+state.brakeLights=false;state.toggleHeadlights();lights.update(state)
 assert.ok(lights.lamps.filter(l=>l.kind.startsWith('cover')).every(l=>l.material.color.equals(l.original.color)))
 // Sweep envelope remains below the actual windshield's top edge.
 const glass=readGeometry('Object_9').geometry, top=analyzeIslands(glass).islands[3].bounds.max.y

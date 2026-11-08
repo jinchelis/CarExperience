@@ -1,19 +1,42 @@
-import { Mesh, MeshStandardMaterial, Object3D, PointLight, SpotLight, Vector3, type BufferGeometry, type Material } from 'three'
+import { DataTexture, LinearFilter, MathUtils, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, SpotLight, Vector3, type BufferGeometry, type Material } from 'three'
 import { analyzeIslands } from '../debug/GeometryIslands.ts'
 import { subsetGeometry, retainInspectionGeometry } from './SteeringAssembly.ts'
 import type { CarState } from './CarState.ts'
+import type { DoorAssembly } from './DoorAssembly.ts'
 
-type FunctionName = 'coverFront' | 'coverRear' | 'coverReverse' | 'head' | 'frontSignal' | 'rearSignal' | 'daylight' | 'tail' | 'tailRun' | 'brake' | 'reverse'
+type FunctionName = 'coverFront' | 'coverRear' | 'coverReverse' | 'coverSignal' | 'head' | 'frontSignal' | 'rearSignal' | 'mirrorSignal' | 'daylight' | 'tail' | 'tailRun' | 'brake' | 'reverse'
+const white = 0xfffaf5
+const amber = 0xff6400
+
+/** Shared low-beam mask. The upper edge cuts off near the horizon and the
+ * bottom feathers out to keep the road directly in front of the car subdued. */
+function createLowBeamMask() {
+  const size = 64, pixels = new Uint8Array(size * size * 4)
+  for (let row = 0; row < size; row++) {
+    const y = 2 * row / (size - 1) - 1
+    const height = MathUtils.smoothstep(y, -.92, -.27) * (1 - MathUtils.smoothstep(y, .08, .28))
+    for (let column = 0; column < size; column++) {
+      const x = Math.abs(2 * column / (size - 1) - 1)
+      const value = Math.round(255 * height * (1 - MathUtils.smoothstep(x, .24, 1)))
+      pixels.set([value, value, value, 255], 4 * (row * size + column))
+    }
+  }
+  const mask = new DataTexture(pixels, size, size)
+  mask.minFilter = mask.magFilter = LinearFilter
+  mask.needsUpdate = true
+  return mask
+}
 const specs: [string, string, FunctionName, number, number][] = [
   ['Object_29', 'head', 'head', 2, 360], ['Object_30', 'material_19', 'daylight', 20, 80],
   ['Object_31', 'run_2', 'frontSignal', 26, 156], ['Object_33', 'tail', 'tail', 2, 112],
   ['Object_34', 'tail_run', 'tailRun', 2, 50], ['Object_35', 'break', 'brake', 1, 26],
   ['Object_36', 'revers', 'reverse', 2, 364], ['Object_37', 'signal', 'rearSignal', 2, 56],
 ]
-interface Lamp { kind: FunctionName; side: 'left' | 'right' | 'center'; mesh: Mesh; material: MeshStandardMaterial; original: MeshStandardMaterial; beam?: SpotLight; spill?: PointLight }
+interface Lamp { kind: FunctionName; side: 'left' | 'right' | 'center'; mesh: Mesh; material: MeshStandardMaterial; original: MeshStandardMaterial; beam?: SpotLight }
 export class ExteriorLights {
   readonly lamps: Lamp[] = []
-  readonly options = { headlightIntensity: 1, emissiveIntensity: 65, beamIntensity: 6000, beamDistance: 45, ledIntensity: 3, tailIntensity: 1.1 }
+  readonly options = { headlightIntensity: 1, emissiveIntensity: 52, beamIntensity: 340, beamDistance: 36, ledIntensity: 2.1, tailIntensity: .9 }
+  private beamMask: DataTexture
   private sources: { mesh: Mesh; geometry: BufferGeometry; material: Material | Material[]; remainder: BufferGeometry }[] = []
   constructor(root: Object3D) {
     // Validate every source before changing any runtime geometry.
@@ -30,6 +53,7 @@ export class ExteriorLights {
       if (analysis.islands.length !== count || analysis.triangleIsland.length !== triangles) throw Error(`Light topology changed: ${name}`)
       return { mesh, analysis, kind }
     })
+    this.beamMask = createLowBeamMask()
     for (const { mesh, analysis, kind } of inputs) {
       const geometry = mesh.geometry, original = mesh.material as MeshStandardMaterial
       const sides = new Map<Lamp['side'], number[]>()
@@ -44,25 +68,39 @@ export class ExteriorLights {
       retainInspectionGeometry(mesh, geometry); mesh.geometry = remainder
       for (const [side, triangles] of sides) {
         const material = original.clone(), lampMesh = new Mesh(subsetGeometry(geometry, triangles), material)
+        // These are already isolated optical surfaces. Use their whole area for emission
+        // while keeping the original maps for diffuse detail.
+        if (kind === 'frontSignal' || kind === 'rearSignal') material.emissiveMap = null
         lampMesh.name = `${kind}_${side}`; lampMesh.castShadow = false; lampMesh.receiveShadow = mesh.receiveShadow
         mesh.add(lampMesh)
         const lamp: Lamp = { kind, side, mesh: lampMesh, material, original }
         if (kind === 'head') {
           const center = lampMesh.geometry.boundingBox!.getCenter(new Vector3())
-          const beam = new SpotLight(0xf4f6ff, this.options.beamIntensity, this.options.beamDistance, 0.28, 1, 2)
-          beam.name = `HeadlightBeam_${side}`; beam.position.copy(center).add(new Vector3(0, 0, 0.03))
-          beam.target.position.copy(center).add(new Vector3(0, -0.7, 10))
+          const beam = new SpotLight(white, 0, this.options.beamDistance, .4, .85, 2)
+          beam.name = `HeadlightBeam_${side}`
+          beam.position.copy(center).add(new Vector3(0, 0, .12))
+          beam.target.position.copy(beam.position).add(new Vector3(side === 'left' ? -.32 : .32, -1.5, 10))
+          beam.map = this.beamMask
           mesh.add(beam, beam.target); lamp.beam = beam
-          const spill = new PointLight(0xf4f6ff, 3, 0.5, 2)
-          spill.name = `ProjectorHousingLight_${side}`
-          spill.position.copy(center).add(new Vector3(0, 0, 0.08))
-          mesh.add(spill); lamp.spill = spill
         }
         this.lamps.push(lamp)
       }
     }
     this.addCovers(root, 'Object_10', 'tail_gls')
     this.addCovers(root, 'Object_9', 'glasses')
+  }
+  attachMirrors(assembly: DoorAssembly) {
+    if (this.lamps.some(lamp => lamp.kind === 'mirrorSignal')) return
+    const inputs = assembly.doors.map(door => {
+      const mesh = door.mirrorLens
+      if (!(mesh.material instanceof MeshStandardMaterial) || mesh.material.name !== 'glasses') throw Error('Missing gullwing mirror glass')
+      return { mesh, original: mesh.material, side: door.side }
+    })
+    for (const { mesh, original, side } of inputs) {
+      const material = original.clone()
+      mesh.material = material
+      this.lamps.push({ kind: 'mirrorSignal', side, mesh, material, original })
+    }
   }
   private addCovers(root: Object3D, name: string, materialName: string) {
     const mesh = root.getObjectByName(name)
@@ -74,46 +112,80 @@ export class ExteriorLights {
     this.sources.push({ mesh, geometry, material: original, remainder }); mesh.geometry = remainder; retainInspectionGeometry(mesh, geometry)
     for (const id of selected) {
       const island = analysis.islands[id]!, material = original.clone(), lampMesh = new Mesh(subsetGeometry(geometry, island.triangles), material)
-      const kind = name === 'Object_9' ? 'coverFront' : id === 6 ? 'coverReverse' : id < 2 ? 'coverRear' : 'coverFront'
+      const kind = name === 'Object_9' && [4, 5, 7, 8].includes(id) ? 'coverSignal' : name === 'Object_10' && id === 6 ? 'coverReverse' : name === 'Object_10' && id < 2 ? 'coverRear' : 'coverFront'
       const side = name === 'Object_10' && id === 6 ? 'center' : island.center.x > 0 ? 'left' : 'right'
       lampMesh.name = `${kind}_${side}`; mesh.add(lampMesh)
       this.lamps.push({ kind, side, mesh: lampMesh, material, original })
     }
   }
   update(state: CarState) {
+    const blink = state.blinkOn
     for (const lamp of this.lamps) {
       const m = lamp.material, o = lamp.original
-      m.color.copy(o.color); m.emissive.copy(o.emissive); m.emissiveMap = o.emissiveMap
+      const selected = state.hazardLights || (lamp.side === 'left' ? state.leftIndicator : lamp.side === 'right' && state.rightIndicator)
+      const signal = selected && blink
+      m.color.copy(o.color); m.emissive.copy(o.emissive)
       let intensity = 0
-      if (lamp.kind === 'head' || lamp.kind === 'daylight') { m.emissive.set(0xf4f6ff); intensity = state.headlights ? this.options.headlightIntensity * (lamp.kind === 'head' ? this.options.emissiveIntensity : this.options.ledIntensity) : 0 }
-      if (lamp.kind === 'frontSignal' || lamp.kind === 'rearSignal') {
-        const active = state.blinkOn && (state.hazardLights || (lamp.side === 'left' ? state.leftIndicator : state.rightIndicator))
-        // Upper headlamp LED strips are dual-purpose: restrained white position light, amber signal priority.
-        m.emissiveMap = o.map; m.emissive.set(active ? 0xff7900 : 0xffffff)
-        intensity = active ? 2 : lamp.kind === 'frontSignal' && state.headlights ? 0.6 * this.options.headlightIntensity : 0
-      }
-      if (lamp.kind === 'tail' || lamp.kind === 'tailRun') { m.emissive.set(0xff1605); intensity = state.brakeLights && lamp.kind === 'tail' ? 2 : state.headlights ? this.options.tailIntensity : 0 }
-      if (lamp.kind === 'brake') { m.emissive.set(0xff1605); intensity = state.brakeLights ? 2 : 0 }
-      if (lamp.kind === 'reverse') { m.emissive.set(0xffffff); intensity = state.reverseLights ? 1.25 : 0 }
-      if (lamp.kind.startsWith('cover')) {
-        const signal = state.blinkOn && (state.hazardLights || (lamp.side === 'left' ? state.leftIndicator : state.rightIndicator))
-        const active = lamp.kind === 'coverFront' ? state.headlights || signal : lamp.kind === 'coverRear' ? state.headlights || state.brakeLights || signal : state.reverseLights
-        // Exported black transmission tint absorbs underlying emitters. Clear only active exterior covers.
-        if (active) m.color.set(0xffffff)
+      switch (lamp.kind) {
+        case 'head':
+        case 'daylight':
+          m.emissive.set(white)
+          if (state.headlights) intensity = this.options.headlightIntensity * (lamp.kind === 'head' ? this.options.emissiveIntensity : this.options.ledIntensity)
+          break
+        case 'frontSignal':
+        case 'rearSignal':
+          m.emissive.set(signal ? amber : white)
+          intensity = signal ? 2.8 : lamp.kind === 'frontSignal' && state.headlights && !selected ? .6 * this.options.headlightIntensity : 0
+          break
+        case 'mirrorSignal':
+        case 'coverSignal':
+          m.opacity = signal ? .9 : o.opacity
+          // The thin exporter glass otherwise blends the amber into bright body
+          // reflections. Keep the shader path fixed and tint only these light guides.
+          if (m instanceof MeshPhysicalMaterial && o instanceof MeshPhysicalMaterial) m.transmission = signal ? o.transmission * .4 : o.transmission
+          if (signal) {
+            m.color.set(0x944000)
+            m.emissive.set(amber)
+            intensity = lamp.kind === 'mirrorSignal' ? 1.8 : 1.2
+          } else if (lamp.kind === 'coverSignal' && state.headlights) m.color.set(0xffffff)
+          break
+        case 'tail':
+        case 'tailRun':
+        case 'brake':
+          m.emissive.set(0xff1605)
+          intensity = state.brakeLights && lamp.kind !== 'tailRun' ? 3 : state.headlights && lamp.kind !== 'brake' ? this.options.tailIntensity : 0
+          break
+        case 'reverse':
+          m.emissive.set(white)
+          intensity = state.reverseLights ? 2 : 0
+          break
+        case 'coverFront':
+        case 'coverRear':
+        case 'coverReverse': {
+          const clear = lamp.kind === 'coverFront' ? state.headlights || signal : lamp.kind === 'coverRear' ? state.headlights || state.brakeLights || signal : state.reverseLights
+          if (clear) m.color.set(0xffffff)
+          break
+        }
       }
       m.emissiveIntensity = intensity
       if (lamp.beam) {
-        lamp.beam.visible = state.headlights
-        lamp.beam.intensity = this.options.beamIntensity * this.options.headlightIntensity
+        // Keep the light count stable. Removing lights from the render list forces
+        // Three to compile new variants of every lit shader on the first L press.
+        lamp.beam.intensity = state.headlights ? this.options.beamIntensity * this.options.headlightIntensity : 0
         lamp.beam.distance = this.options.beamDistance
       }
-      if (lamp.spill) { lamp.spill.visible = state.headlights; lamp.spill.intensity = 3 * this.options.headlightIntensity }
     }
   }
-  get debugText() { return 'Lights: Object_29 projectors; 30 lower white LEDs; 31 front LED/signal strips; 33/34 rear red; 35 high brake; 36 reverse; 37 rear signals. Left = +X.' }
+  get debugText() { return 'Lights: Object_29 projectors; 30 lower white LEDs; 31 front LED/signal strips; 9 mirror repeaters; 33/34 rear red; 35 high brake; 36 reverse; 37 rear signals. Left = +X.' }
   dispose() {
-    for (const lamp of this.lamps) { lamp.mesh.removeFromParent(); lamp.mesh.geometry.dispose(); lamp.material.dispose(); if (lamp.spill) { lamp.spill.removeFromParent(); lamp.spill.dispose() } if (lamp.beam) { lamp.beam.target.removeFromParent(); lamp.beam.removeFromParent(); lamp.beam.dispose() } }
+    for (const lamp of this.lamps) {
+      if (lamp.kind === 'mirrorSignal') lamp.mesh.material = lamp.original
+      else { lamp.mesh.removeFromParent(); lamp.mesh.geometry.dispose() }
+      lamp.material.dispose()
+      if (lamp.beam) { lamp.beam.target.removeFromParent(); lamp.beam.removeFromParent(); lamp.beam.dispose() }
+    }
     for (const source of this.sources) { source.mesh.geometry = source.geometry; source.mesh.material = source.material; source.remainder.dispose(); retainInspectionGeometry(source.mesh) }
+    this.beamMask.dispose()
     this.lamps.length = 0; this.sources = []
   }
 }

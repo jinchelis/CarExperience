@@ -139,6 +139,7 @@ export class Experience {
       this.gauges = new DashboardController(this.needleAssembly)
       this.gauges.update(this.carState)
       this.doorAssembly = createDoorAssembly(gltf.scene)
+      this.exteriorLights.attachMirrors(this.doorAssembly)
       this.doors = new DoorController(this.doorAssembly)
       this.bodyAssembly = createBodyPanelAssembly(gltf.scene)
       this.bodyPanels = new BodyPanelController(this.bodyAssembly)

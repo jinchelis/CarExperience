@@ -20,6 +20,18 @@ export function createDoorAssembly(root: Object3D) {
   })
   const paint = sources.find(s => s.mesh.name === 'Object_78')!
   const interior = sources.find(s => s.mesh.name === 'Object_20')!
+  const glass = sources.find(s => s.mesh.name === 'Object_9')!
+  // The repeater cover follows the door, with its own material independent of the window.
+  const mirrorTriangles = { left: [12], right: [10, 11] }
+  const mirrorLenses = (['left', 'right'] as const).map(side => {
+    const islands = mirrorTriangles[side].map(id => glass.selection.analysis.islands[id]!)
+    const triangles = islands.flatMap(island => island.triangles)
+    if (triangles.length !== (side === 'left' ? 109 : 110) ||
+        islands.some(island => Math.abs(island.center.x) < 1 || Math.abs(island.center.z) > .08)) throw Error('Mirror lens topology changed')
+    const lens = new Set(triangles)
+    glass.selection[side] = glass.selection[side].filter(id => !lens.has(id))
+    return triangles
+  })
   const headliner = identifyDoorHeadliner(interior.original, interior.toRoot, paint.original, paint.toRoot)
   if ([...headliner.left, ...headliner.right].some(t => !interior.ids.includes(t))) throw Error('Door lining overlaps an existing extraction')
   interior.selection.left.push(...headliner.left); interior.selection.right.push(...headliner.right)
@@ -29,10 +41,21 @@ export function createDoorAssembly(root: Object3D) {
     const restFrame = new Group(); restFrame.name = `${side}DoorRestFrame`; restFrame.position.copy(fit.pivot).negate(); pivot.add(restFrame)
     return { side, pivot, restFrame, fit, parts: [] as Mesh[] }
   })
-  const extraction = extractRigidParts(root, doors.map(d => ({ id: `${d.side}Door`, frame: d.restFrame })), sources.map(s => ({ mesh: s.mesh, triangles: { leftDoor: s.selection.left, rightDoor: s.selection.right } })))
-  for (const door of doors) door.parts.push(...extraction.parts.get(`${door.side}Door`)!)
-  for (const door of doors) root.add(door.pivot)
-  return { doors, partitions: extraction.partitions, dispose() {
+  const targets = doors.flatMap(d => [{ id: `${d.side}Door`, frame: d.restFrame }, { id: `${d.side}MirrorSignal`, frame: d.restFrame }])
+  const extraction = extractRigidParts(root, targets, sources.map(s => ({
+    mesh: s.mesh,
+    triangles: {
+      leftDoor: s.selection.left, rightDoor: s.selection.right,
+      leftMirrorSignal: s === glass ? mirrorLenses[0]! : [], rightMirrorSignal: s === glass ? mirrorLenses[1]! : [],
+    },
+  })))
+  const withMirrors = doors.map(door => {
+    const lens = extraction.parts.get(`${door.side}MirrorSignal`)![0]!
+    door.parts.push(...extraction.parts.get(`${door.side}Door`)!, lens)
+    root.add(door.pivot)
+    return { ...door, mirrorLens: lens }
+  })
+  return { doors: withMirrors, partitions: extraction.partitions, dispose() {
     extraction.dispose()
     for (const door of doors) door.pivot.removeFromParent()
   } }

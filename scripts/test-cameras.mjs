@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Group, Vector3 } from 'three'
+import { Box3, Group, Vector3 } from 'three'
 import { MiniatureCamera } from '../src/camera/MiniatureCamera.ts'
 
 const results=[]
@@ -35,3 +35,31 @@ const car=new Group(),cam=new MiniatureCamera();cam.reseed(car);const heights=[]
 for(let i=0;i<600;i++){car.position.y=.02*Math.sin(i/60*30);cam.update(1/60,car);if(i>300)heights.push(cam.target.y)}
 assert.ok(Math.max(...heights)-Math.min(...heights)<.005,'suspension vibration attenuated')
 console.log('PASS Miniature 30/60/120/144 FPS, elevation, vibration, reset, reverse, resize, heading rate and obstruction extension; max pose difference',Math.max(...differences))
+
+const bounds = new Box3(new Vector3(-50, -2, -64), new Vector3(110, 25, 152))
+const roadBounds = new Box3(new Vector3(-12, .12, -34), new Vector3(80, 2.22, 58))
+cam.frameWorld(bounds, roadBounds, 2.5)
+assert.equal(cam.minimumDistance, 7)
+cam.zoom(-10000)
+assert.equal(cam.settings.distance, cam.minimumDistance)
+const beforeZoom = cam.camera.position.distanceTo(cam.target)
+cam.update(1 / 60, car)
+assert.ok(cam.camera.position.distanceTo(cam.target) < beforeZoom)
+assert.ok(cam.camera.position.distanceTo(cam.target) > cam.minimumDistance, 'wheel zoom is damped')
+cam.orbit(4000, 3000)
+assert.equal(cam.settings.angle, 82)
+assert.ok(cam.settings.azimuth < -1000, 'azimuth wraps freely')
+cam.orbit(0, -3000)
+assert.equal(cam.settings.angle, 15)
+cam.zoom(10000)
+assert.equal(cam.settings.distance, cam.maximumDistance)
+car.position.copy(roadBounds.min)
+for (const aspect of [.65, 16 / 9]) {
+  cam.resize(aspect)
+  cam.reseed(car, true)
+  cam.camera.updateMatrixWorld()
+  for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y]) for (const z of [bounds.min.z, bounds.max.z]) {
+    assert.ok(new Vector3(x, y, z).project(cam.camera).toArray().every(n => Math.abs(n) <= 1), 'wide zoom frames world')
+  }
+}
+console.log('PASS damped/clamped wheel zoom, unrestricted azimuth, elevation limits, portrait and landscape world framing')

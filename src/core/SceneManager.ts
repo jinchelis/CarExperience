@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 export class SceneManager {
   readonly scene = new Scene()
   private sunOffset = new Vector3(30,45,-25)
+  private fog = new Fog(0x88bee0, 300, 700)
   readonly vehicle = new Group()
   private environment
   private sky = createBrightDaySky()
@@ -13,7 +14,7 @@ export class SceneManager {
   private key = new DirectionalLight(0xfff5e9, 3)
   constructor(renderer: WebGLRenderer) {
     this.scene.background = this.sky
-    this.scene.fog = new Fog(0x88bee0, 300, 700)
+    this.scene.fog = this.fog
     const generator = new PMREMGenerator(renderer)
     const room = new RoomEnvironment()
     this.environment = generator.fromScene(room, 0.04)
@@ -60,7 +61,10 @@ export class SceneManager {
       this.scene.environment = next.texture; this.scene.environmentIntensity = 1
     } finally { this.vehicle.visible = visible; cube.dispose(); generator.dispose() }
   }
-  update(position: Vector3) {
+  update(position: Vector3, overviewDistance = 0) {
+    // Keep the diorama visible when the overview backs beyond the normal horizon haze.
+    this.fog.near = Math.max(300, overviewDistance + 100)
+    this.fog.far = this.fog.near + 400
     // Keep the useful shadow budget near the car, aligned to shadow texels.
     const texel = 70 / 2048
     this.key.target.position.set(Math.round(position.x/texel)*texel,position.y,Math.round(position.z/texel)*texel)

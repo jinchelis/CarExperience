@@ -137,6 +137,15 @@ export class WorldFoundation {
     installWorldSurfaces(physics,this.road,this.terrain)
     installEnvironmentCollision(physics,[...this.neighborhood.layout.solids,...this.neighborhood.layout.secondary])
   }
+  get dioramaBounds() {
+    const bounds = new Box3().setFromObject(this.root)
+    // The distant landscape apron surrounds the playable diorama.
+    bounds.min.x = this.bounds.minX
+    bounds.min.z = this.bounds.minZ
+    bounds.max.x = this.bounds.maxX
+    bounds.max.z = this.bounds.maxZ
+    return bounds
+  }
   get stats() {
     const geometries=new Set<BufferGeometry>(),materials=new Set<Material>();let triangles=0,shadowCasters=0
     this.root.traverseVisible(o=>{if(o instanceof Mesh){geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m));triangles+=(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3*(o instanceof InstancedMesh?o.count:1);if(o.castShadow)shadowCasters++}})

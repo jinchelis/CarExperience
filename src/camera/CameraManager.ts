@@ -6,7 +6,7 @@ import type { SteeringAssembly } from '../car/SteeringAssembly'
 export type CameraMode = 'orbit' | 'cockpit' | 'miniature'
 export class CameraManager {
   mode: CameraMode = 'miniature'
-  readonly miniature = new MiniatureCamera()
+  readonly miniature: MiniatureCamera
   private playerMode: 'cockpit' | 'miniature' = 'miniature'
   private vehicle: Object3D
   private lastOrbitPosition = new Vector3()
@@ -31,8 +31,12 @@ export class CameraManager {
   private dragged = false
   private hint = document.createElement('div')
   private toggle = document.createElement('button')
+  private fade = document.createElement('div')
+  private pendingMode?: 'cockpit' | 'miniature'
+  private fadeOpacity = 0
 
-  constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly, vehicle: Object3D) {
+  constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly, vehicle: Object3D, miniature = new MiniatureCamera()) {
+    this.miniature = miniature
     this.vehicle = vehicle
     controls.enabled = false
     this.miniature.reseed(vehicle)
@@ -50,9 +54,13 @@ export class CameraManager {
     this.toggle.onclick = () => this.switchMode()
     this.hint.className = 'camera-hint'
     this.hint.setAttribute('role', 'status')
-    container.append(this.toggle, this.hint)
+    this.fade.className = 'camera-fade'
+    this.fade.setAttribute('aria-hidden', 'true')
+    container.append(this.fade, this.toggle, this.hint)
     this.refreshUI()
     window.addEventListener('keydown', this.keyDown)
+    window.addEventListener('blur', this.blur)
+    window.addEventListener('pointerup', this.pointerUp)
     document.addEventListener('mousemove', this.mouseMove)
     document.addEventListener('pointerlockchange', this.lockChange)
     document.addEventListener('pointerlockerror', this.lockError)
@@ -61,14 +69,22 @@ export class CameraManager {
     canvas.addEventListener('pointermove', this.pointerMove)
     canvas.addEventListener('pointerup', this.pointerUp)
     canvas.addEventListener('pointercancel', this.pointerUp)
+    canvas.addEventListener('pointerleave', this.pointerLeave)
+    canvas.addEventListener('lostpointercapture', this.pointerUp)
+    canvas.addEventListener('wheel', this.wheel, { passive: false })
     canvas.addEventListener('inspectionchange', this.inspectionChange)
   }
   get camera() { return this.mode === 'orbit' ? this.orbit : this.mode === 'cockpit' ? this.cockpit : this.miniature.camera }
   switchMode() {
-    this.setMode(this.playerMode === 'cockpit' ? 'miniature' : 'cockpit')
+    if (this.pendingMode) { this.pendingMode = undefined; return }
+    this.releaseLook()
+    this.pendingMode = this.playerMode === 'cockpit' ? 'miniature' : 'cockpit'
   }
   setDevelopmentOrbit(active: boolean) {
-    if (import.meta.env.DEV) this.setMode(active ? 'orbit' : this.playerMode)
+    if (import.meta.env.DEV) {
+      this.pendingMode = undefined
+      this.setMode(active ? 'orbit' : this.playerMode)
+    }
   }
   private setMode(mode: CameraMode) {
     this.mode = mode
@@ -82,10 +98,10 @@ export class CameraManager {
       this.orbit.position.copy(this.controls.target).add(this.movement)
     }
     if (mode === 'miniature') this.miniature.reseed(this.vehicle)
-    this.refreshUI(); this.update(0)
+    this.refreshUI()
   }
-  reseed() {
-    this.miniature.reseed(this.vehicle)
+  reseed(snapControls = true) {
+    this.miniature.reseed(this.vehicle, snapControls)
     if (this.mode === 'orbit') this.setMode('orbit')
     this.update(0)
   }
@@ -93,8 +109,8 @@ export class CameraManager {
   private refreshUI() {
     this.toggle.textContent = `C — ${this.playerMode === 'miniature' ? 'Enter cockpit' : 'Miniature view'}`
     this.toggle.setAttribute('aria-pressed', String(this.mode === 'cockpit'))
-    this.hint.hidden = this.mode !== 'cockpit'
-    this.hint.textContent = this.interacting && !this.inspecting ? 'Click controls · Right-drag to look · Controls button to return' : this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc then Controls to interact · C to exit · A/D to steer · E engine · W throttle · S brake/reverse' : 'Click or drag to look · Esc to release · C to exit · A/D to steer · E engine · W throttle · S brake/reverse'
+    this.hint.hidden = this.mode === 'orbit'
+    this.hint.textContent = this.mode === 'miniature' ? 'Left-drag to orbit · Scroll to zoom' : this.interacting && !this.inspecting ? 'Click controls · Right-drag to look · Controls button to return' : this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc then Controls to interact · C to exit · A/D to steer · E engine · W throttle · S brake/reverse' : 'Click or drag to look · Esc to release · C to exit · A/D to steer · E engine · W throttle · S brake/reverse'
   }
   private keyDown = (event: KeyboardEvent) => {
     if (event.code === 'Escape') { this.releaseLook(); return }
@@ -104,7 +120,7 @@ export class CameraManager {
   }
   private requestLook = () => {
     if (this.dragged) { this.dragged = false; return }
-    if (this.mode !== 'cockpit' || this.inspecting || this.interacting || document.pointerLockElement === this.canvas) return
+    if (this.mode !== 'cockpit' || this.pendingMode || this.inspecting || this.interacting || document.pointerLockElement === this.canvas) return
     if (!this.canvas.requestPointerLock) { this.lockError(); return }
     const request = this.canvas.requestPointerLock()
     request?.catch(this.lockError)
@@ -112,8 +128,7 @@ export class CameraManager {
   private lockChange = () => this.refreshUI()
   private lockError = () => { this.hint.textContent = 'Drag to look (pointer lock unavailable) · C for Miniature' }
   private releaseLook() {
-    if (this.drag && this.canvas.hasPointerCapture(this.drag.id)) this.canvas.releasePointerCapture(this.drag.id)
-    this.drag = null
+    this.endDrag()
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
   private inspectionChange = (event: Event) => {
@@ -126,21 +141,41 @@ export class CameraManager {
     this.look(event.movementX, event.movementY)
   }
   private pointerDown = (event: PointerEvent) => {
-    if (this.mode !== 'cockpit' || this.inspecting || event.button !== (this.interacting ? 2 : 0) || document.pointerLockElement) return
+    if (this.mode === 'orbit' || this.pendingMode || this.inspecting || this.drag || document.pointerLockElement) return
+    const miniature = this.mode === 'miniature'
+    if (event.button !== (!miniature && this.interacting ? 2 : 0) || (miniature && event.pointerType !== 'mouse')) return
     this.dragged = false
     this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
-    this.canvas.setPointerCapture(event.pointerId)
+    if (miniature) event.preventDefault()
+    else this.canvas.setPointerCapture(event.pointerId)
   }
   private pointerMove = (event: PointerEvent) => {
     if (!this.drag || event.pointerId !== this.drag.id || document.pointerLockElement) return
     const dx = event.clientX-this.drag.x, dy = event.clientY-this.drag.y
     if (dx || dy) this.dragged = true
-    this.look(dx, dy)
+    if (this.mode === 'miniature') {
+      if (!(event.buttons & 1)) { this.endDrag(); return }
+      this.miniature.orbit(dx, dy)
+    } else this.look(dx, dy)
     this.drag.x = event.clientX; this.drag.y = event.clientY
   }
-  private pointerUp = () => {
-    if (this.drag && this.canvas.hasPointerCapture(this.drag.id)) this.canvas.releasePointerCapture(this.drag.id)
+  private pointerUp = (event: PointerEvent) => {
+    if (event.pointerId === this.drag?.id) this.endDrag()
+  }
+  private pointerLeave = (event: PointerEvent) => {
+    if (this.mode === 'miniature') this.pointerUp(event)
+  }
+  private endDrag() {
+    const id = this.drag?.id
     this.drag = null
+    if (id !== undefined && this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id)
+  }
+  private blur = () => this.releaseLook()
+  private wheel = (event: WheelEvent) => {
+    if (this.mode !== 'miniature' || this.inspecting || this.pendingMode || event.ctrlKey) return
+    event.preventDefault()
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.canvas.clientHeight : 1
+    this.miniature.zoom(MathUtils.clamp(event.deltaY * unit, -1000, 1000))
   }
   private look(dx: number, dy: number) {
     // Relative pointer movement is already independent of frame rate; smoothing uses delta time.
@@ -150,6 +185,17 @@ export class CameraManager {
   resize(aspect: number) { this.cockpit.aspect = aspect; this.cockpit.updateProjectionMatrix(); this.miniature.resize(aspect) }
   resetLook() { this.targetYaw = this.yaw = 0; this.targetPitch = this.pitch = MathUtils.degToRad(-5) }
   update(delta: number) {
+    if (this.pendingMode || this.fadeOpacity > 0) {
+      const step = Math.min(delta, .1) / .11
+      this.fadeOpacity = MathUtils.clamp(this.fadeOpacity + (this.pendingMode ? step : -step), 0, 1)
+      if (this.pendingMode && this.fadeOpacity === 1) {
+        const mode = this.pendingMode
+        this.pendingMode = undefined
+        // The cockpit and exterior poses can have bodywork between them.
+        this.setMode(mode)
+      }
+      this.fade.style.opacity = String(this.fadeOpacity)
+    }
     if (this.mode === 'orbit') {
       this.vehicle.getWorldPosition(this.movement)
       this.movement.sub(this.lastOrbitPosition)
@@ -177,6 +223,8 @@ export class CameraManager {
   dispose() {
     this.releaseLook()
     window.removeEventListener('keydown',this.keyDown)
+    window.removeEventListener('blur',this.blur)
+    window.removeEventListener('pointerup',this.pointerUp)
     document.removeEventListener('mousemove',this.mouseMove)
     document.removeEventListener('pointerlockchange',this.lockChange)
     document.removeEventListener('pointerlockerror',this.lockError)
@@ -185,8 +233,11 @@ export class CameraManager {
     this.canvas.removeEventListener('pointermove',this.pointerMove)
     this.canvas.removeEventListener('pointerup',this.pointerUp)
     this.canvas.removeEventListener('pointercancel',this.pointerUp)
+    this.canvas.removeEventListener('pointerleave',this.pointerLeave)
+    this.canvas.removeEventListener('lostpointercapture',this.pointerUp)
+    this.canvas.removeEventListener('wheel',this.wheel)
     this.canvas.removeEventListener('inspectionchange',this.inspectionChange)
-    this.toggle.remove();this.hint.remove()
+    this.toggle.remove();this.hint.remove();this.fade.remove()
   }
 }
 

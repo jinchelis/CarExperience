@@ -16,6 +16,7 @@ export class VehiclePhysics {
  readonly wheelState=roadWheels.map(()=>({length:c.rest,steer:0,rotation:0,contact:false}))
  private previousWheels=this.wheelState.map(w=>({...w}))
  private driveWasActive=false
+ poseRevision=0
  steering=0
  constructor(){
  this.world.timestep=1/60
@@ -46,6 +47,20 @@ export class VehiclePhysics {
  }
  render(root:Object3D){const t=this.accumulator/(1/60);root.position.copy(this.previousPosition).lerp(this.body.translation(),t);root.quaternion.copy(this.previousRotation).slerp(new Quaternion().copy(this.body.rotation()),t);return this.wheelState.map((w,i)=>{const p=this.previousWheels[i]!;return{...w,length:p.length+(w.length-p.length)*t,steer:p.steer+(w.steer-p.steer)*t,rotation:p.rotation+(w.rotation-p.rotation)*t}})}
  setSpawn(pose:{position:Vector3;rotation:Quaternion}){this.spawnPose={position:pose.position.clone(),rotation:pose.rotation.clone()}}
- reset(state:CarState,pose=this.spawnPose){this.world.removeVehicleController(this.controller);this.body.setTranslation(pose.position,true);this.body.setRotation(pose.rotation,true);this.body.setLinvel({x:0,y:0,z:0},true);this.body.setAngvel({x:0,y:0,z:0},true);this.body.resetForces(true);this.body.resetTorques(true);this.controller=this.makeController();this.accumulator=0;this.driveWasActive=false;this.steering=0;state.speed=0;state.driveDemand=state.brake=state.steeringInput=state.steering=0;state.direction='FORWARD';for(const w of this.wheelState)Object.assign(w,{length:c.rest,steer:0,rotation:0,contact:false});this.capture()}
+ reset(state:CarState,pose=this.spawnPose){
+  this.world.removeVehicleController(this.controller)
+  this.body.setTranslation(pose.position,true);this.body.setRotation(pose.rotation,true)
+  this.body.setLinvel({x:0,y:0,z:0},true);this.body.setAngvel({x:0,y:0,z:0},true)
+  this.body.resetForces(true);this.body.resetTorques(true)
+  this.world.propagateModifiedBodyPositionsToColliders()
+  this.controller=this.makeController()
+  this.accumulator=0;this.driveWasActive=false;this.steering=0
+  state.speed=state.driveDemand=state.brake=state.steeringInput=state.steering=0
+  state.throttle=state.engineLoad=0;state.drivingRpm=state.options.idleRpm
+  state.brakeLights=state.reverseLights=false;state.direction='FORWARD'
+  for(const w of this.wheelState)Object.assign(w,{length:c.rest,steer:0,rotation:0,contact:false})
+  this.capture()
+  this.poseRevision++
+ }
  dispose(){this.world.removeVehicleController(this.controller);this.world.free()}
 }

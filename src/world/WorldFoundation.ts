@@ -10,11 +10,13 @@ import { RoadNetwork } from './RoadNetwork.ts'
 import { createTownLayout, floorHeight } from './TownLayout.ts'
 import { TownDistricts } from './TownDistricts.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { JindevLandmark } from './JindevLandmark.ts'
 
 /** Curated finite town. Kit sources are shared; world owns their resources. */
 export class WorldFoundation {
   readonly root = new Group()
   private details: DioramaDetails
+  private landmark: JindevLandmark
   private waterTime = { value: 0 }
   readonly road = new RoadLoop()
   readonly network = new RoadNetwork(this.road)
@@ -23,8 +25,8 @@ export class WorldFoundation {
   readonly roadGeometry: BufferGeometry
   readonly bounds = worldBounds
   readonly materials = {
-    grass:new MeshStandardMaterial({color:0x619441,roughness:1}), road:new MeshStandardMaterial({color:0x39454b,roughness:.94}),
-    concrete:new MeshStandardMaterial({color:0xbcc1b8,roughness:1}), water:new MeshStandardMaterial({color:0x346b70,roughness:.32,metalness:.12}),
+    grass:new MeshStandardMaterial({color:0x5d853e,roughness:0.95}), road:new MeshStandardMaterial({color:0x39454b,roughness:.94}),
+    concrete:new MeshStandardMaterial({color:0xbcc1b8,roughness:1}), water:new MeshStandardMaterial({color:0x235f63,roughness:.18,metalness:.22}),
     boundary:new MeshStandardMaterial({color:0x727d6b,roughness:1}),
     metal:new MeshStandardMaterial({color:0x646d6d,roughness:.75}), white:new MeshStandardMaterial({color:0xf5f0da,roughness:.8}),
     leaf:new MeshStandardMaterial({color:0x367742,roughness:1}), leafLight:new MeshStandardMaterial({color:0x578b40,roughness:1}), pink:new MeshStandardMaterial({color:0xe9a7bf,roughness:1}), bark:new MeshStandardMaterial({color:0x76634c,roughness:1}),
@@ -39,7 +41,8 @@ export class WorldFoundation {
   constructor() {
     this.root.name='Japanese suburban diorama / Bright Day'
     this.details = new DioramaDetails(this.road,[...this.neighborhood.layout.plots,...this.town.buildings.map(p=>({...p,height:p.floors*floorHeight,index:-1,store:!!p.sign}))],this.network)
-    this.root.add(this.details.root, new TownDistricts(this.town).root)
+    this.landmark = new JindevLandmark()
+    this.root.add(this.details.root, this.landmark.root, new TownDistricts(this.town).root)
     const terrain=createTerrainGeometry();this.terrain=terrain
     this.mesh(terrain,this.materials.grass,'Terrain / authored canal bed')
     this.roadGeometry=createAsphalt(this.network);this.mesh(this.roadGeometry,this.materials.road,'Connected asphalt')
@@ -99,14 +102,23 @@ export class WorldFoundation {
     this.materials.water.onBeforeCompile=shader=>{
       shader.uniforms.waterTime=this.waterTime
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 waterPosition;').replace('#include <begin_vertex>','#include <begin_vertex>\nwaterPosition=position;')
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float waterTime; varying vec3 waterPosition;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(.065*sin(waterPosition.z*4.0+waterPosition.x*2.0+waterTime*.8),.025*cos(waterPosition.x*7.0-waterTime),.04*sin(waterPosition.z*8.0-waterTime*.6)));')
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float waterTime; varying vec3 waterPosition;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(.055*sin(waterPosition.z*3.5+waterPosition.x*1.8+waterTime*.9)+.025*sin(waterPosition.x*6.0+waterTime*.5),.02*cos(waterPosition.x*8.0-waterTime),.045*sin(waterPosition.z*7.0-waterTime*.7)));')
     }
-    this.materials.water.customProgramCacheKey=()=> 'suburban-ripples-v2'
-    // A small repeating tonal map breaks the baseplate appearance without terrain layers.
-    const lawn=document.createElement('canvas');lawn.width=lawn.height=128
-    const lc=lawn.getContext('2d')!;lc.fillStyle='#b9c5a5';lc.fillRect(0,0,128,128)
-    for(let i=0;i<180;i++){lc.fillStyle=i%2?'rgba(94,118,68,.012)':'rgba(234,223,163,.015)';lc.beginPath();lc.ellipse((i*37)%128,(i*61)%128,8+i%13,5+i%9,0,0,Math.PI*2);lc.fill()}
-    const grass=new CanvasTexture(lawn);grass.wrapS=grass.wrapT=RepeatWrapping;grass.repeat.set(10,14);grass.colorSpace=SRGBColorSpace;this.textures.add(grass);this.materials.grass.map=grass
+    this.materials.water.customProgramCacheKey=()=> 'suburban-ripples-v3'
+    // Multi-tonal Japanese suburban ground texture with lawn, thatch, and soil variation
+    const lawn=document.createElement('canvas');lawn.width=lawn.height=256
+    const lc=lawn.getContext('2d')!;lc.fillStyle='#5b803b';lc.fillRect(0,0,256,256)
+    let gseed=341;const grand=()=>{gseed=(Math.imul(gseed,1664525)+1013904223)>>>0;return gseed/4294967296}
+    for(let i=0;i<320;i++){
+      const x=grand()*256, y=grand()*256, r=10+grand()*22
+      lc.fillStyle=i%3===0?'rgba(128,154,72,0.18)':i%3===1?'rgba(168,156,108,0.15)':'rgba(74,104,46,0.16)'
+      lc.beginPath();lc.ellipse(x,y,r,r*0.75,grand()*Math.PI,0,Math.PI*2);lc.fill()
+    }
+    for(let i=0;i<400;i++){
+      lc.fillStyle=i%2?'rgba(215,206,162,0.08)':'rgba(48,68,30,0.09)'
+      lc.fillRect(grand()*256,grand()*256,1.5+grand()*2,2+grand()*3)
+    }
+    const grass=new CanvasTexture(lawn);grass.wrapS=grass.wrapT=RepeatWrapping;grass.repeat.set(12,16);grass.colorSpace=SRGBColorSpace;this.textures.add(grass);this.materials.grass.map=grass
 
   }
   update(delta:number) { this.waterTime.value=(this.waterTime.value+Math.min(Math.max(delta,0),.1))%1000 }
@@ -140,19 +152,27 @@ export class WorldFoundation {
   private makeMountains() {
     const hill=createHillGeometry()
     const positions = hill.getAttribute('position'), colors = []
-    const shade = new Color(0x365f42), ridge = new Color(0x66874a), color = new Color()
+    const shade = new Color(0x1a2d1c), moss = new Color(0x354b2b), scree = new Color(0x484d48), rock = new Color(0x5e635e), ridge = new Color(0x818780)
+    const color = new Color()
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i)
-      const band = Math.max(0, Math.min(1, .28 + y * .48 + Math.sin(x * 9 + z * 7) * .15 + Math.cos(z * 14) * .07))
-      color.copy(shade).lerp(ridge, band)
+      const strata = Math.sin(y * 30 + x * 9 + z * 7) * 0.08 + Math.cos(z * 18 + x * 4) * 0.04
+      const elev = Math.max(0, (y + 0.15) / 1.15)
+      const t = Math.max(0, Math.min(1, elev + strata))
+      if (t < 0.28) {
+        color.copy(shade).lerp(moss, t / 0.28)
+      } else if (t < 0.58) {
+        color.copy(moss).lerp(scree, (t - 0.28) / 0.3)
+      } else if (t < 0.82) {
+        color.copy(scree).lerp(rock, (t - 0.58) / 0.24)
+      } else {
+        color.copy(rock).lerp(ridge, (t - 0.82) / 0.18)
+      }
       colors.push(color.r,color.g,color.b)
     }
     hill.setAttribute('color',new Float32BufferAttribute(colors,3))
-    const foothills = new MeshStandardMaterial({vertexColors:true,roughness:1})
+    const foothills = new MeshStandardMaterial({vertexColors:true,roughness:0.96})
     for(const [x,y,z,sx,sy,sz] of hills){const m=this.mesh(hill,foothills,'JINDEV foothills');m.position.set(x,y,z);m.scale.set(sx,sy,sz)}
-    this.sign('JINDEV',[28,9.5,71],12,2.1,Math.PI,'#fffaf0',undefined)
-    this.box([28,8.35,71.2],[12,.2,.5],this.materials.concrete)
-    for(const x of [24,32])this.box([x,7.7,71.3],[.12,1.2,.12],this.materials.metal)
   }
   private sign(text:string,position:number[],width:number,height:number,yaw:number,color:string,background?:string) {
     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const ctx=canvas.getContext('2d')!
@@ -197,6 +217,7 @@ export class WorldFoundation {
   }
   dispose() {
     this.disposed=true;this.root.removeFromParent();const geometries=new Set<BufferGeometry>(),materials=new Set<Material>()
+    this.landmark.dispose()
     for(const root of [this.root,...this.resources])root.traverse(o=>{if(o instanceof Mesh||o instanceof LineSegments){if(o instanceof InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m))}})
     geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(m instanceof MeshStandardMaterial||m instanceof MeshBasicMaterial)m.map?.dispose();m.dispose()});this.textures.forEach(t=>t.dispose())
   }

@@ -62,10 +62,13 @@ export class TownDistricts {
   }
 
   private building(site: TownBuilding) {
-    const { width: w, depth: d, floors, style, color } = site
+    const { width: w, depth: d, floors, style, color, name } = site
     const h = floors * floorHeight
     const wood = style === 'shed' ? 0x594438 : 0x735b48
-    const roof = style === 'gable' ? 0x414e58 : 0x3e5050
+    // Varied authentic Japanese roof materials: charcoal kuro-kawara, sekishu terracotta, bronze metal seam
+    const roofColors = [0x25282c, 0x76392a, 0x384136, 0x484d52, 0x323538]
+    const hash = name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
+    const roof = roofColors[hash % roofColors.length]!
     this.shape(site, 0, h / 2, 0, w, h, d, color, 'plaster', true)
     this.shape(site, 0, .18, 0, w + .08, .36, d + .08, 0x9f9f91)
     for (const turn of [0, 1, 2, 3]) {
@@ -97,15 +100,15 @@ export class TownDistricts {
       this.shape(site, 0, h, 0, w, rise, d, color, 'plaster', false, this.gable)
       for (const side of [-1, 1]) {
         this.shape(site, side * run / 2, h + rise / 2 + .09, 0, Math.hypot(run, rise), .17, d + .85, roof, 'metal', true, this.box, -side * angle)
-        for (let z = -d / 2; z <= d / 2; z += .42) this.shape(site, side * run / 2, h + rise / 2 + .19, z, Math.hypot(run, rise), .03, .055, 0x52636b, 'metal', false, this.box, -side * angle)
-        this.shape(site, side * run, h + .04, 0, .13, .11, d + .94, 0x2d4143, 'metal')
+        for (let z = -d / 2; z <= d / 2; z += .42) this.shape(site, side * run / 2, h + rise / 2 + .19, z, Math.hypot(run, rise), .03, .055, 0x24282c, 'metal', false, this.box, -side * angle)
+        this.shape(site, side * run, h + .04, 0, .13, .11, d + .94, 0x222629, 'metal')
       }
       this.shape(site, 0, h + rise + .18, 0, .18, .13, d + .88, roof)
     } else if (style === 'shed') {
       const rise = 1.08
       this.shape(site, 0, h, 0, w, rise, d, color, 'plaster', false, this.shed)
       this.shape(site, 0, h + rise * .575 + .09, 0, w + .83, .18, d + .88, roof, 'metal', true, this.box, Math.atan2(rise * .85, w))
-      this.shape(site, -w / 2, h + .16, 0, .14, .12, d + .9, 0x304041, 'metal')
+      this.shape(site, -w / 2, h + .16, 0, .14, .12, d + .9, 0x252a2c, 'metal')
     } else {
       this.shape(site, 0, h + .08, 0, w + .45, .21, d + .45, roof, 'metal', true)
       for (const side of [-1, 1]) {
@@ -118,10 +121,12 @@ export class TownDistricts {
 
   private shop(site: TownBuilding) {
     const w = site.width, face = site.depth / 2
-    const accent = site.name === 'Hana Coffee' ? 0x8c4f39 : site.name === 'Kome Pantry' ? 0x52674d : 0x3c6570
+    const accent = site.name === 'Hana Coffee' ? 0x8a4533 : site.name === 'Kome Pantry' ? 0x486445 : 0x2d5a6b
     for (const x of [-w * .3, 0, w * .3]) this.window(site, x, 1.45, face, w * .25, 1.98)
     this.shape(site, 0, 2.64, face + .07, w + .05, .64, .15, accent)
     this.label(site, 0, 2.67, face + .156, w * .92, .53, site.sign!, '#eee4cb', `#${accent.toString(16)}`)
+    // Japanese hanging Noren fabric curtain above shop doorway
+    this.shape(site, 0, 1.92, face + .12, w * .48, .42, .04, accent)
     for (let i = 0; i < 12; i++) {
       const x = (i - 5.5) * w / 12
       this.shape(site, x, 2.25, face + .61, w / 12 + .012, .12, 1.04, i % 2 ? accent : 0xded1ac)
@@ -129,7 +134,7 @@ export class TownDistricts {
     }
     for (const side of [-1, 1]) this.planter(site, side * w * .41, face + 1.62)
     this.shape(site, 0, .65, face + 1.95, .65, 1.3, .1, 0x52423b, 'metal')
-    this.label(site, 0, .83, face + 2.01, .55, .66, 'OPEN', '#e8dabc', '#514434')
+    this.label(site, 0, .83, face + 2.01, .55, .66, '営業中 OPEN', '#e8dabc', '#514434')
   }
 
   private label(site: Site, x: number, y: number, z: number, width: number, height: number, title: string, ink: string, color: string) {

@@ -3,6 +3,7 @@ import { Experience } from './core/Experience'
 const app = document.querySelector<HTMLDivElement>('#app')!
 try {
   const experience = new Experience(app)
+  if (typeof window !== 'undefined') (window as unknown as { experience: Experience }).experience = experience
   void experience.start()
   import.meta.hot?.dispose(() => experience.dispose())
 } catch (error) {

@@ -22,6 +22,10 @@ export class DioramaDetails {
     glass: new MeshStandardMaterial({ color: 0x396571, roughness: .22, metalness: .32 }),
     yellow: new MeshStandardMaterial({ color: 0xe9be55, roughness: .7 }),
     marking: new MeshStandardMaterial({ color: 0xf4eacf, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+    coping: new MeshStandardMaterial({ color: 0xa8aea3, roughness: .92 }),
+    riverStone: new MeshStandardMaterial({ color: 0x5e6358, roughness: .94 }),
+    reeds: new MeshStandardMaterial({ color: 0x486b36, roughness: .98 }),
+    canalRail: new MeshStandardMaterial({ color: 0x2d4837, roughness: .65 }),
   }
   constructor(road: RoadLoop, plots:readonly Plot[], network?: RoadNetwork) {
     this.root.name = 'Japanese streets / shared visual details'
@@ -85,22 +89,69 @@ export class DioramaDetails {
     }
   }
   private banks(road: RoadLoop) {
-    // Offset adjacent banks onto shared miter points. Fixed-length pieces centered
-    // on segment starts used to overshoot bends and jut visibly into the water.
-    const normal=(a:readonly number[],b:readonly number[])=>new Vector3(b[1]!-a[1]!,0,a[0]!-b[0]!).normalize()
-    for(const side of [-1,1]){
-      const bank=riverPoints.map((p,i)=>{
-        const before=normal(riverPoints[Math.max(0,i-1)]!,riverPoints[i===0?1:i]!),after=normal(riverPoints[i===riverPoints.length-1?i-1:i]!,riverPoints[Math.min(riverPoints.length-1,i+1)]!)
-        const bisector=before.clone().add(after).normalize(),offset=5.2/bisector.dot(before)
-        return new Vector3(p[0],0,p[1]).addScaledVector(bisector,side*offset)
+    // Tiered Japanese canal revetments: lower water wall with drainage weep holes,
+    // upper stone block revetment, and top coping rim.
+    const normal = (a: readonly number[], b: readonly number[]) => new Vector3(b[1]! - a[1]!, 0, a[0]! - b[0]!).normalize()
+    for (const side of [-1, 1]) {
+      const bank = riverPoints.map((p, i) => {
+        const before = normal(riverPoints[Math.max(0, i - 1)]!, riverPoints[i === 0 ? 1 : i]!)
+        const after = normal(riverPoints[i === riverPoints.length - 1 ? i - 1 : i]!, riverPoints[Math.min(riverPoints.length - 1, i + 1)]!)
+        const bisector = before.clone().add(after).normalize()
+        const offset = 5.2 / bisector.dot(before)
+        return new Vector3(p[0], 0, p[1]).addScaledVector(bisector, side * offset)
       })
-      for(let i=1;i<bank.length;i++){
-        const a=bank[i-1]!,b=bank[i]!,delta=b.clone().sub(a),length=delta.length(),count=Math.ceil(length/3.2),yaw=Math.atan2(delta.x,delta.z)
-        for(let j=0;j<count;j++){
-          const p=a.clone().lerp(b,(j+.5)/count)
-          this.block([p.x,-1.17+.025*Math.sin(j),p.z],[.65,.4,length/count+.02],this.palette.stone,yaw)
+      for (let i = 1; i < bank.length; i++) {
+        const a = bank[i - 1]!, b = bank[i]!, delta = b.clone().sub(a)
+        const length = delta.length(), count = Math.ceil(length / 2.8), yaw = Math.atan2(delta.x, delta.z)
+        const step = length / count
+        for (let j = 0; j < count; j++) {
+          const t = (j + .5) / count
+          const p = a.clone().lerp(b, t)
+          // Lower revetment wall rising from canal bed
+          this.block([p.x, -0.88, p.z], [.68, .65, step + .02], this.palette.stone, yaw)
+          // Upper stone revetment terrace
+          this.block([p.x, -0.32, p.z], [.76, .55, step + .02], this.palette.coping, yaw)
+          // Top stone coping rim
+          this.block([p.x, -0.02, p.z], [.54, .14, step + .02], this.palette.coping, yaw)
+          // Drainage weeping hole (suinuki-ana) every 3 segments
+          if (j % 3 === 1) {
+            const out = new Vector3(-delta.z, 0, delta.x).normalize().multiplyScalar(side * 0.36)
+            this.block([p.x + out.x, -0.72, p.z + out.z], [.12, .12, .18], this.palette.dark, yaw)
+          }
+          // Japanese dark green river railing posts and rails
+          if (j % 2 === 0) {
+            const railOffset = new Vector3(-delta.z, 0, delta.x).normalize().multiplyScalar(side * 0.18)
+            this.block([p.x + railOffset.x, .45, p.z + railOffset.z], [.08, .9, .08], this.palette.canalRail, yaw)
+            for (const ry of [.35, .82]) {
+              this.block([p.x + railOffset.x, ry, p.z + railOffset.z], [.05, .05, step * 2 + .04], this.palette.canalRail, yaw)
+            }
+          }
+        }
+        // Traditional stone water access steps (gangi) at scenic canal locations
+        if ((i === 2 || i === 4) && side === -1) {
+          const mid = a.clone().lerp(b, 0.5)
+          const inDir = new Vector3(delta.z, 0, -delta.x).normalize()
+          for (let s = 0; s < 5; s++) {
+            const stepPos = mid.clone().addScaledVector(inDir, s * 0.42)
+            this.block([stepPos.x, -0.15 - s * 0.22, stepPos.z], [1.4, .2, .45], this.palette.stone, yaw)
+          }
         }
       }
+    }
+    // Riverbed natural stones and boulder clusters emerging from the shallow canal water
+    const riverStones: [number, number, number, number, number][] = [
+      [52, -1.05, 14, 1.2, 0.8],
+      [56, -1.02, 28, 1.4, 0.9],
+      [54, -0.98, 45, 1.1, 0.7],
+      [55, -1.04, 62, 1.3, 1.0],
+      [59, -1.02, 85, 1.5, 0.9],
+      [64, -1.06, 98, 1.2, 0.8],
+    ]
+    for (const [sx, sy, sz, scale, yaw] of riverStones) {
+      this.block([sx, sy, sz], [scale * 1.1, 0.45, scale * 0.85], this.palette.riverStone, yaw)
+      this.block([sx + 0.5, sy - 0.08, sz + 0.3], [scale * 0.6, 0.3, scale * 0.5], this.palette.riverStone, yaw + 1.2)
+      // Water reeds cluster beside river stones
+      this.block([sx - 0.4, sy + 0.25, sz - 0.3], [0.35, 0.7, 0.35], this.palette.reeds, yaw)
     }
     // Small bridge end posts, retaining walls and reflectors, outside the drivable ribbon.
     for (const d of [-14, 14]) {

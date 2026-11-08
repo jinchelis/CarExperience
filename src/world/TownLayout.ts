@@ -29,9 +29,9 @@ export const inFootprint = (object: Footprint, x: number, z: number, pad = 0) =>
 
 export function createTownLayout(network: RoadNetwork) {
   const addresses = [
-    ['Hana Coffee', -9, 34.5, 7.4, 5.6, 2, 'shop', 0xe0c4a6, 'HANA COFFEE  /  花'],
-    ['Kome Pantry', -10, 44, 7.2, 5.6, 2, 'shop', 0xbcc5af, 'KOME PANTRY  /  米'],
-    ['Mugi Cycle Repair', 122.5, -10, 7.1, 5.4, 2, 'shop', 0xc8bdab, 'MUGI CYCLE  /  麦'],
+    ['Hana Coffee', -9, 34.5, 7.4, 5.6, 2, 'shop', 0xe0c4a6, 'HANA COFFEE  /  花珈琲'],
+    ['Kome Pantry', -10, 44, 7.2, 5.6, 2, 'shop', 0xbcc5af, 'KOME PANTRY  /  米穀店'],
+    ['Mugi Cycle Repair', 122.5, -10, 7.1, 5.4, 2, 'shop', 0xc8bdab, 'MUGI CYCLE  /  麦輪店'],
     ['Aoba Court', 128, 13, 9, 7.5, 4, 'terrace', 0xc9cbc1],
     ['Market Lane residence', 127, 1, 6.6, 6.1, 2, 'gable', 0xe0d1b5],
     ['North lane townhome', 129, 26, 7.2, 6.3, 3, 'shed', 0xb9c3bf],

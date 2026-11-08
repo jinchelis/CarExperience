@@ -16,18 +16,36 @@ export class Neighborhood {
   private batches=new Map<string,{geometry:BufferGeometry;material:Material;matrices:Matrix4[];shadow:boolean}>()
   private foliageLOD=new Map<BufferGeometry, BufferGeometry>()
   private dummy=new Object3D()
-  private facadeColors=[0xe6dfcf,0xc3baa7,0xc2c8c4,0x89958f].map(color=>new MeshStandardMaterial({color,roughness:.95}))
+  private facadeColors=[0xe6dfcf,0xc3baa7,0xc2c8c4,0x89958f,0xd7cec1,0x352e28].map(color=>new MeshStandardMaterial({color,roughness:.95}))
+  private roofPalettes = [
+    // Kuro-kawara: classic Japanese matte charcoal black ceramic
+    { roof: new MeshStandardMaterial({ color: 0x24282c, roughness: 0.86 }), tile: new MeshStandardMaterial({ color: 0x1d2023, roughness: 0.78 }) },
+    // Sekishu-kawara: warm earthy terracotta / red-brown ceramic
+    { roof: new MeshStandardMaterial({ color: 0x76392a, roughness: 0.83 }), tile: new MeshStandardMaterial({ color: 0x5e2c1f, roughness: 0.76 }) },
+    // Gin-guro: matte silver-grey glazed ceramic
+    { roof: new MeshStandardMaterial({ color: 0x484d52, roughness: 0.80 }), tile: new MeshStandardMaterial({ color: 0x3a3e42, roughness: 0.74 }) },
+    // Kappan: dark mossy bronze metal standing seam
+    { roof: new MeshStandardMaterial({ color: 0x384136, roughness: 0.72 }), tile: new MeshStandardMaterial({ color: 0x2b3229, roughness: 0.70 }) },
+    // Kurumi: deep warm cedar shake & dark slate
+    { roof: new MeshStandardMaterial({ color: 0x423830, roughness: 0.88 }), tile: new MeshStandardMaterial({ color: 0x312720, roughness: 0.82 }) },
+  ]
   private materials={
     plaster:new MeshStandardMaterial({color:0xe6dfcf,roughness:.95}),
     ivory:new MeshStandardMaterial({color:0xc9c6b6,roughness:.95}),
-    roof:new MeshStandardMaterial({color:0x364950,roughness:.82}),
-    tile:new MeshStandardMaterial({color:0x52616a,roughness:.78}),
+    yakisugi:new MeshStandardMaterial({color:0x2d2621,roughness:.92}),
+    roof:new MeshStandardMaterial({color:0x282c30,roughness:.85}),
+    tile:new MeshStandardMaterial({color:0x1e2124,roughness:.78}),
+    wallCap:new MeshStandardMaterial({color:0x363a3d,roughness:.84}),
     wood:new MeshStandardMaterial({color:0x675441,roughness:.86}),
+    cedar:new MeshStandardMaterial({color:0x856649,roughness:.85}),
     glass:new MeshStandardMaterial({color:0x68858b,roughness:.24,metalness:.3}),
     metal:new MeshStandardMaterial({color:0x455456,roughness:.65}),
     paving:new MeshStandardMaterial({color:0xaaa998,roughness:1}),
     white:new MeshStandardMaterial({color:0xe8e5d9,roughness:.8}),
     teal:new MeshStandardMaterial({color:0x28676b,roughness:.75}),
+    postRed:new MeshStandardMaterial({color:0xb8382c,roughness:.7}),
+    carportCanopy:new MeshStandardMaterial({color:0x8ba6b5,roughness:.35,metalness:.15}),
+    carportFrame:new MeshStandardMaterial({color:0x42494c,roughness:.6}),
   }
   private road:RoadLoop
   private network?: RoadNetwork
@@ -65,44 +83,61 @@ export class Neighborhood {
       this.block(p,0,-.04,0,p.width+.15,.08,p.depth+.15,this.materials.ivory)
       if(p.store){this.store(p,assets[4]!);this.asset(assets[5]!,this.matrix(p,4.65,-.06,1.5,1,1,1,Math.PI/2));continue}
       const floors=p.height>6?3:2,level=2.7
+      const palette=this.roofPalettes[p.index%this.roofPalettes.length]!
       // Narrow detached homes and occasional three-storey apartments; all four sides finished.
-      this.block(p,0,p.height/2,0,p.width-.3,p.height,p.depth-.3,p.index%3?this.materials.plaster:this.materials.ivory)
+      this.block(p,0,p.height/2,0,p.width-.3,p.height,p.depth-.3,p.index%3?this.materials.plaster:p.index%5===0?this.materials.yakisugi:this.materials.ivory)
       for(let f=0;f<floors;f++)for(const side of [0,1,2,3]){
         const front=side===0,back=side===2,width=front||back?p.width:p.depth
         const x=side===1?p.width/2:side===3?-p.width/2:0,z=front?p.depth/2:back?-p.depth/2:0
         const source=f===0?assets[0]!:front?assets[2]!:assets[1]!
-        this.asset(source,this.matrix(p,x,f*level,z,width/4,level/(f===0?3.2:2.8),1,side*Math.PI/2),this.facadeColors[(p.index+(f===0?1:0))%4])
+        this.asset(source,this.matrix(p,x,f*level,z,width/4,level/(f===0?3.2:2.8),1,side*Math.PI/2),this.facadeColors[(p.index+(f===0?1:0))%this.facadeColors.length])
       }
       this.block(p,-p.width*.34,1.15,p.depth/2+.15,.94,2.14,.12,this.materials.wood)
       this.block(p,-p.width*.34,1.95,p.depth/2+.22,.65,.32,.04,this.materials.glass)
       this.block(p,-p.width*.28,1.12,p.depth/2+.24,.035,.25,.06,this.materials.metal)
-      this.block(p,-p.width*.34,2.32,p.depth/2+.5,1.45,.09,.9,this.materials.roof)
-      // Ceramic seams, deep eaves, closed gables, gutters and downpipes.
+      this.block(p,-p.width*.34,2.32,p.depth/2+.5,1.45,.09,.9,palette.roof)
+      // Ceramic seams, deep eaves, closed gables, gutters and downpipes in curated Japanese kawara palette.
       const half=p.depth/2+.45,rise=1.05,angle=Math.atan2(rise,half),slope=Math.hypot(half,rise)
       for(const side of [-1,1]){
-        this.block(p,0,p.height+.55,side*half/2,p.width+1,.16,slope,this.materials.roof,side*angle)
-        for(let x=-p.width/2-.35;x<p.width/2+.45;x+=.24)this.block(p,x,p.height+.65,side*half/2,.04,.045,slope,this.materials.tile,side*angle)
-        for(let row=1;row<7;row++){const z=side*half*row/7;this.block(p,0,p.height+1.13-rise*row/7,z,p.width+1,.035,.045,this.materials.tile)}
+        this.block(p,0,p.height+.55,side*half/2,p.width+1,.16,slope,palette.roof,side*angle)
+        for(let x=-p.width/2-.35;x<p.width/2+.45;x+=.24)this.block(p,x,p.height+.65,side*half/2,.04,.045,slope,palette.tile,side*angle)
+        for(let row=1;row<7;row++){const z=side*half*row/7;this.block(p,0,p.height+1.13-rise*row/7,z,p.width+1,.035,.045,palette.tile)}
         this.block(p,0,p.height+.05,side*(half+.03),p.width+1.06,.14,.14,this.materials.metal)
       }
-      this.block(p,0,p.height+1.14,0,p.width+1.05,.16,.2,this.materials.tile)
+      this.block(p,0,p.height+1.14,0,p.width+1.05,.16,.2,palette.tile)
       const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute([-p.width/2,p.height,-p.depth/2,-p.width/2,p.height,p.depth/2,-p.width/2,p.height+1,0,p.width/2,p.height,p.depth/2,p.width/2,p.height,-p.depth/2,p.width/2,p.height+1,0],3));g.computeVertexNormals();this.add(g,this.materials.plaster,this.matrix(p,0,0,0))
       for(const side of [-1,1])this.block(p,side*(p.width/2+.12),p.height/2,-p.depth/2-.13,.09,p.height,.09,this.materials.metal)
+      // Ground AC unit
       this.asset(assets[3]!,this.matrix(p,p.width/2+.28,-.06,-.8,.75,.65,.75,Math.PI/2))
+      if(floors>2)this.asset(assets[3]!,this.matrix(p,-p.width/2-.24,level+.5,-.6,.7,.6,.7,-Math.PI/2))
       this.block(p,-p.width/2-.5,1.18,p.depth/2+.8,.45,.27,.2,this.materials.metal)
       this.block(p,-p.width/2-.5,.57,p.depth/2+.8,.065,1.14,.065,this.materials.metal)
       // Slim entrance screen, meter box and exterior siding joints.
-      for(let x=-p.width/2+.05;x<-p.width/2+.42;x+=.12)this.block(p,x,1.25,p.depth/2+.32,.045,2.4,.06,this.materials.wood)
+      for(let x=-p.width/2+.05;x<-p.width/2+.42;x+=.12)this.block(p,x,1.25,p.depth/2+.32,.045,2.4,.06,this.materials.cedar)
       this.block(p,p.width/2+.15,1.6,1.7,.23,.38,.29,this.materials.ivory)
       for(let y=.4;y<2.6;y+=.26)this.block(p,0,y,-p.depth/2-.135,p.width,.015,.012,this.materials.ivory)
-      // Flat paving continues through the 3m gate, with no wall collider across it.
+      // Red/metal Japanese home mailbox on entrance wall
+      this.block(p,-p.width/4,1.05,p.depth/2+1.42,.26,.34,.14,p.index%3===0?this.materials.postRed:this.materials.metal)
+      this.block(p,-p.width/4,.52,p.depth/2+1.42,.05,1.04,.05,this.materials.metal)
+      // Flat paving continues through the gate
       this.block(p,p.width/4,.032,p.depth/2+1.3,p.width/2-.2,.015,1.8,this.materials.white)
       this.block(p,p.width/4,.045,p.depth/2+1.3,p.width/2-.27,.02,1.75,this.materials.paving)
+      // Japanese suburban carport canopy over parking driveway
+      if(p.index%4!==1){
+        const driveW=p.width/2-.22
+        this.block(p,p.width/4,2.25,p.depth/2+1.35,driveW,.03,2.3,this.materials.carportCanopy)
+        this.block(p,p.width/4-driveW/2+.06,1.12,p.depth/2+2.35,.065,2.25,.065,this.materials.carportFrame)
+        this.block(p,p.width/4+driveW/2-.06,1.12,p.depth/2+2.35,.065,2.25,.065,this.materials.carportFrame)
+      }
+      // Parked city bicycle under driveway/entrance
+      if(p.index%2===0){
+        this.asset(assets[5]!,this.matrix(p,p.width/4-.35,-.05,p.depth/2+1.15,.88,.88,.88,Math.PI/2),undefined,false)
+      }
       for(let z=-p.depth/2;z<p.depth/2+2;z+=.8)this.block(p,-p.width/2-.7,.04,z,.48,.02,.52,this.materials.ivory)
     }
     for(const s of this.layout.secondary)this.block(s,0,s.y,0,s.width,s.height,s.depth,this.materials.paving,s.pitch??0)
     for(const s of this.layout.solids){if(s.kind==='architecture'||s.kind==='bridge'||s.name.startsWith('Woodland retaining'))continue;const p={x:s.x,z:s.z,yaw:s.yaw}
-      if(s.kind==='wall'){this.block(p,0,s.y,0,s.width,s.height,s.depth,this.materials.ivory);this.block(p,0,s.height+.03,0,s.width+.07,.08,s.depth+.07,this.materials.roof)
+      if(s.kind==='wall'){this.block(p,0,s.y,0,s.width,s.height,s.depth,this.materials.ivory);this.block(p,0,s.height+.03,0,s.width+.07,.08,s.depth+.07,this.materials.wallCap)
         const length=Math.max(s.width,s.depth);for(let t=-length/2+.3;t<length/2;t+=.6){if(s.width>s.depth)this.block(p,t,.55,.095,.014,1,.01,this.materials.paving);else this.block(p,.095,.55,t,.01,1,.014,this.materials.paving)}
       }else{this.block(p,0,.55,0,.09,1.1,.09,this.materials.metal);for(const y of [.42,1.08])this.block(p,0,y,0,.07,.07,s.depth,this.materials.metal)}
     }
@@ -122,6 +157,9 @@ export class Neighborhood {
     for(const x of [-3.9,3.9])this.block(p,x,1.47,4.03,.08,2.94,.08,this.materials.metal)
     this.block(p,0,3.45,3.08,8.2,.8,.15,this.materials.teal)
     this.asset(vending,this.matrix(p,-4.7,-.06,2.3,.9,1,.9))
+    // Recycling bin box beside vending machine (Japanese suburban fixture)
+    this.block(p,-4.7,.42,3.3,.55,.82,.45,this.materials.teal)
+    this.block(p,-4.7,.86,3.3,.57,.08,.47,this.materials.metal)
     // Loading shutters and service door keep the rear and sides complete.
     for(const x of [-2.5,1.8]){this.block(p,x,1.4,-3.03,2.3,2.7,.08,this.materials.metal);for(let y=.2;y<2.7;y+=.16)this.block(p,x,y,-3.09,2.2,.035,.035,this.materials.tile)}
   }
@@ -149,8 +187,27 @@ export class Neighborhood {
       reduced.forEach(g=>g.dispose())
     }
     const points:number[][]=[[-19,-4],[19,0],[21,30],[35,7],[-20,40],[74,68],[90,64],[14,68],[-5,56],[-29,-35],[1,-47],[22,-42],[44,-34],[91,12]]
-    for(let i=0;i<125;i++){const x=-38+random()*138,z=-52+random()*156;points.push([x,z])}
-    for(let i=0;i<96;i++){const x=-33+(i%16)*6+(random()-.5)*3,z=75+Math.floor(i/16)*6+(random()-.5)*3;if(hillHeight(x,z)>2)points.push([x,z])}
+    // Organic Sakura Canal groves along both riverbanks
+    for(let i=0;i<24;i++){
+      const t=i/23, cx=50+t*18+(random()-.5)*8, cz=10+t*90+(random()-.5)*8
+      if(riverDistance(cx,cz)>7&&riverDistance(cx,cz)<18) points.push([cx,cz])
+    }
+    // Hillside forest stands clustered around foothill draws and contours (no rigid grid)
+    const hillClusters: [number, number, number][] = [[12, 78, 9], [32, 85, 12], [-10, 88, 10], [55, 95, 12], [2, 102, 11]]
+    for(const [hcx, hcz, radius] of hillClusters){
+      for(let k=0;k<14;k++){
+        const angle=random()*Math.PI*2, r=Math.sqrt(random())*radius
+        const x=hcx+Math.cos(angle)*r, z=hcz+Math.sin(angle)*r
+        if(hillHeight(x,z)>1.5) points.push([x,z])
+      }
+    }
+    // Residential perimeter and neighborhood green pockets
+    const neighborhoodPockets: [number, number][] = [[-32, 12], [-30, -18], [12, -25], [45, 2], [85, 30], [105, 50], [145, 25]]
+    for(const [px, pz] of neighborhoodPockets){
+      for(let k=0;k<6;k++){
+        points.push([px+(random()-.5)*12, pz+(random()-.5)*12])
+      }
+    }
     let planted=0;const plantedCenters:{x:number;z:number}[]=[]
     const plant=(x:number,z:number,variant:number,scale:number,yaw:number,shadow:boolean)=>{
       const t=trees[variant]!,height=hillHeight(x,z),matrix=this.matrix({x,z,yaw},0,height,0,scale,scale,scale)
@@ -165,7 +222,9 @@ export class Neighborhood {
       if(roadDistance(roads,x!,z!)<8.7||this.town?.buildings.some(p=>inFootprint(p,x!,z!,3.5))||this.town?.secondary.some(p=>inFootprint(p,x!,z!,2.2)))continue
       if(this.layout.plots.some(p=>{const dx=x!-p.x,dz=z!-p.z,lx=dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw),lz=dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw);return Math.abs(lx)<p.width/2+3.3&&Math.abs(lz)<p.depth/2+3.7}))continue
       if(plantedCenters.some(p=>Math.hypot(p.x-x!,p.z-z!)<(hillHeight(x!,z!)<2?5:3.5)))continue
-      const index=planted-firstOriginal,variant=index%13===0?3:index%3
+      const index=planted-firstOriginal
+      // Near canal, feature flowering cherry blossom (variant 3); on slopes, use sturdy broadleaf
+      const variant=riverDistance(x!,z!)<22?(index%2===0?3:2):index%11===0?3:index%3
       plant(x!,z!,variant,.78+random()*.22,random()*Math.PI*2,index<45)
     }
     for(const p of this.layout.plots){if(p.store)continue

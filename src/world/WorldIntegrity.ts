@@ -27,7 +27,7 @@ export function installMountainCollision(physics:VehiclePhysics) {
 
 // Visible woodland retaining wall follows the finite landscape, outside all hill bases.
 // The apron beyond is distant scenery, never presented as an accessible continuation.
-export const perimeter = [[-48,-60],[-22,-62],[72,-62],[108,-32],[108,80],[102,150],[-46,150],[-48,60]] as const
+export const perimeter = [[-48,-60],[-22,-62],[72,-62],[154,-51],[169,-31],[169,63],[149,104],[102,150],[-46,150],[-48,60]] as const
 export function perimeterSolids():Solid[] {
   return perimeter.map((a,i)=>{const b=perimeter[(i+1)%perimeter.length]!,dx=b[0]-a[0],dz=b[1]-a[1];return {name:`Woodland retaining boundary ${i}`,kind:'wall',x:(a[0]+b[0])/2,y:.82,z:(a[1]+b[1])/2,width:.55,height:1.8,depth:Math.hypot(dx,dz)+.6,yaw:Math.atan2(dx,dz)}})
 }

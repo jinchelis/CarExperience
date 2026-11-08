@@ -168,7 +168,7 @@ export class Experience {
       this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly, this.studio.vehicle, miniature)
       this.interaction = new CockpitInteraction(this.container, this.renderer.domElement, gltf.scene, createCockpitControls(gltf.scene, getVehicleActions(this.carState), this.carState), () => this.cameras!.camera, () => this.cameras!.mode === 'cockpit', active => this.cameras!.setInteractionMode(active))
       if (import.meta.env.DEV) this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
-      if (this.inspector) this.worldDiagnostics = new WorldDiagnostics(this.inspector.element,this.world,this.renderer,progress=>this.physics!.reset(this.carState,this.world!.road.spawn(progress)))
+      if (this.inspector) this.worldDiagnostics = new WorldDiagnostics(this.inspector.element,this.world,this.renderer,pose=>this.physics!.reset(this.carState,pose))
       if (this.inspector) this.miniatureCalibration = new MiniatureCalibration(this.inspector.element, this.cameras)
       if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
       if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
@@ -189,7 +189,7 @@ export class Experience {
   }
   private recoverHere = () => {
     if (!this.physics || !this.world) return
-    const pose = findRecoveryPose(this.world.road, this.physics)
+    const pose = findRecoveryPose(this.world.network, this.physics)
     this.physics.reset(this.carState, pose)
     this.overlay.recovered(!!pose)
   }

@@ -7,7 +7,9 @@ import {createTerrainGeometry,installWorldSurfaces} from '../src/world/WorldSurf
 import {createNeighborhoodLayout} from '../src/world/NeighborhoodLayout.ts';
 import {installEnvironmentCollision} from '../src/world/EnvironmentCollision.ts';
 import {Vector3,Quaternion} from 'three';
-const road=new RoadLoop(),terrain=createTerrainGeometry(),physics=await VehiclePhysics.create(),state=new CarState();installWorldSurfaces(physics,road,terrain);const layout=createNeighborhoodLayout(road);installEnvironmentCollision(physics,[...layout.solids,...layout.secondary]);physics.reset(state);for(let i=0;i<180;i++)physics.update(1/60,state);state.toggleEngine();for(let i=0;i<120;i++)physics.update(1/60,state);
+import {RoadNetwork} from '../src/world/RoadNetwork.ts';
+import {createTownLayout} from '../src/world/TownLayout.ts';
+const road=new RoadLoop(),terrain=createTerrainGeometry(),physics=await VehiclePhysics.create(),state=new CarState(),network=new RoadNetwork(road);installWorldSurfaces(physics,network,terrain);const layout=createNeighborhoodLayout(road,network),town=createTownLayout(network);installEnvironmentCollision(physics,[...layout.solids,...layout.secondary,...town.solids,...town.secondary]);physics.reset(state);for(let i=0;i<180;i++)physics.update(1/60,state);state.toggleEngine();for(let i=0;i<120;i++)physics.update(1/60,state);
 let last=.015,total=0,maxError=0,missing=0,bridge=0;
 for(let i=0;i<9000&&total<1;i++){
  const p=new Vector3().copy(physics.body.translation()),s=road.nearest(p),q=new Quaternion().copy(physics.body.rotation()),forward=new Vector3(0,0,1).applyQuaternion(q);let diff=s.progress-last;if(diff<-.5)diff++;if(diff>.5)diff--;total+=diff;last=s.progress;

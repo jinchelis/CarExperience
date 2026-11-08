@@ -1,8 +1,10 @@
-import { Box3, BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type Material } from 'three'
+import { Box3, BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type Material } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createNeighborhoodLayout, localPoint, roadDistance, type Plot } from './NeighborhoodLayout.ts'
 import { riverDistance, type RoadLoop } from './RoadLoop.ts'
+import type { RoadNetwork } from './RoadNetwork.ts'
+import { inFootprint, type TownLayout } from './TownLayout.ts'
 
 /** Measured façade modules, complete shells and authored planting share one placement plan. */
 export class Neighborhood {
@@ -12,6 +14,7 @@ export class Neighborhood {
   readonly audit:{name:string;min:number[];max:number[]}[]=[]
   private box=new BoxGeometry(1,1,1)
   private batches=new Map<string,{geometry:BufferGeometry;material:Material;matrices:Matrix4[];shadow:boolean}>()
+  private foliageLOD=new Map<BufferGeometry, BufferGeometry>()
   private dummy=new Object3D()
   private facadeColors=[0xe6dfcf,0xc3baa7,0xc2c8c4,0x89958f].map(color=>new MeshStandardMaterial({color,roughness:.95}))
   private materials={
@@ -27,11 +30,17 @@ export class Neighborhood {
     teal:new MeshStandardMaterial({color:0x28676b,roughness:.75}),
   }
   private road:RoadLoop
-  constructor(road:RoadLoop){this.road=road;this.layout=createNeighborhoodLayout(road);this.root.name='Japanese homes / measured modular neighborhood'}
-  private add(g:BufferGeometry,m:Material,matrix:Matrix4,shadow=true){const key=g.uuid+m.uuid+shadow;let b=this.batches.get(key);if(!b){b={geometry:g,material:m,matrices:[],shadow};this.batches.set(key,b)}b.matrices.push(matrix.clone())}
+  private network?: RoadNetwork
+  private town?: TownLayout
+  constructor(road:RoadLoop, network?:RoadNetwork, town?:TownLayout){this.road=road;this.network=network;this.town=town;this.layout=createNeighborhoodLayout(road,network);this.root.name='Japanese homes / measured modular neighborhood'}
+  private add(g:BufferGeometry,m:Material,matrix:Matrix4,shadow=true){
+    const cell=this.foliageLOD.has(g)?`/${Math.floor(matrix.elements[12]!/72)}/${Math.floor(matrix.elements[14]!/72)}`:''
+    const key=g.uuid+m.uuid+shadow+cell
+    let b=this.batches.get(key);if(!b){b={geometry:g,material:m,matrices:[],shadow};this.batches.set(key,b)}b.matrices.push(matrix.clone())
+  }
   private matrix(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx=1,sy=1,sz=1,ry=0,rx=0){const q=localPoint(p,x,z);this.dummy.position.set(q.x,y,q.z);this.dummy.rotation.set(rx,p.yaw+ry,0,'YXZ');this.dummy.scale.set(sx,sy,sz);this.dummy.updateMatrix();return this.dummy.matrix.clone()}
   private block(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx:number,sy:number,sz:number,m:Material,rx=0){this.add(this.box,m,this.matrix(p,x,y,z,sx,sy,sz,0,rx))}
-  private asset(source:Object3D,matrix:Matrix4,plaster?:Material){source.updateMatrixWorld(true);source.traverse(o=>{if(o instanceof Mesh){if(Array.isArray(o.material))throw new Error('Expected single-material imported primitive');this.add(o.geometry,plaster&&o.material===this.materials.plaster?plaster:o.material,new Matrix4().multiplyMatrices(matrix,o.matrixWorld))}})}
+  private asset(source:Object3D,matrix:Matrix4,plaster?:Material,shadow=true){source.updateMatrixWorld(true);source.traverse(o=>{if(o instanceof Mesh){if(Array.isArray(o.material))throw new Error('Expected single-material imported primitive');this.add(o.geometry,plaster&&o.material===this.materials.plaster?plaster:o.material,new Matrix4().multiplyMatrices(matrix,o.matrixWorld),shadow)}})}
   async load(baseURL:string,hillHeight:(x:number,z:number)=>number){
     const ids=[36400,36399,36403,36409,30080,36417],loader=new GLTFLoader()
     const assets=await Promise.all(ids.map(id=>loader.loadAsync(baseURL+'models/world/japan/'+id+'.glb').then(g=>g.scene)))
@@ -97,6 +106,9 @@ export class Neighborhood {
         const length=Math.max(s.width,s.depth);for(let t=-length/2+.3;t<length/2;t+=.6){if(s.width>s.depth)this.block(p,t,.55,.095,.014,1,.01,this.materials.paving);else this.block(p,.095,.55,t,.01,1,.014,this.materials.paving)}
       }else{this.block(p,0,.55,0,.09,1.1,.09,this.materials.metal);for(const y of [.42,1.08])this.block(p,0,y,0,.07,.07,s.depth,this.materials.metal)}
     }
+    for (const bike of this.town?.bicycleParking ?? []) this.asset(assets[5]!, this.matrix(bike, 0, .02, 0), undefined, false)
+    for (const shop of this.town?.buildings.filter(p => p.sign) ?? [])
+      this.asset(vending, this.matrix(shop, shop.width / 2 + .52, -.05, shop.depth / 2 + .68, .78, .9, .8), undefined, false)
     await this.vegetation(baseURL,hillHeight)
     this.flush()
   }
@@ -119,28 +131,42 @@ export class Neighborhood {
     const blossom=new MeshStandardMaterial({color:0xf1c5d4,side:DoubleSide,roughness:1})
     const bark=new MeshStandardMaterial({color:0x71604d,roughness:1})
     let seed=781;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-    const trees=[]
+    const trees:{trunk:BufferGeometry;crown:BufferGeometry}[]=[]
     for(let variant=0;variant<4;variant++){
-      const wood:BufferGeometry[]=[],leaves:BufferGeometry[]=[]
+      const wood:BufferGeometry[]=[],leaves:BufferGeometry[]=[],reduced:BufferGeometry[]=[]
       const branch=(a:Vector3,b:Vector3,r:number)=>{const delta=b.clone().sub(a),g=new CylinderGeometry(r*.5,r,delta.length(),7,1);g.applyMatrix4(new Matrix4().compose(a.clone().add(b).multiplyScalar(.5),new Quaternion().setFromUnitVectors(new Vector3(0,1,0),delta.normalize()),new Vector3(1,1,1)));wood.push(g)}
       branch(new Vector3(),new Vector3(.12,2.5,.05),.14)
       for(let limb=0;limb<11;limb++){const angle=limb*2.399+variant,base=new Vector3(.1,1.4+limb*.1,0),tip=new Vector3(Math.sin(angle)*(1.15+random()*.5),2.7+random()*1.4,Math.cos(angle)*(1.15+random()*.5));branch(base,tip,.055)
         for(let twig=0;twig<4;twig++){const end=tip.clone().add(new Vector3((random()-.5)*1.1,random()*.6,(random()-.5)*1.1));branch(tip,end,.018)
-          for(let j=0;j<36;j++){const a=random()*Math.PI*2,r=Math.sqrt(random())*.65,pos=end.clone().add(new Vector3(Math.cos(a)*r,(random()-.5)*.65,Math.sin(a)*r)),g=variant===3?new CircleGeometry(.09,5):new PlaneGeometry(.32,.23);this.dummy.position.copy(pos);this.dummy.rotation.set(random()*Math.PI,random()*Math.PI,random()*Math.PI);this.dummy.scale.setScalar(.8+random()*.5);this.dummy.updateMatrix();g.applyMatrix4(this.dummy.matrix);leaves.push(g)}
+          for(let j=0;j<36;j++){const a=random()*Math.PI*2,r=Math.sqrt(random())*.65,pos=end.clone().add(new Vector3(Math.cos(a)*r,(random()-.5)*.65,Math.sin(a)*r)),g=variant===3?new CircleGeometry(.09,5):new PlaneGeometry(.32,.23);this.dummy.position.copy(pos);this.dummy.rotation.set(random()*Math.PI,random()*Math.PI,random()*Math.PI);this.dummy.scale.setScalar(.8+random()*.5);this.dummy.updateMatrix()
+            if(j%4===0)reduced.push(g.clone().scale(1.78,1.78,1).applyMatrix4(this.dummy.matrix))
+            g.applyMatrix4(this.dummy.matrix);leaves.push(g)
+          }
         }
       }
       const trunk=mergeGeometries(wood)!,crown=mergeGeometries(leaves)!;wood.forEach(g=>g.dispose());leaves.forEach(g=>g.dispose());trees.push({trunk,crown})
+      this.foliageLOD.set(crown,mergeGeometries(reduced)!)
+      reduced.forEach(g=>g.dispose())
     }
     const points:number[][]=[[-19,-4],[19,0],[21,30],[35,7],[-20,40],[74,68],[90,64],[14,68],[-5,56],[-29,-35],[1,-47],[22,-42],[44,-34],[91,12]]
     for(let i=0;i<125;i++){const x=-38+random()*138,z=-52+random()*156;points.push([x,z])}
     for(let i=0;i<96;i++){const x=-33+(i%16)*6+(random()-.5)*3,z=75+Math.floor(i/16)*6+(random()-.5)*3;if(hillHeight(x,z)>2)points.push([x,z])}
     let planted=0;const plantedCenters:{x:number;z:number}[]=[]
+    const plant=(x:number,z:number,variant:number,scale:number,yaw:number,shadow:boolean)=>{
+      const t=trees[variant]!,height=hillHeight(x,z),matrix=this.matrix({x,z,yaw},0,height,0,scale,scale,scale)
+      this.add(t.trunk,bark,matrix,shadow);this.add(t.crown,variant===3?blossom:leaf,matrix,shadow)
+      this.layout.solids.push({name:`Tree trunk ${planted}`,kind:'trunk',x,y:height+1.25*scale,z,width:.28*scale,height:2.5*scale,depth:.28*scale,yaw:0})
+      plantedCenters.push({x,z});planted++
+    }
+    for (const [i,[x,z,variant]] of (this.town?.trees ?? []).entries()) plant(x,z,variant,.73+i%3*.075,i*2.4,false)
+    const firstOriginal = planted
+    const roads = this.network ?? this.road
     for(const [x,z] of points){if(roadDistance(this.road,x!,z!)<8.7||riverDistance(x!,z!)<8.9||Math.hypot(x!+10,z!-25)<12||(x!>16&&x!<41&&z!>44&&z!<81))continue
+      if(roadDistance(roads,x!,z!)<8.7||this.town?.buildings.some(p=>inFootprint(p,x!,z!,3.5))||this.town?.secondary.some(p=>inFootprint(p,x!,z!,2.2)))continue
       if(this.layout.plots.some(p=>{const dx=x!-p.x,dz=z!-p.z,lx=dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw),lz=dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw);return Math.abs(lx)<p.width/2+3.3&&Math.abs(lz)<p.depth/2+3.7}))continue
       if(plantedCenters.some(p=>Math.hypot(p.x-x!,p.z-z!)<(hillHeight(x!,z!)<2?5:3.5)))continue
-      const variant=planted%13===0?3:planted%3,t=trees[variant]!,height=hillHeight(x!,z!),scale=.78+random()*.22,p={x:x!,z:z!,yaw:random()*Math.PI*2},matrix=this.matrix(p,0,height,0,scale,scale,scale)
-      this.add(t.trunk,bark,matrix);this.add(t.crown,variant===3?blossom:leaf,matrix,planted<45)
-      this.layout.solids.push({name:`Tree trunk ${planted}`,kind:'trunk',x:x!,y:height+1.25*scale,z:z!,width:.28*scale,height:2.5*scale,depth:.28*scale,yaw:0});plantedCenters.push({x:x!,z:z!});planted++
+      const index=planted-firstOriginal,variant=index%13===0?3:index%3
+      plant(x!,z!,variant,.78+random()*.22,random()*Math.PI*2,index<45)
     }
     for(const p of this.layout.plots){if(p.store)continue
       const q=localPoint(p,-p.width/2+.8,p.depth/2+.62)
@@ -149,7 +175,39 @@ export class Neighborhood {
       for(const z of [-1.8,0,1.8]){const q=localPoint(p,-p.width/2-.5,z);this.add(trees[1]!.crown,leaf,this.matrix({x:q.x,z:q.z,yaw:z},0,-.1,0,.16,.16,.23),false)}
     }
     // Low fern-like planting uses the same fine leaves rather than opaque sphere shrubs.
-    for(let i=0;i<40;i++){const x=35+random()*35,z=10+random()*80;if(roadDistance(this.road,x,z)<6.8||riverDistance(x,z)<7.5||this.layout.plots.some(p=>Math.hypot(p.x-x,p.z-z)<7))continue;const matrix=this.matrix({x,z,yaw:i},0,0,0,.18,.12,.18);this.add(trees[0]!.crown,leaf,matrix,false)}
+    for(let i=0;i<40;i++){const x=35+random()*35,z=10+random()*80;if(roadDistance(roads,x,z)<6.8||riverDistance(x,z)<7.5||this.layout.plots.some(p=>Math.hypot(p.x-x,p.z-z)<7)||this.town?.secondary.some(p=>inFootprint(p,x,z,1)))continue;const matrix=this.matrix({x,z,yaw:i},0,0,0,.18,.12,.18);this.add(trees[0]!.crown,leaf,matrix,false)}
   }
-  private flush(){for(const b of this.batches.values()){const m=new InstancedMesh(b.geometry,b.material,b.matrices.length);b.matrices.forEach((matrix,i)=>m.setMatrixAt(i,matrix));m.castShadow=b.shadow;m.receiveShadow=true;m.computeBoundingSphere();m.name='Neighborhood shared geometry';this.root.add(m)}this.batches.clear()}
+  private flush(){
+    const nearbyFoliage = new Group()
+    const distantFoliage = new Group()
+    const wideBatches = new Map<BufferGeometry, { material: Material; matrices: Matrix4[] }>()
+    const batch=(geometry:BufferGeometry,material:Material,matrices:Matrix4[],shadow:boolean)=>{
+      const m=new InstancedMesh(geometry,material,matrices.length)
+      matrices.forEach((matrix,i)=>m.setMatrixAt(i,matrix))
+      m.castShadow=shadow;m.receiveShadow=true;m.computeBoundingSphere()
+      m.name='Neighborhood shared geometry'
+      return m
+    }
+    for(const b of this.batches.values()){
+      const near=batch(b.geometry,b.material,b.matrices,b.shadow), farGeometry=this.foliageLOD.get(b.geometry)
+      if(!farGeometry){this.root.add(near);continue}
+      const far=batch(farGeometry,b.material,b.matrices,b.shadow), lod=new LOD()
+      lod.name='Foliage detail by camera distance'
+      lod.position.copy(near.boundingSphere!.center)
+      near.position.copy(lod.position).negate();far.position.copy(near.position)
+      lod.addLevel(near,0);lod.addLevel(far,62,.12);far.visible=false
+      nearbyFoliage.add(lod)
+      let wide=wideBatches.get(farGeometry)
+      if(!wide){wide={material:b.material,matrices:[]};wideBatches.set(farGeometry,wide)}
+      wide.matrices.push(...b.matrices)
+    }
+    for(const [geometry,{material,matrices}] of wideBatches) distantFoliage.add(batch(geometry,material,matrices,false))
+    const overview = new LOD()
+    overview.name = 'Foliage batching for wide views'
+    overview.position.copy(new Box3().setFromObject(nearbyFoliage).getCenter(new Vector3()))
+    nearbyFoliage.position.copy(overview.position).negate();distantFoliage.position.copy(nearbyFoliage.position)
+    overview.addLevel(nearbyFoliage,0);overview.addLevel(distantFoliage,170,.1);distantFoliage.visible=false
+    this.root.add(overview)
+    this.batches.clear()
+  }
 }

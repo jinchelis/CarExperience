@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
-import type { RoadLoop } from '../world/RoadLoop.ts'
+import type { RoadRoute } from '../world/RoadLoop.ts'
+import type { RoadNetwork } from '../world/RoadNetwork.ts'
 import { chassisBoxes, drivingConfig, roadWheels } from './DrivingConfig.ts'
 import type { VehiclePhysics } from './VehiclePhysics.ts'
 
@@ -16,26 +17,28 @@ const chassis = chassisBoxes.map(({ center, half }) => ({
 }))
 const lateralRoom = Math.max(...chassis.map(box => box.shape.halfExtents.x)) + .5
 
-export function findRecoveryPose(road: RoadLoop, physics: VehiclePhysics) {
+export function findRecoveryPose(road: RoadRoute | RoadNetwork, physics: VehiclePhysics) {
   const origin = new Vector3().copy(physics.body.translation())
   if (!origin.toArray().every(Number.isFinite) || origin.y < -8) return
   const previous = new Quaternion().copy(physics.body.rotation())
   const heading = new Vector3(0, 0, 1).applyQuaternion(previous).setY(0)
   if (heading.lengthSq() < .01) heading.set(1, 0, 0).applyQuaternion(previous).cross(new Vector3(0, 1, 0))
 
-  // Cover the full loop so a blocked bend can fall through to a nearby parallel section.
+  // Cover connected routes so a blocked bend can fall through to a nearby parallel section.
   // Project onto each cross-section, then also try lanes and center when that spot is blocked.
   const candidates = []
-  const count = Math.ceil(road.length / .75)
-  for (let i = 0; i < count; i++) {
-    const sample = road.sample(i / count)
-    const side = new Vector3(sample.tangent.z, 0, -sample.tangent.x).normalize()
-    const limit = sample.width / 2 - lateralRoom
-    const offset = origin.clone().sub(sample.position).dot(side)
-    for (const lane of new Set([MathUtils.clamp(offset, -limit, limit), -limit * .65, 0, limit * .65])) {
-      const position = sample.position.clone().addScaledVector(side, lane)
-      const distance = position.distanceToSquared(origin)
-      if (distance <= recoveryRange ** 2) candidates.push({ position, distance, side, tangent: sample.tangent })
+  for (const route of 'routes' in road ? road.routes : [road]) {
+    const count = Math.ceil(route.length / .75)
+    for (let i = 0; i < count + Number(!route.closed); i++) {
+      const sample = route.sample(i / count)
+      const side = new Vector3(sample.tangent.z, 0, -sample.tangent.x).normalize()
+      const limit = sample.width / 2 - lateralRoom
+      const offset = origin.clone().sub(sample.position).dot(side)
+      for (const lane of new Set([MathUtils.clamp(offset, -limit, limit), -limit * .65, 0, limit * .65])) {
+        const position = sample.position.clone().addScaledVector(side, lane)
+        const distance = position.distanceToSquared(origin)
+        if (distance <= recoveryRange ** 2) candidates.push({ position, distance, side, tangent: sample.tangent })
+      }
     }
   }
   candidates.sort((a, b) => a.distance - b.distance)

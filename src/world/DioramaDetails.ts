@@ -2,6 +2,7 @@ import { roadsideClear } from './WorldIntegrity.ts'
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshStandardMaterial, Object3D, Vector3 } from 'three'
 import { riverDistance, riverPoints, type RoadLoop } from './RoadLoop.ts'
 import type { Plot } from './NeighborhoodLayout.ts'
+import type { RoadNetwork } from './RoadNetwork.ts'
 
 /** Visual-only street furniture. Shared instances never enter the suspension collision world. */
 export class DioramaDetails {
@@ -22,9 +23,9 @@ export class DioramaDetails {
     yellow: new MeshStandardMaterial({ color: 0xe9be55, roughness: .7 }),
     marking: new MeshStandardMaterial({ color: 0xf4eacf, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
   }
-  constructor(road: RoadLoop, plots:readonly Plot[]) {
+  constructor(road: RoadLoop, plots:readonly Plot[], network?: RoadNetwork) {
     this.root.name = 'Japanese streets / shared visual details'
-    this.streets(road,plots); this.banks(road); this.flush()
+    this.streets(road,plots,network); this.banks(road); this.flush()
   }
   private add(geometry: BufferGeometry, material: MeshStandardMaterial, p: number[], scale: number[], yaw = 0, shadow = false, tilt = 0) {
     const key = geometry.uuid + material.uuid + shadow
@@ -34,7 +35,7 @@ export class DioramaDetails {
     this.dummy.rotation.set(tilt, yaw, 0); this.dummy.updateMatrix(); batch.matrices.push(this.dummy.matrix.clone())
   }
   private block(p: number[], scale: number[], material = this.palette.stone, yaw = 0, shadow = false) { this.add(this.box, material, p, scale, yaw, shadow) }
-  private streets(road: RoadLoop, plots:readonly Plot[]) {
+  private streets(road: RoadLoop, plots:readonly Plot[], network?: RoadNetwork) {
     const occupied=(x:number,y:number,z:number)=>plots.some(p=>{const dx=x-p.x,dz=z-p.z;return y<p.height+1.3&&Math.abs(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))<p.width/2+.8&&Math.abs(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))<p.depth/2+1.3})
     const polePositions: Vector3[] = [], wireVertices: number[] = []
     // A single coherent utility circuit, interrupted at the bridge instead of crossing its deck.
@@ -42,7 +43,7 @@ export class DioramaDetails {
       const s = road.sample(d / road.length)
       if (s.bridge) continue
       const side = new Vector3(s.tangent.z, 0, -s.tangent.x).normalize(), p = s.position.clone().addScaledVector(side, -6.5)
-      if (!roadsideClear(road,p.x,p.z,1.4) || riverDistance(p.x, p.z) < 8 || [-1.4,0,1.4].some(dx=>occupied(p.x+dx,0,p.z))) continue
+      if (!roadsideClear(network ?? road,p.x,p.z,1.4) || riverDistance(p.x, p.z) < 8 || [-1.4,0,1.4].some(dx=>occupied(p.x+dx,0,p.z))) continue
       polePositions.push(p)
       this.add(this.cylinder, this.palette.stone, [p.x, p.y + 3.9, p.z], [.105, 7.8, .105])
       this.block([p.x, p.y + 7.05, p.z], [1.8, .12, .12], this.palette.dark)
@@ -67,6 +68,8 @@ export class DioramaDetails {
       const s = road.sample(d / road.length), yaw = Math.atan2(s.tangent.x, s.tangent.z)
       const side = new Vector3(s.tangent.z, 0, -s.tangent.x).normalize()
       for (const sign of [-1, 1]) {
+        if (network && (network.nearJunction(road, s.progress, 9) ||
+          sign === -1 && s.progress > network.turnout.start && s.progress < network.turnout.end)) continue
         const p = s.position.clone().addScaledVector(side, sign * 4.12)
         this.block([p.x, p.y + .025, p.z], [.19, .07, 1.1], this.palette.stone, yaw)
         if (d % 16 === 0) this.block([p.x, p.y + .065, p.z], [.24, .02, .5], this.palette.dark, yaw)

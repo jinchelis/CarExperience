@@ -1,29 +1,102 @@
 import { installMountainCollision } from './WorldIntegrity.ts'
-import { PlaneGeometry } from 'three'
+import { BufferGeometry, Float32BufferAttribute, PlaneGeometry, Vector3 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import RAPIER from '@dimforge/rapier3d-compat'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
-import { riverDistance, type RoadLoop } from './RoadLoop.ts'
+import { riverDistance, worldBounds, type RoadLoop, type RoadRoute } from './RoadLoop.ts'
+import type { RoadNetwork } from './RoadNetwork.ts'
 
 export function createTerrainGeometry() {
-  const geometry=new PlaneGeometry(160,216,80,108);geometry.rotateX(-Math.PI/2);geometry.translate(30,0,44)
+  const { minX, maxX, minZ, maxZ } = worldBounds
+  const width = maxX - minX, depth = maxZ - minZ
+  // Keep the original 2 m grid through the canal and add complete columns to the east.
+  const geometry = new PlaneGeometry(width, depth, Math.ceil(width / 2), depth / 2)
+  geometry.rotateX(-Math.PI / 2)
+  geometry.translate((minX + maxX) / 2, 0, (minZ + maxZ) / 2)
   const pos=geometry.getAttribute('position')
   for(let i=0;i<pos.count;i++){const distance=riverDistance(pos.getX(i),pos.getZ(i));pos.setY(i,distance<4.5?-1.65:distance<8?-1.65+(distance-4.5)/3.5*1.57:-.08)}
   geometry.computeVertexNormals();return geometry
 }
 
 /** Walkable beveled shoulders join the raised road to terrain without a chassis-catching ledge. */
-export function createVergeGeometry(road:RoadLoop,side:number){
-  const g=road.ribbon(1.4,side*4.7),p=g.getAttribute('position')
+export function createVergeGeometry(road:RoadRoute,side:number,start=0,end=1){
+  const width = road.closed ? 1.4 : 1.15
+  const g=road.ribbon(width,side*(road.width/2+width/2),0,Math.max(1,Math.ceil((end-start)*road.length/.55)),start,end),p=g.getAttribute('position')
   for(let i=0;i<p.count;i++){const outer=i%2===(side>0?1:0);if(outer)p.setY(i,p.getY(i)>.15?p.getY(i)-.055:-.08)}
   g.computeVertexNormals();return g
 }
 
-export function installWorldSurfaces(physics:VehiclePhysics,road:RoadLoop,terrain:PlaneGeometry) {
-  const ribbon=road.ribbon()
+export function createAsphalt(road: RoadLoop | RoadNetwork) {
+  if (!('routes' in road)) return road.ribbon()
+  const strips = road.routes.map(route => route.ribbon(route.width, 0, route.closed ? 0 : .001))
+  for (const { parent, branch } of road.junctions) {
+    // The convex apron joins three short cross-sections so a normal turn has
+    // continuous support through the inside corners of each T junction.
+    const sidePoints = [[parent, -6.1], [parent, 6.1], [branch, branch.progress === 0 ? 6.1 : -6.1]] as const
+    const edges = sidePoints.flatMap(([location, distance]) => {
+      const s = location.route.sample(location.progress + distance / location.route.length)
+      const side = new Vector3(s.tangent.z, 0, -s.tangent.x).normalize()
+      return [-1, 1].map(sign => s.position.clone().addScaledVector(side, sign * s.width / 2))
+    }).sort((a, b) => a.x - b.x || a.z - b.z)
+    const halfHull = (points: Vector3[]) => {
+      const half: Vector3[] = []
+      for (const p of points) {
+        while (half.length > 1) {
+          const a = half.at(-2)!, b = half.at(-1)!
+          if ((b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x) > 0) break
+          half.pop()
+        }
+        half.push(p)
+      }
+      return half.slice(0, -1)
+    }
+    const hull = [...halfHull(edges), ...halfHull([...edges].reverse())]
+    const height = parent.route.sample(parent.progress).elevation + .003
+    const apron = new BufferGeometry()
+    apron.setAttribute('position', new Float32BufferAttribute(hull.flatMap(p => [p.x, height, p.z]), 3))
+    apron.setIndex(hull.slice(2).flatMap((_, i) => [0, i + 2, i + 1]))
+    apron.computeVertexNormals()
+    strips.push(apron)
+  }
+  // A paved parallel pull-off beside the west approach, tapered into the main road.
+  const { start, end, offset: laneOffset, width } = road.turnout
+  const steps = 36
+  const turnout = road.main.ribbon(width, -laneOffset, .004, steps, start, end)
+  const positions = turnout.getAttribute('position')
+  for (let i = 0; i <= steps; i++) {
+    const s = road.main.sample(start + (end - start) * i / steps)
+    const taper = Math.min(1, i / 9, (steps - i) / 9)
+    const offset = 3.6 + taper * (laneOffset - 3.6)
+    for (let j = 0; j < 2; j++) {
+      const side = offset + (j === 0 ? 1 : -1) * width / 2 * Math.max(.06, taper)
+      positions.setX(i * 2 + j, s.position.x - s.tangent.z * side)
+      positions.setZ(i * 2 + j, s.position.z + s.tangent.x * side)
+    }
+  }
+  turnout.computeVertexNormals()
+  strips.push(turnout)
+  const geometry = mergeGeometries(strips)!
+  strips.forEach(strip => strip.dispose())
+  return geometry
+}
+
+export function createVergeSections(road: RoadLoop | RoadNetwork) {
+  const routes = 'routes' in road ? road.routes : [road]
+  const strips = routes.flatMap(route => [-1, 1].flatMap(side => {
+    const sections = 'routes' in road ? road.roadsideSections(route, side * (route.width / 2 + .7)) : [[0, 1] as const]
+    return sections.map(([start, end]) => createVergeGeometry(route, side, start, end))
+  }))
+  const geometry = mergeGeometries(strips)!
+  strips.forEach(strip => strip.dispose())
+  return geometry
+}
+
+export function installWorldSurfaces(physics:VehiclePhysics,road:RoadLoop | RoadNetwork,terrain:PlaneGeometry) {
+  const ribbon = createAsphalt(road), verges = createVergeSections(road)
   physics.world.removeCollider(physics.ground,false)
-  for(const [index,geometry] of [terrain,ribbon].entries())physics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(geometry.getAttribute('position').array),new Uint32Array(geometry.index!.array)).setFriction(.9).setCollisionGroups(index===0?0x0008ffff:0x0001ffff))
-  for(const side of [-1,1]){const g=createVergeGeometry(road,side);physics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(g.getAttribute('position').array),new Uint32Array(g.index!.array)).setFriction(.9).setCollisionGroups(0x0004ffff));g.dispose()}
+  for(const [geometry,group] of [[terrain,0x0008ffff],[ribbon,0x0001ffff],[verges,0x0004ffff]] as const)
+    physics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(geometry.getAttribute('position').array),new Uint32Array(geometry.index!.array)).setFriction(.9).setCollisionGroups(group))
   const mountains=installMountainCollision(physics)
-  ribbon.dispose();physics.setSpawn(road.spawn())
+  ribbon.dispose();verges.dispose();physics.setSpawn(('main' in road ? road.main : road).spawn())
   return {mountains}
 }

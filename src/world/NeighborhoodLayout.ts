@@ -1,15 +1,18 @@
 import { perimeterSolids } from './WorldIntegrity.ts'
 import { Vector3 } from 'three'
 import { riverDistance, riverPoints, type RoadLoop } from './RoadLoop.ts'
+import type { RoadNetwork } from './RoadNetwork.ts'
 
 export type SolidKind = 'architecture' | 'wall' | 'trunk' | 'bridge' | 'riverbank' | 'secondary'
 export interface Solid { name: string; kind: SolidKind; x: number; y: number; z: number; width: number; height: number; depth: number; yaw: number; pitch?:number }
 export interface Plot { x: number; z: number; yaw: number; width: number; depth: number; height: number; store: boolean; index: number }
 export const localPoint = (p: {x:number;z:number;yaw:number}, x:number,z:number) => ({x:p.x+x*Math.cos(p.yaw)+z*Math.sin(p.yaw),z:p.z-x*Math.sin(p.yaw)+z*Math.cos(p.yaw)})
-export const roadDistance = (road:RoadLoop,x:number,z:number) => {const p=road.nearest(new Vector3(x,0,z)).position;return Math.hypot(p.x-x,p.z-z)}
-export function createNeighborhoodLayout(road:RoadLoop) {
+export const roadDistance = (road: Pick<RoadLoop, 'nearest'> | RoadNetwork,x:number,z:number) => {const p=road.nearest(new Vector3(x,0,z)).position;return Math.hypot(p.x-x,p.z-z)}
+export function createNeighborhoodLayout(road:RoadLoop, network?: RoadNetwork) {
   const plots:Plot[]=[],solids:Solid[]=perimeterSolids(),secondary:Solid[]=[]
   const anchors=[[-11,2],[-11,14],[-10,25],[11,10],[14,24],[-25,8],[-25,23],[2,49],[19,54],[30,30],[39,31],[88,39],[91,53],[70,5],[53,-21],[34,-31],[16,-44],[-4,-45],[-25,-23],[-25,-8],[-25,37],[11,-8],[27,13],[42,16],[92,21],[79,-12],[63,-25],[34,-45]]
+  // Keep the two homes whose original parcels crossed the south entrance.
+  if (network) { anchors[13] = [73, 7]; anchors[25] = [79, -16] }
   anchors.forEach(([x,z],index)=>{
     const near=road.nearest(new Vector3(x!,0,z!)).position,store=index===2
     const p:Plot={x:x!,z:z!,yaw:store?Math.PI/2:Math.atan2(near.x-x!,near.z-z!),width:store?8:index%7===5?8:6,depth:store?6:5.4,height:store?3.8:index%7===5?8.1:5.4,store,index}

@@ -2,17 +2,23 @@ import { createHillGeometry, hillHeight, hills, perimeterSolids, roadsideClear }
 import { Neighborhood } from './Neighborhood.ts'
 import { installEnvironmentCollision } from './EnvironmentCollision.ts'
 import { DioramaDetails } from './DioramaDetails.ts'
-import { Box3, BoxGeometry, CatmullRomCurve3, TubeGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh,  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, RepeatWrapping, Vector3, type Material } from 'three'
-import { createTerrainGeometry, createVergeGeometry, installWorldSurfaces } from './WorldSurfaces.ts'
+import { Box3, BoxGeometry, CatmullRomCurve3, TubeGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh,  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, RepeatWrapping, Vector3, type Material } from 'three'
+import { createAsphalt, createTerrainGeometry, createVergeSections, installWorldSurfaces } from './WorldSurfaces.ts'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import { RoadLoop, riverPoints, worldBounds } from './RoadLoop.ts'
+import { RoadNetwork } from './RoadNetwork.ts'
+import { createTownLayout, floorHeight } from './TownLayout.ts'
+import { TownDistricts } from './TownDistricts.ts'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-/** Curated finite Phase-1 layout. Kit sources are shared; world owns their resources. */
+/** Curated finite town. Kit sources are shared; world owns their resources. */
 export class WorldFoundation {
   readonly root = new Group()
   private details: DioramaDetails
   private waterTime = { value: 0 }
   readonly road = new RoadLoop()
+  readonly network = new RoadNetwork(this.road)
+  readonly town = createTownLayout(this.network)
   readonly terrain: PlaneGeometry
   readonly roadGeometry: BufferGeometry
   readonly bounds = worldBounds
@@ -23,7 +29,7 @@ export class WorldFoundation {
     metal:new MeshStandardMaterial({color:0x646d6d,roughness:.75}), white:new MeshStandardMaterial({color:0xf5f0da,roughness:.8}),
     leaf:new MeshStandardMaterial({color:0x367742,roughness:1}), leafLight:new MeshStandardMaterial({color:0x578b40,roughness:1}), pink:new MeshStandardMaterial({color:0xe9a7bf,roughness:1}), bark:new MeshStandardMaterial({color:0x76634c,roughness:1}),
   }
-  readonly neighborhood = new Neighborhood(this.road)
+  readonly neighborhood = new Neighborhood(this.road, this.network, this.town)
   private boxGeometry = new BoxGeometry(1,1,1)
   private resources = new Set<Object3D>()
   private textures = new Set<CanvasTexture>()
@@ -32,16 +38,44 @@ export class WorldFoundation {
   private disposed = false
   constructor() {
     this.root.name='Japanese suburban diorama / Bright Day'
-    this.details = new DioramaDetails(this.road,this.neighborhood.layout.plots); this.root.add(this.details.root)
+    this.details = new DioramaDetails(this.road,[...this.neighborhood.layout.plots,...this.town.buildings.map(p=>({...p,height:p.floors*floorHeight,index:-1,store:!!p.sign}))],this.network)
+    this.root.add(this.details.root, new TownDistricts(this.town).root)
     const terrain=createTerrainGeometry();this.terrain=terrain
     this.mesh(terrain,this.materials.grass,'Terrain / authored canal bed')
-    this.roadGeometry=this.road.ribbon();this.mesh(this.roadGeometry,this.materials.road,'Continuous road')
+    this.roadGeometry=createAsphalt(this.network);this.mesh(this.roadGeometry,this.materials.road,'Connected asphalt')
     this.makeSurfaceMaterials()
-    for (const side of [-1,1]) this.mesh(this.road.ribbon(.075,side*3.7,.008),this.materials.white,'Continuous road edge')
-    for(const side of [-1,1])this.mesh(createVergeGeometry(this.road,side),this.materials.concrete,'Beveled compact verge / sidewalk')
+    const edges = this.network.routes.flatMap(route => [-1,1].flatMap(side => {
+      const offset = side * (route.width / 2 - .3)
+      const sections = this.network.roadsideSections(route,offset).flatMap(([start,end]):[number,number][] => {
+        const turnout = this.network.turnout
+        return route === this.road && side < 0 && start < turnout.end && end > turnout.start ?
+          [[start, Math.min(end,turnout.start)], [Math.max(start,turnout.end),end]] : [[start,end]]
+      })
+      return sections.filter(([start,end])=>end>start).map(([start,end]) =>
+        route.ribbon(.075,offset,.01,Math.ceil((end-start)*route.length/.55),start,end))
+    }))
+    this.mesh(mergeGeometries(edges)!,this.materials.white,'Road edges with open junctions')
+    edges.forEach(edge=>edge.dispose())
+    this.mesh(createVergeSections(this.network),this.materials.concrete,'Beveled compact verges and sidewalks')
     const marking=new MeshStandardMaterial({color:0xf4eacf,roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})
     this.materials.white.polygonOffset=true;this.materials.white.polygonOffsetFactor=-4;this.materials.white.polygonOffsetUnits=-4
-    for(let i=0;i<this.road.length;i+=6){const s=this.road.sample(i/this.road.length);this.box([s.position.x,s.position.y+.012,s.position.z],[.12,.012,2.4],marking,Math.atan2(s.tangent.x,s.tangent.z),false)}
+    for(const route of this.network.routes.slice(0,2)) for(let i=0;i<route.length;i+=6){
+      const s=route.sample(i/route.length)
+      if(!this.network.nearJunction(route,s.progress,7)) this.box([s.position.x,s.position.y+.012,s.position.z],[.12,.012,2.4],marking,Math.atan2(s.tangent.x,s.tangent.z))
+    }
+    for (const { branch } of this.network.junctions) {
+      const entry = branch.progress === 0
+      const s = branch.route.sample(branch.progress + (entry ? 1 : -1) * 6 / branch.route.length)
+      const lane = new Vector3(s.tangent.z,0,-s.tangent.x).normalize().multiplyScalar(s.width * (entry ? -.25 : .25))
+      this.box([s.position.x+lane.x,s.position.y+.014,s.position.z+lane.z],
+        [s.width/2-.35,.012,.22],marking,Math.atan2(s.tangent.x,s.tangent.z))
+    }
+    for (let u = this.network.turnout.start; u < this.network.turnout.end; u += 3.4 / this.road.length) {
+      const s = this.road.sample(u)
+      const side = new Vector3(s.tangent.z,0,-s.tangent.x).normalize()
+      const p = s.position.clone().addScaledVector(side, -3.7)
+      this.box([p.x,p.y+.015,p.z],[.075,.012,1.25],marking,Math.atan2(s.tangent.x,s.tangent.z))
+    }
     this.makeRiver();this.makeBridge();this.makeMountains();this.makeIdentity();this.makeBoundary()
     for(const s of perimeterSolids())this.box([s.x,s.y,s.z],[s.width,s.height,s.depth],this.materials.boundary,s.yaw)
   }
@@ -105,7 +139,17 @@ export class WorldFoundation {
   }
   private makeMountains() {
     const hill=createHillGeometry()
-    for(const [x,y,z,sx,sy,sz] of hills){const m=this.mesh(hill,this.materials.leaf,'JINDEV foothills');m.position.set(x,y,z);m.scale.set(sx,sy,sz)}
+    const positions = hill.getAttribute('position'), colors = []
+    const shade = new Color(0x365f42), ridge = new Color(0x66874a), color = new Color()
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i)
+      const band = Math.max(0, Math.min(1, .28 + y * .48 + Math.sin(x * 9 + z * 7) * .15 + Math.cos(z * 14) * .07))
+      color.copy(shade).lerp(ridge, band)
+      colors.push(color.r,color.g,color.b)
+    }
+    hill.setAttribute('color',new Float32BufferAttribute(colors,3))
+    const foothills = new MeshStandardMaterial({vertexColors:true,roughness:1})
+    for(const [x,y,z,sx,sy,sz] of hills){const m=this.mesh(hill,foothills,'JINDEV foothills');m.position.set(x,y,z);m.scale.set(sx,sy,sz)}
     this.sign('JINDEV',[28,9.5,71],12,2.1,Math.PI,'#fffaf0',undefined)
     this.box([28,8.35,71.2],[12,.2,.5],this.materials.concrete)
     for(const x of [24,32])this.box([x,7.7,71.3],[.12,1.2,.12],this.materials.metal)
@@ -134,8 +178,8 @@ export class WorldFoundation {
   }
   private flush() {for(const batch of this.batches.values()){const mesh=new InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((m,i)=>{mesh.setMatrixAt(i,m)});mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=batch.shadow;mesh.receiveShadow=true;mesh.computeBoundingSphere();mesh.name='Shared world kit batch';this.root.add(mesh)}this.batches.clear()}
   installPhysics(physics:VehiclePhysics) {
-    installWorldSurfaces(physics,this.road,this.terrain)
-    installEnvironmentCollision(physics,[...this.neighborhood.layout.solids,...this.neighborhood.layout.secondary])
+    installWorldSurfaces(physics,this.network,this.terrain)
+    installEnvironmentCollision(physics,[...this.neighborhood.layout.solids,...this.neighborhood.layout.secondary,...this.town.solids,...this.town.secondary])
   }
   get dioramaBounds() {
     const bounds = new Box3().setFromObject(this.root)

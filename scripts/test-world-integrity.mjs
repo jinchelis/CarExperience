@@ -8,9 +8,12 @@ import {createTerrainGeometry,installWorldSurfaces} from '../src/world/WorldSurf
 import {createNeighborhoodLayout,localPoint} from '../src/world/NeighborhoodLayout.ts';
 import {installEnvironmentCollision} from '../src/world/EnvironmentCollision.ts';
 import {hills,hillHeight,perimeter} from '../src/world/WorldIntegrity.ts';
+import {RoadNetwork} from '../src/world/RoadNetwork.ts';
+import {createTownLayout} from '../src/world/TownLayout.ts';
 
-const p=await VehiclePhysics.create(),state=new CarState(),road=new RoadLoop(),terrain=createTerrainGeometry(),layout=createNeighborhoodLayout(road);
-const {mountains}=installWorldSurfaces(p,road,terrain);const mountainHandles=new Set(mountains.map(c=>c.handle));const installed=installEnvironmentCollision(p,[...layout.solids,...layout.secondary]);
+const p=await VehiclePhysics.create(),state=new CarState(),road=new RoadLoop(),terrain=createTerrainGeometry(),network=new RoadNetwork(road),layout=createNeighborhoodLayout(road,network),town=createTownLayout(network);
+const solids=[...layout.solids,...town.solids];
+const {mountains}=installWorldSurfaces(p,network,terrain);const mountainHandles=new Set(mountains.map(c=>c.handle));const installed=installEnvironmentCollision(p,[...solids,...layout.secondary,...town.secondary]);
 const run=n=>{for(let i=0;i<n;i++)p.update(1/60,state)};
 const pose=(x,z,yaw=0,y=.2)=>({position:new Vector3(x,y,z),rotation:new Quaternion().setFromAxisAngle(new Vector3(0,1,0),yaw)});
 try {
@@ -60,9 +63,9 @@ try {
   // Count resets so the failsafe cannot conceal a fall in this test.
   let unintendedResets=0;const reset=p.reset.bind(p);p.reset=(...args)=>{unintendedResets++;return reset(...args)};
   let offroad=0;
-  for(let x=-38;x<=98;x+=17)for(let z=-49;z<=139;z+=23){
+  for(let x=-38;x<=worldBounds.maxX-6;x+=17)for(let z=-49;z<=139;z+=23){
     if(perimeter.some((a,i)=>{const b=perimeter[(i+1)%perimeter.length];return (b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])<0}))continue;
-    if(layout.solids.some(s=>{const dx=x-s.x,dz=z-s.z;return Math.abs(dx*Math.cos(s.yaw)-dz*Math.sin(s.yaw))<s.width/2+3&&Math.abs(dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw))<s.depth/2+3}))continue;
+    if(solids.some(s=>{const dx=x-s.x,dz=z-s.z;return Math.abs(dx*Math.cos(s.yaw)-dz*Math.sin(s.yaw))<s.width/2+3&&Math.abs(dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw))<s.depth/2+3}))continue;
     const hit=p.world.castRay(new RAPIER.Ray({x,y:60,z},{x:0,y:-1,z:0}),65,true,undefined,0xffff000d,undefined,p.body);
     reset(state,pose(x,z,offroad*2.399,60-hit.timeOfImpact+.5));run(90);state.ignition='RUNNING';
     for(let i=0;i<360;i++){state.driveDemand=.6;state.steeringInput=Math.sin(i/130+offroad)*.25;p.update(1/60,state);assert.ok(p.body.translation().y> -3,`offroad fall from ${x}/${z}: ${JSON.stringify(p.body.translation())}`)}

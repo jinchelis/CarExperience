@@ -32,7 +32,8 @@ try {
   for (const route of [east, market]) {
     for (let i = 0; i <= 150; i++) {
       const s = route.sample(i / 150)
-      assert.ok(Number.isFinite(s.curvature) && s.recommendedSpeed > 2 && s.recommendedSpeed <= 7)
+      const speedLimit = route.id === 'east-bypass' ? 9.3 : 6.65
+      assert.ok(Number.isFinite(s.curvature) && s.recommendedSpeed > 2 && s.recommendedSpeed <= speedLimit)
       const side = new Vector3(s.tangent.z, 0, -s.tangent.x)
       for (const lane of [-2.4, 0, 2.4]) {
         center.copy(s.position).addScaledVector(side, lane)

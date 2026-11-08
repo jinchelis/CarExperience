@@ -97,7 +97,7 @@ try {
 
   // Advance the same fixed-step controller and loaded Rapier world between
   // checkpoints so the full route can be tested without waiting several minutes.
-  const drive = options => page.evaluate(({ route = 'main', progress, circuit, until, frames = 18000 }) => {
+  const drive = options => page.evaluate(({ route = 'main', progress, circuit, until, junction, frames = 18000 }) => {
     const e = window.experience
     const { cruise, physics, carState, world, renderer, cameras, studio } = e
     const road = world.network.routes.find(r => r.id === route)
@@ -110,6 +110,8 @@ try {
         if (until === 'stopped' && cruise.mode === 'obstacle' && Math.abs(carState.speed) < .06)
           return { position, speed: carState.speed }
         if (until === 'resumed' && cruise.mode === 'on' && carState.speed > 2) return { position, speed: carState.speed }
+        if (junction && cruise.circuitId === circuit && cruise.activeTurn?.junction === junction && carState.blinkOn)
+          return { position, speed: carState.speed }
         if (cruise.mode !== 'on' && !(until && cruise.mode === 'obstacle'))
           throw Error(JSON.stringify({ mode: cruise.mode, position, route: cruise.routeId, circuit: cruise.circuitId, step }))
         if (!physics.wheelState.every(wheel => wheel.contact))
@@ -127,6 +129,49 @@ try {
     }
   }, options)
 
+  const physicalSignals = (left, right, phase = true) => page.waitForFunction(({ left, right, phase }) => {
+    const { carState, exteriorLights, studio } = window.experience
+    if (carState.blinkOn !== phase) return false
+    const kinds = ['frontSignal', 'rearSignal', 'mirrorSignal']
+    return kinds.every(kind => {
+      const lamps = exteriorLights.lamps.filter(lamp => lamp.kind === kind)
+      return lamps.length === 2 && lamps.every(({ mesh, material, side }) => {
+        // Measure each emitter in the rendered car's frame, where +X is left.
+        const center = mesh.geometry.boundingBox.getCenter(mesh.position.clone())
+        const physicalSide = studio.vehicle.worldToLocal(mesh.localToWorld(center)).x > 0 ? 'left' : 'right'
+        return physicalSide === side && (material.emissiveIntensity > 0) === (phase && (side === 'left' ? left : right))
+      })
+    })
+  }, { left, right, phase })
+
+  const shotSignal = async (name, side) => {
+    if (!output) return
+    await page.waitForFunction(side => {
+      const e = window.experience
+      const { cameras, camera, controls, studio, carState, renderer } = e
+      if (!carState.blinkOn || !(side === 'left' ? carState.leftIndicator : carState.rightIndicator)) return false
+      renderer.setAnimationLoop(null)
+      cameras.setDevelopmentOrbit(true)
+      const car = studio.vehicle
+      controls.target.copy(car.position).addScaledVector(camera.up, .6)
+      camera.position.set(side === 'left' ? 5 : -5, 2.8, 7).applyQuaternion(car.quaternion).add(car.position)
+      controls.update()
+      e.previousTime = 0
+      e.animate(performance.now())
+      return true
+    }, side)
+    try {
+      await page.screenshot({ path: output + '/' + name + '.png' })
+    } finally {
+      await page.evaluate(() => {
+        const e = window.experience
+        e.cameras.setDevelopmentOrbit(false)
+        e.previousTime = 0
+        e.renderer.setAnimationLoop(e.animate)
+      })
+    }
+  }
+
   const bridgeProgress = await page.evaluate(() => window.experience.world.road.bridgeProgress)
   const checkpoints = [
     ['02-first-bend', { progress: .11, circuit: 'main-loop' }],
@@ -137,9 +182,30 @@ try {
   ]
   const measurements = []
   for (const [name, options] of checkpoints) {
+    if (name.includes('canal-east')) {
+      await drive({ junction: 'canal-east', circuit: 'east-loop' })
+      await physicalSignals(false, true)
+      await shotSignal('signal-right-canal-east', 'right')
+      await physicalSignals(false, false, false)
+      await press('KeyH')
+      await physicalSignals(true, true)
+      await press('KeyH')
+      await physicalSignals(false, true)
+    }
+    if (name.includes('market-lane')) {
+      await drive({ junction: 'market-north', circuit: 'market-loop' })
+      await physicalSignals(true, false)
+      await shotSignal('signal-left-market-north', 'left')
+      await press('KeyC')
+      await page.waitForFunction(() => window.experience.cameras.mode === 'cockpit')
+      await physicalSignals(true, false)
+      await press('KeyC')
+      await page.waitForFunction(() => window.experience.cameras.mode === 'miniature')
+    }
     const reached = await drive(options)
     assert.equal(reached.revision, revision)
     if (name.includes('bridge')) assert.ok(reached.position.y > 1.8)
+    if (name.includes('market-lane')) await physicalSignals(false, false, false)
     measurements.push({ name, ...reached })
     await shot(name)
   }
@@ -151,6 +217,41 @@ try {
   await page.waitForFunction(() => window.experience.cameras.mode === 'miniature' && window.experience.cameras.fadeOpacity === 0)
   await press('KeyP')
   await mode('off')
+
+  // Start another active maneuver and exercise manual priority and recovery.
+  const resetForSignal = async () => {
+    await page.evaluate(() => {
+      const { world, physics, carState } = window.experience
+      const east = world.network.routes.find(road => road.id === 'east-bypass')
+      physics.reset(carState, world.network.spawn(east, .88))
+    })
+    await ready()
+    await press('KeyP')
+    await mode('on')
+    await drive({ junction: 'south-gate', circuit: 'east-loop' })
+    await physicalSignals(false, true)
+  }
+  await resetForSignal()
+  await press('KeyQ')
+  await physicalSignals(true, false)
+  await page.keyboard.down('KeyA')
+  await mode('off')
+  await page.keyboard.up('KeyA')
+  await physicalSignals(true, false)
+  await press('KeyQ')
+  await physicalSignals(false, false, false)
+  await resetForSignal()
+  await press('KeyT')
+  await mode('off')
+  await physicalSignals(false, false, false)
+  await resetForSignal()
+  await press('KeyH')
+  await physicalSignals(true, true)
+  await press('KeyT')
+  await mode('off')
+  await physicalSignals(true, true)
+  await press('KeyH')
+  await physicalSignals(false, false, false)
 
   const reset = async (progress = .015, offRoad = false) => {
     await page.evaluate(({ progress, offRoad }) => {

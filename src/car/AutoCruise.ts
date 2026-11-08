@@ -1,5 +1,5 @@
 import { MathUtils, Quaternion, Vector3 } from 'three'
-import { buildCruiseRoutes, type CruisePath } from '../world/CruiseRoutes.ts'
+import { buildCruiseRoutes, type CruisePath, type CruiseTurn } from '../world/CruiseRoutes.ts'
 import type { RoadNetwork } from '../world/RoadNetwork.ts'
 import type { CarState } from './CarState.ts'
 import { CruiseObstacle, noseLength } from './CruiseObstacle.ts'
@@ -8,8 +8,11 @@ import type { VehiclePhysics } from './VehiclePhysics.ts'
 export type CruiseMode = 'off' | 'on' | 'obstacle' | 'lost'
 export type CruiseHint = '' | 'engine' | 'recover'
 const maxAcquisitionError = 2.25
-const serviceDeceleration = 1.35
+const obstacleDeceleration = 1.6
+const scanInterval = .10
 const clearance = noseLength + .95
+const signalLeadSeconds = 2.2
+const signalSettleDistance = 5
 
 export class AutoCruise {
   mode: CruiseMode = 'off'
@@ -29,7 +32,8 @@ export class AutoCruise {
   private stalledTime = 0
   private obstacleDistance = Infinity
   private blockedHorizon = 0
-  private brakeDemand = 0
+  private effort = 0
+  private activeTurn?: CruiseTurn
   private readonly position = new Vector3()
   private readonly forward = new Vector3()
   private readonly target = new Vector3()
@@ -86,7 +90,7 @@ export class AutoCruise {
     this.state.direction = 'FORWARD'
     this.revision = this.physics.poseRevision
     this.completedCircuits = 0
-    this.clearTime = this.unsupportedTime = this.stalledTime = this.nextScan = this.brakeDemand = this.blockedHorizon = 0
+    this.clearTime = this.unsupportedTime = this.stalledTime = this.nextScan = this.effort = this.blockedHorizon = 0
     this.obstacleDistance = Infinity
     this.hint = ''
     this.mode = 'on'
@@ -101,6 +105,8 @@ export class AutoCruise {
     this.mode = 'off'
     this.hint = ''
     this.path = undefined
+    this.activeTurn = undefined
+    this.state.setCruiseIndicator()
     this.targetSpeed = 0
   }
 
@@ -119,31 +125,55 @@ export class AutoCruise {
       this.mode = 'lost'
       this.hint = 'recover'
       this.targetSpeed = 0
+      this.activeTurn = undefined
+      this.state.setCruiseIndicator()
       this.commands(0, .28, 0)
       return
     }
 
     this.nextScan -= dt
-    if (this.nextScan <= 0) this.scan(speed, .10)
+    if (this.nextScan <= 0) this.scan(speed, scanInterval)
     const { points, length } = this.path!
     const point = points[this.index]!
     const next = points[(this.index + 1) % points.length]!
+    const distance = point.distance + this.offset
     const cruiseSpeed = MathUtils.lerp(point.speed, next.speed, this.offset / ((next.distance || length) - point.distance))
+    // Reduce demand while the chassis is regaining its line or wheel support.
+    const safeSpeed = contacts < 4 ? Math.min(cruiseSpeed, 3.5)
+      : cruiseSpeed * MathUtils.lerp(1, .55, MathUtils.smoothstep(error, 1.15, 2.6))
     const paused = this.mode === 'obstacle'
-    this.targetSpeed = paused ? 0 : cruiseSpeed
+    this.targetSpeed = paused ? 0 : safeSpeed
+    this.updateIndicator(distance, speed)
 
-    this.sampleAhead(3.9 + speed * .31, this.target)
+    this.sampleAhead(3.7 + speed * .40, this.target)
     this.target.sub(this.position)
     const aim = Math.atan2(this.forward.z * this.target.x - this.forward.x * this.target.z,
       this.forward.x * this.target.x + this.forward.z * this.target.z)
     const angle = Math.atan2(2 * 2.81 * Math.sin(aim), Math.max(3, Math.hypot(this.target.x, this.target.z)))
-    const steering = MathUtils.clamp(angle / (28 * Math.PI / 180) * (1 + speed / 12), -1, 1)
-    const throttle = paused ? 0 : MathUtils.clamp((cruiseSpeed - speed) * .34, 0, .34)
+    const steeringTarget = MathUtils.clamp(angle / (28 * Math.PI / 180) * (1 + speed / 12), -1, 1)
+    const steering = this.state.steeringInput + MathUtils.clamp(steeringTarget - this.state.steeringInput, -4 * dt, 4 * dt)
     const remaining = Math.max(.3, this.obstacleDistance - clearance)
-    const brake = paused ? speed < .18 ? .16 : MathUtils.clamp(.045 + speed * speed / (2 * remaining) * .10, .045, .78)
-      : MathUtils.clamp((speed - cruiseSpeed - .16) * .3, 0, .48)
-    this.brakeDemand = MathUtils.damp(this.brakeDemand, brake, paused ? 9 : 7, dt)
-    this.commands(throttle, this.brakeDemand < .008 ? 0 : this.brakeDemand, steering)
+    const speedError = safeSpeed - speed
+    // Feed forward the cruise throttle needed against drag, then correct speed
+    // error. Leave room to coast before braking and damp the shared command.
+    const feedForward = safeSpeed * .031 * MathUtils.smoothstep(speedError, -.23, 0)
+    const throttle = MathUtils.clamp(feedForward + speedError * .47, 0, .58)
+    const brake = paused ? speed < .18 ? .16 : MathUtils.clamp(.025 + speed * speed / (2 * remaining) * .10, .045, .78)
+      : MathUtils.clamp((-speedError - .27) * .22, 0, .42)
+    const effort = paused || brake > 0 ? -brake : throttle
+    if (paused) this.effort = Math.min(0, this.effort)
+    this.effort = MathUtils.damp(this.effort, effort, paused ? 9 : 6, dt)
+    this.commands(Math.max(0, this.effort), this.effort < -.008 ? -this.effort : 0, steering)
+  }
+
+  private updateIndicator(distance: number, speed: number) {
+    const lead = MathUtils.clamp(speed * signalLeadSeconds, 8, 20)
+    // Keep signaling through the connector and the first five meters of the
+    // outgoing lane, including when stopped for an obstacle during the turn.
+    if (this.activeTurn && distance > this.activeTurn.end + signalSettleDistance) this.activeTurn = undefined
+    this.activeTurn ??= this.path!.turns.find(turn =>
+      distance >= turn.start - lead && distance <= turn.end + signalSettleDistance)
+    this.state.setCruiseIndicator(this.activeTurn?.side)
   }
 
   private readPose() {
@@ -180,6 +210,7 @@ export class AutoCruise {
       const circuits = this.paths![this.direction]!
       this.circuit = (this.circuit + 1) % circuits.length
       this.path = circuits[this.circuit]!
+      this.activeTurn = undefined
       // Reproject onto the next itinerary's first section at the shared seam.
       this.index = this.offset = 0
       return this.advance()
@@ -204,8 +235,9 @@ export class AutoCruise {
   }
 
   private scan(speed: number, elapsed: number) {
-    this.nextScan = .10
-    const stopping = speed * speed / (2 * serviceDeceleration) + speed * .35 + clearance + 1.5
+    this.nextScan = scanInterval
+    // Cover worst-case travel between scans and while the brake ramps in.
+    const stopping = speed * speed / (2 * obstacleDeceleration) + speed * (scanInterval + .30) + clearance + 1.5
     const horizon = this.mode === 'obstacle' ? Math.max(stopping, this.blockedHorizon) + 1.3 : stopping
     this.obstacleDistance = this.obstacle.distance(this.position, horizon, this.sampleAhead)
     if (this.obstacleDistance <= horizon) {

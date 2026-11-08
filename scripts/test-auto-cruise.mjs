@@ -7,7 +7,6 @@ import { VehiclePhysics } from '../src/car/VehiclePhysics.ts'
 import { installEnvironmentCollision, SOLID_GROUP } from '../src/world/EnvironmentCollision.ts'
 import { createNeighborhoodLayout } from '../src/world/NeighborhoodLayout.ts'
 import { RoadNetwork } from '../src/world/RoadNetwork.ts'
-import { buildCruiseRoutes } from '../src/world/CruiseRoutes.ts'
 import { createTownLayout } from '../src/world/TownLayout.ts'
 import { createTerrainGeometry, installWorldSurfaces } from '../src/world/WorldSurfaces.ts'
 
@@ -23,6 +22,8 @@ const tick = (count = 1, dt = 1 / 60) => {
   for (let step = 0; step < count; step++) physics.update(dt, state, cruise.update)
 }
 const readPosition = () => position.copy(physics.body.translation())
+const indicator = () => state.leftIndicator ? 'left' : state.rightIndicator ? 'right' : undefined
+const heading = () => new Vector3(0, 0, 1).applyQuaternion(new Quaternion().copy(physics.body.rotation()))
 function setup(route = main, progress = .015, reverse = false) {
   cruise.stop()
   const pose = network.spawn(route, progress)
@@ -45,7 +46,7 @@ try {
   cruise.toggle()
   assert.equal(cruise.mode, 'on')
   tick(180)
-  assert.ok(state.speed > 2 && state.speed < 6)
+  assert.ok(state.speed > 2 && state.speed < 6.9)
   state.ignition = 'OFF'
   tick()
   assert.equal(cruise.mode, 'off')
@@ -91,15 +92,23 @@ try {
   assert.deepEqual([state.driveDemand, state.brake, state.steeringInput], [0, 0, 0])
   physics.world.removeCollider(startupBlock, true)
 
-  const itineraries = buildCruiseRoutes(network)
   for (const reverse of [false, true]) {
     setup(main, reverse ? .975 : .015, reverse)
     const revision = physics.poseRevision
     cruise.toggle()
     const circuits = new Set(), routes = new Set(), junctions = new Set()
-    let distance = 0, bridgeSteps = 0, maxError = 0, maxSpeed = 0, slowestTurn = Infinity, offAsphalt = 0
+    const expected = reverse
+      ? { 'south-gate': 'left', 'canal-east': 'left', 'market-north': 'right', 'market-south': 'right' }
+      : { 'south-gate': 'right', 'canal-east': 'right', 'market-north': 'left', 'market-south': 'left' }
+    const movementSamples = new Map()
+    const roadPeaks = {}, intersectionRange = [Infinity, 0], bridgeRange = [Infinity, 0], bendRange = [Infinity, 0]
+    const straightPeaks = {}
+    let distance = 0, bridgeSteps = 0, maxError = 0, maxSpeed = 0, offAsphalt = 0, frame = 0
+    let previousSteering = 0, previousSpeed = 0, maxSteerChange = 0, maxDecel = 0
+    let straightReversals = 0, steerSign = 0, effortSwitches = 0, rapidEffortSwitches = 0, effortSign = 0
+    let lastSwitch = -Infinity
     const previous = readPosition().clone()
-    for (let frame = 0; frame < 24500 && cruise.completedCircuits < 3; frame++) {
+    for (; frame < 48000 && cruise.completedCircuits < 6; frame++) {
       tick()
       const point = readPosition()
       distance += point.distanceTo(previous)
@@ -109,42 +118,122 @@ try {
       assert.equal(cruise.mode, 'on', JSON.stringify({ reverse, frame, route: cruise.routeId, circuit: cruise.circuitId,
         point, speed: state.speed, steering: state.steeringInput, distance }))
       assert.ok(physics.wheelState.every(wheel => wheel.contact), `lost wheel contact at ${frame}`)
-      if (physics.wheelState.some((_, i) => physics.controller.wheelGroundObject(i)?.collisionGroups() >>> 16 === 8)) offAsphalt++
+      if (physics.wheelState.some((_, i) => physics.controller.wheelGroundObject(i)?.collisionGroups() >>> 16 !== 1)) offAsphalt++
       if (point.y > 1.8 && cruise.routeId === 'main') bridgeSteps++
+      const path = cruise.path
+      const pathPoint = path.points[cruise.index]
+      const progress = pathPoint.distance + cruise.offset
+      const signal = indicator()
+      const turn = path.turns.find(turn => signal === turn.side && progress >= turn.start - 20.1 && progress <= turn.end + 5)
+      if (signal) assert.ok(turn, `Unexpected ${signal} on ${path.id} at ${progress}`)
+      const kmh = state.speed * 3.6
+      const change = Math.abs(state.steeringInput - previousSteering)
+      maxSteerChange = Math.max(maxSteerChange, change)
+      maxDecel = Math.max(maxDecel, (previousSpeed - state.speed) * 60)
+      previousSteering = state.steeringInput
+      previousSpeed = state.speed
+      maxSpeed = Math.max(maxSpeed, kmh)
+      const effort = state.brake > .008 ? -1 : state.driveDemand > .015 ? 1 : 0
+      assert.ok(!state.brake || !state.driveDemand)
+      if (effort && effortSign && effort !== effortSign) {
+        effortSwitches++
+        if (frame - lastSwitch < 27) rapidEffortSwitches++
+        lastSwitch = frame
+      }
+      if (effort) effortSign = effort
+      if (!pathPoint.junction) roadPeaks[pathPoint.route] = Math.max(roadPeaks[pathPoint.route] ?? 0, kmh)
+      const range = pathPoint.junction ? intersectionRange : point.y > 1.8 ? bridgeRange
+        : pathPoint.speed < 4.5 && frame > 180 ? bendRange : undefined
+      if (range) {
+        range[0] = Math.min(range[0], kmh)
+        range[1] = Math.max(range[1], kmh)
+      }
+      if (kmh > 27 && Math.abs(state.steeringInput) > .025) {
+        const sign = Math.sign(state.steeringInput)
+        if (steerSign && sign !== steerSign) straightReversals++
+        steerSign = sign
+      } else if (kmh <= 27) steerSign = 0
+
+      for (const movement of path.turns) {
+        const key = `${cruise.completedCircuits}/${movement.junction}`
+        if (turn === movement && !movementSamples.has(key)) {
+          assert.ok(progress < movement.start - 4, `Late signal for ${key}`)
+          movementSamples.set(key, { side: signal, lead: movement.start - progress, speed: kmh })
+        }
+        const sample = movementSamples.get(key)
+        if (progress >= movement.start && progress <= movement.end + 4.8) {
+          assert.equal(signal, expected[movement.junction], key)
+          assert.ok(sample, `Missing approach for ${key}`)
+          sample.before ??= heading()
+          if (progress >= movement.end && sample.yaw === undefined) {
+            const before = sample.before, after = heading()
+            sample.yaw = Math.atan2(before.z * after.x - before.x * after.z, before.dot(after)) * 180 / Math.PI
+            assert.ok(sample.yaw * (signal === 'left' ? 1 : -1) > 24, JSON.stringify(sample))
+          }
+        }
+        if (sample?.yaw !== undefined && !sample.cancelled && progress > movement.end + 5) {
+          assert.notEqual(cruise.activeTurn, movement)
+          const nextPoint = path.points[(cruise.index + 1) % path.points.length]
+          const tangent = nextPoint.position.clone().sub(pathPoint.position).normalize()
+          assert.ok(heading().dot(tangent) > .91, `Heading unsettled at cancellation for ${key}`)
+          sample.cancelled = true
+        }
+      }
       if (frame % 15 === 0) {
-        const path = itineraries[Number(reverse)].find(path => path.id === cruise.circuitId)
-        const error = Math.sqrt(path.points.reduce((best, { position }) => Math.min(best, position.distanceToSquared(point)), Infinity))
+        const error = Math.min(...path.points.map(({ position }) => Math.hypot(position.x - point.x, position.z - point.z)))
         maxError = Math.max(maxError, error)
-        maxSpeed = Math.max(maxSpeed, state.speed)
+        if (!pathPoint.junction) {
+          const road = network.routes.find(route => route.id === pathPoint.route)
+          const sample = road.nearest(point)
+          if (Math.abs(sample.curvature) < .02) straightPeaks[road.id] = Math.max(straightPeaks[road.id] ?? 0, kmh)
+        }
         for (const junction of network.junctions) {
           if (junction.parent.route.sample(junction.parent.progress).position.distanceTo(point) < 5) {
             junctions.add(junction.id)
-            slowestTurn = Math.min(slowestTurn, state.speed)
           }
         }
       }
     }
-    const report = { reverse, distance, bridgeSteps, maxError, maxSpeed, slowestTurn, offAsphalt, circuits: [...circuits], routes: [...routes] }
+    const report = { reverse, distance, bridgeSteps, maxError, maxSpeed, meanKmh: distance / (frame / 60) * 3.6,
+      roadPeaks, straightPeaks, intersectionRange, bridgeRange, bendRange, maxDecel, maxSteerChange, straightReversals,
+      effortSwitches, rapidEffortSwitches, offAsphalt }
     console.log('Scenic circulation', report)
-    assert.equal(cruise.completedCircuits, 3, JSON.stringify(report))
+    assert.equal(cruise.completedCircuits, 6, JSON.stringify(report))
     assert.deepEqual([...circuits], ['main-loop', 'east-loop', 'market-loop'])
     assert.deepEqual([...routes].sort(), ['east-bypass', 'main', 'market-lane'])
     assert.equal(junctions.size, 4)
-    assert.ok(bridgeSteps > 200 && maxError < 1.6 && maxSpeed < 7 && slowestTurn < maxSpeed - 1.5)
+    assert.ok(bridgeSteps > 200 && maxError < 1.6 && maxSpeed >= 28 && maxSpeed < 35)
+    assert.ok(roadPeaks.main > 26 && roadPeaks['east-bypass'] > 28 && roadPeaks['market-lane'] > 18)
+    assert.ok(intersectionRange[1] < 18 && maxDecel < 4 && maxSteerChange < .09 && straightReversals <= 12)
     assert.equal(offAsphalt, 0)
     assert.equal(physics.poseRevision, revision)
+    assert.equal(movementSamples.size, 12)
+    assert.ok([...movementSamples.values()].every(sample => sample.cancelled))
+    console.log('First cycle signals', Object.fromEntries([...movementSamples.entries()].slice(0, 6)
+      .map(([key, { before, ...sample }]) => [key, sample])))
   }
 
   setup()
   cruise.toggle()
-  tick(120)
-  const barrierPosition = main.sample(.09).position.add(new Vector3(0, .6, 0))
-  const barrier = physics.world.createCollider(RAPIER.ColliderDesc.cuboid(2.7, .6, .6)
-    .setCollisionGroups(SOLID_GROUP).setTranslation(...barrierPosition.toArray()))
+  for (let frame = 0; frame < 15000 && state.speed < 7.8; frame++) tick()
+  assert.ok(state.speed >= 7.8)
+  const barrierPosition = new Vector3(), barrierAhead = new Vector3()
+  cruise.sampleAhead(30, barrierPosition)
+  cruise.sampleAhead(31, barrierAhead)
+  const yaw = Math.atan2(barrierAhead.x - barrierPosition.x, barrierAhead.z - barrierPosition.z)
+  const rotation = new Quaternion().setFromAxisAngle(axis, yaw)
+  barrierPosition.y += .6
+  const barrier = physics.world.createCollider(RAPIER.ColliderDesc.cuboid(3.4, .6, .6)
+    .setCollisionGroups(SOLID_GROUP).setRotation(rotation).setTranslation(...barrierPosition.toArray()))
   let waited = 0, minimumGap = Infinity, peakDeceleration = 0, previousSpeed = state.speed
+  let detectionKmh, stoppingDistance = 0
+  const previousPosition = readPosition().clone()
   for (let step = 0; step < 960 && waited < 120; step++) {
     tick()
     const gap = readPosition().distanceTo(barrierPosition)
+    if (cruise.mode === 'obstacle' && detectionKmh === undefined) detectionKmh = previousSpeed * 3.6
+    if (detectionKmh !== undefined && !waited) stoppingDistance += readPosition().distanceTo(previousPosition)
+    previousPosition.copy(readPosition())
     minimumGap = Math.min(minimumGap, gap)
     peakDeceleration = Math.max(peakDeceleration, (previousSpeed - state.speed) * 60)
     previousSpeed = state.speed
@@ -153,9 +242,9 @@ try {
       physics.world.contactPair(physics.body.collider(i), barrier, () => assert.fail('Obstacle contact'))
     }
   }
-  console.log('Obstacle stop', { waited, minimumGap, peakDeceleration })
+  console.log('Obstacle stop', { waited, detectionKmh, stoppingDistance, minimumGap, peakDeceleration })
   assert.equal(waited, 120)
-  assert.ok(minimumGap > 3 && peakDeceleration < 6)
+  assert.ok(detectionKmh > 27 && stoppingDistance < 25 && minimumGap > 3 && peakDeceleration < 4)
   const stopped = readPosition().clone()
   barrier.setTranslation({ x: 0, y: 40, z: 0 })
   tick(24)

@@ -29,7 +29,8 @@ class SideStreet implements RoadRoute {
     const curvature = Math.atan2(before.z * after.x - before.x * after.z, before.dot(after)) /
       ((Math.min(1, u + half) - Math.max(0, u - half)) * this.length)
     return { progress: u, position, tangent: this.curve.getTangentAt(u), curvature, elevation: position.y,
-      width: this.width, recommendedSpeed: Math.min(7, Math.sqrt(2.1 / Math.max(.02, Math.abs(curvature)))),
+      width: this.width, recommendedSpeed: Math.min(this.id === 'market-lane' ? 6.65 : 9.3,
+        Math.sqrt(2.1 / Math.max(.02, Math.abs(curvature)))),
       bridge: false, zone: this.zone }
   }
 

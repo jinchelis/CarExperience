@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, MathUtils, Quaternion, Vector3 } from 'three'
-import { RoadLoop, roadRibbon, type RoadRoute, type RoadSample, type RoadZone } from './RoadLoop.ts'
+import { RoadLoop, rightLanePosition, roadRibbon, type RoadRoute, type RoadSample, type RoadZone } from './RoadLoop.ts'
 
 class SideStreet implements RoadRoute {
   readonly id: string
@@ -132,8 +132,7 @@ export class RoadNetwork {
   spawn(route: RoadRoute, progress: number) {
     if (route === this.main) return this.main.spawn(progress)
     const s = route.sample(progress)
-    const left = new Vector3(s.tangent.z, 0, -s.tangent.x).normalize()
-    return { position: s.position.clone().addScaledVector(left, 1.55).add(new Vector3(0, .08, 0)),
+    return { position: rightLanePosition(s).add(new Vector3(0, .08, 0)),
       rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(s.tangent.x, s.tangent.z)) }
   }
 }

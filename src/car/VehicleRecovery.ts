@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
-import type { RoadRoute } from '../world/RoadLoop.ts'
+import { rightLanePosition, type RoadRoute } from '../world/RoadLoop.ts'
 import type { RoadNetwork } from '../world/RoadNetwork.ts'
 import { chassisBoxes, drivingConfig, roadWheels } from './DrivingConfig.ts'
 import type { VehiclePhysics } from './VehiclePhysics.ts'
@@ -27,31 +27,39 @@ export function findRecoveryPose(road: RoadRoute | RoadNetwork, physics: Vehicle
   // Cover connected routes so a blocked bend can fall through to a nearby parallel section.
   // Project onto each cross-section, then also try lanes and center when that spot is blocked.
   const candidates = []
-  for (const route of 'routes' in road ? road.routes : [road]) {
+  const network = 'routes' in road
+  for (const route of network ? road.routes : [road]) {
     const count = Math.ceil(route.length / .75)
     for (let i = 0; i < count + Number(!route.closed); i++) {
       const sample = route.sample(i / count)
       const side = new Vector3(sample.tangent.z, 0, -sample.tangent.x).normalize()
       const limit = sample.width / 2 - lateralRoom
       const offset = origin.clone().sub(sample.position).dot(side)
+      if (network) {
+        const sign = heading.dot(sample.tangent) >= 0 ? 1 : -1
+        const position = rightLanePosition(sample, sign)
+        const score = position.distanceTo(origin)
+        if (score <= recoveryRange) candidates.push({ position, score, side, tangent: sample.tangent, sign })
+      }
       for (const lane of new Set([MathUtils.clamp(offset, -limit, limit), -limit * .65, 0, limit * .65])) {
         const position = sample.position.clone().addScaledVector(side, lane)
-        const distance = position.distanceToSquared(origin)
-        if (distance <= recoveryRange ** 2) candidates.push({ position, distance, side, tangent: sample.tangent })
+        const distance = position.distanceTo(origin)
+        if (distance <= recoveryRange) candidates.push({ position, score: distance + (network ? 3.5 : 0),
+          side, tangent: sample.tangent, sign: undefined })
       }
     }
   }
-  candidates.sort((a, b) => a.distance - b.distance)
+  candidates.sort((a, b) => a.score - b.score)
 
   const matrix = new Matrix4(), up = new Vector3(), forward = new Vector3(), point = new Vector3()
   const ray = new RAPIER.Ray(new Vector3(), new Vector3())
   const fixed = RAPIER.QueryFilterFlags.ONLY_FIXED
-  for (const { position, side, tangent } of candidates) {
+  for (const { position, side, tangent, sign } of candidates) {
     const preferred = heading.dot(tangent) >= 0 ? 1 : -1
     up.crossVectors(tangent, side).normalize()
-    for (const sign of [preferred, -preferred]) {
-      forward.copy(tangent).multiplyScalar(sign)
-      const rotation = new Quaternion().setFromRotationMatrix(matrix.makeBasis(point.copy(side).multiplyScalar(sign), up, forward))
+    for (const direction of sign === undefined ? [preferred, -preferred] : [sign]) {
+      forward.copy(tangent).multiplyScalar(direction)
+      const rotation = new Quaternion().setFromRotationMatrix(matrix.makeBasis(point.copy(side).multiplyScalar(direction), up, forward))
       const wheelHeights: number[] = []
       ray.dir = point.copy(up).negate()
       for (const wheel of roadWheels) {

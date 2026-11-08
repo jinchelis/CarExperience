@@ -7,6 +7,7 @@ import { VehiclePhysics } from '../src/car/VehiclePhysics.ts'
 import { installEnvironmentCollision, SOLID_GROUP } from '../src/world/EnvironmentCollision.ts'
 import { createNeighborhoodLayout } from '../src/world/NeighborhoodLayout.ts'
 import { RoadNetwork } from '../src/world/RoadNetwork.ts'
+import { rightLanePosition } from '../src/world/RoadLoop.ts'
 import { createTownLayout } from '../src/world/TownLayout.ts'
 import { createTerrainGeometry, installWorldSurfaces } from '../src/world/WorldSurfaces.ts'
 
@@ -29,8 +30,7 @@ function setup(route = main, progress = .015, reverse = false) {
   const pose = network.spawn(route, progress)
   if (reverse) {
     const sample = route.sample(progress)
-    pose.position.set(sample.position.x - sample.tangent.z * 1.15, sample.position.y + .08,
-      sample.position.z + sample.tangent.x * 1.15)
+    pose.position.copy(rightLanePosition(sample, -1)).y += .08
     pose.rotation.premultiply(new Quaternion().setFromAxisAngle(axis, Math.PI))
   }
   physics.reset(state, pose)
@@ -103,6 +103,7 @@ try {
     const movementSamples = new Map()
     const roadPeaks = {}, intersectionRange = [Infinity, 0], bridgeRange = [Infinity, 0], bendRange = [Infinity, 0]
     const straightPeaks = {}
+    const laneOffsets = {}, edgeClearance = {}
     let distance = 0, bridgeSteps = 0, maxError = 0, maxSpeed = 0, offAsphalt = 0, frame = 0
     let previousSteering = 0, previousSpeed = 0, maxSteerChange = 0, maxDecel = 0
     let straightReversals = 0, steerSign = 0, effortSwitches = 0, rapidEffortSwitches = 0, effortSign = 0
@@ -118,7 +119,14 @@ try {
       assert.equal(cruise.mode, 'on', JSON.stringify({ reverse, frame, route: cruise.routeId, circuit: cruise.circuitId,
         point, speed: state.speed, steering: state.steeringInput, distance }))
       assert.ok(physics.wheelState.every(wheel => wheel.contact), `lost wheel contact at ${frame}`)
-      if (physics.wheelState.some((_, i) => physics.controller.wheelGroundObject(i)?.collisionGroups() >>> 16 !== 1)) offAsphalt++
+      if (physics.wheelState.some((_, i) => physics.controller.wheelGroundObject(i)?.collisionGroups() >>> 16 !== 1)) {
+        offAsphalt++
+      }
+      for (let i = 0; i < physics.body.numColliders(); i++) {
+        physics.world.contactPairsWith(physics.body.collider(i), other => {
+          assert.notEqual(other.collisionGroups() >>> 16, 2, `Roadside solid contact on ${cruise.routeId}`)
+        })
+      }
       if (point.y > 1.8 && cruise.routeId === 'main') bridgeSteps++
       const path = cruise.path
       const pathPoint = path.points[cruise.index]
@@ -182,10 +190,18 @@ try {
       if (frame % 15 === 0) {
         const error = Math.min(...path.points.map(({ position }) => Math.hypot(position.x - point.x, position.z - point.z)))
         maxError = Math.max(maxError, error)
-        if (!pathPoint.junction) {
+        if (!path.turns.some(turn => progress > turn.start - 7 && progress < turn.end + 7)) {
           const road = network.routes.find(route => route.id === pathPoint.route)
           const sample = road.nearest(point)
-          if (Math.abs(sample.curvature) < .02) straightPeaks[road.id] = Math.max(straightPeaks[road.id] ?? 0, kmh)
+          const right = new Vector3(-sample.tangent.z, 0, sample.tangent.x).normalize().multiplyScalar(path.direction)
+          const lateral = point.clone().sub(sample.position).dot(right)
+          const margin = road.width / 2 - Math.abs(lateral) - .85
+          laneOffsets[road.id] ??= [Infinity, 0]
+          laneOffsets[road.id][0] = Math.min(laneOffsets[road.id][0], lateral)
+          laneOffsets[road.id][1] = Math.max(laneOffsets[road.id][1], lateral)
+          edgeClearance[road.id] = Math.min(edgeClearance[road.id] ?? Infinity, margin)
+          if (!pathPoint.junction && Math.abs(sample.curvature) < .02)
+            straightPeaks[road.id] = Math.max(straightPeaks[road.id] ?? 0, kmh)
         }
         for (const junction of network.junctions) {
           if (junction.parent.route.sample(junction.parent.progress).position.distanceTo(point) < 5) {
@@ -196,7 +212,7 @@ try {
     }
     const report = { reverse, distance, bridgeSteps, maxError, maxSpeed, meanKmh: distance / (frame / 60) * 3.6,
       roadPeaks, straightPeaks, intersectionRange, bridgeRange, bendRange, maxDecel, maxSteerChange, straightReversals,
-      effortSwitches, rapidEffortSwitches, offAsphalt }
+      effortSwitches, rapidEffortSwitches, offAsphalt, laneOffsets, edgeClearance }
     console.log('Scenic circulation', report)
     assert.equal(cruise.completedCircuits, 6, JSON.stringify(report))
     assert.deepEqual([...circuits], ['main-loop', 'east-loop', 'market-loop'])
@@ -206,6 +222,8 @@ try {
     assert.ok(roadPeaks.main > 26 && roadPeaks['east-bypass'] > 28 && roadPeaks['market-lane'] > 18)
     assert.ok(intersectionRange[1] < 18 && maxDecel < 4 && maxSteerChange < .09 && straightReversals <= 12)
     assert.equal(offAsphalt, 0)
+    assert.ok(Object.values(laneOffsets).every(([min]) => min > 0), JSON.stringify(laneOffsets))
+    assert.ok(Object.values(edgeClearance).every(min => min > 0), JSON.stringify(edgeClearance))
     assert.equal(physics.poseRevision, revision)
     assert.equal(movementSamples.size, 12)
     assert.ok([...movementSamples.values()].every(sample => sample.cancelled))

@@ -1,6 +1,6 @@
 import { CubicBezierCurve3, MathUtils, type Vector3 } from 'three'
 import type { IndicatorSide } from '../car/CarState.ts'
-import type { RoadRoute } from './RoadLoop.ts'
+import { rightLanePosition, type RoadRoute } from './RoadLoop.ts'
 import type { RoadNetwork } from './RoadNetwork.ts'
 
 // Itineraries refer to graph vertices and the roads connecting them.
@@ -12,10 +12,11 @@ const circuits = [
   { id: 'market-loop', stops: [seam, 'canal-east', 'market-north', 'market-south', 'south-gate', seam],
     roads: ['main', 'east-bypass', 'market-lane', 'east-bypass', 'main'] },
 ]
-const trim = 8
+const trim = 9
 const spacing = .55
 const plannedDeceleration = .9
 const turnThreshold = MathUtils.degToRad(24)
+const apronLaneScale = .30
 
 interface Leg { route: RoadRoute; from: number; to: number; direction: number }
 interface Vertex { position: Vector3; route: string; speed: number; width: number; junction: boolean }
@@ -44,59 +45,56 @@ export function buildCruiseRoutes(network: RoadNetwork) {
     const vertices: Vertex[] = []
     const turns: CruiseTurn[] = []
     const sample = (leg: Leg, distance: number) => leg.route.sample(distance / leg.route.length)
-    const trimLeg = (leg: Leg) => Math.min(trim, Math.abs(leg.to - leg.from) * .38)
+    // The inside return into Market Lane needs more turning room.
+    const tightReturn = (junction: string) => direction < 0 && junction === 'market-south'
+    const trimLeg = (leg: Leg, junction: string) =>
+      Math.min(tightReturn(junction) ? 10 : trim, Math.abs(leg.to - leg.from) * .38)
+    const entryScale = (junction: string) => tightReturn(junction) ? .12 : apronLaneScale
     for (const [i, current] of legs.entries()) {
       const next = legs[i + 1]
-      const inset = trimLeg(current) * current.direction
-      const start = current.from + (i ? inset : 0)
-      const end = current.to - (next ? inset : 0)
+      const junctionId = travelStops[i + 1]!
+      const start = current.from + (i ? trimLeg(current, travelStops[i]!) * current.direction : 0)
+      const end = current.to - (next ? trimLeg(current, junctionId) * current.direction : 0)
       const steps = Math.ceil(Math.abs(end - start) / spacing)
       for (let j = 0; j <= steps; j++) {
-        const s = sample(current, MathUtils.lerp(start, end, j / steps))
+        const distance = MathUtils.lerp(start, end, j / steps)
+        const s = sample(current, distance)
         const bridgeApproach = current.route === network.main &&
           Math.abs(s.progress - network.main.bridgeProgress) * network.main.length < 26
         const junction = network.nearJunction(current.route, s.progress, 12)
         const limit = junction ? 4.2 : bridgeApproach ? 5.4 : s.zone === 'residential' ? 6.65 : 9
-        vertices.push({ position: s.position, route: current.route.id, width: s.width, junction,
+        const laneScale = Math.min(
+          i ? MathUtils.lerp(entryScale(travelStops[i]!), 1, MathUtils.smoothstep(Math.abs(distance - start), 0, 7)) : 1,
+          next ? MathUtils.lerp(entryScale(junctionId), 1, MathUtils.smoothstep(Math.abs(end - distance), 0, 7)) : 1)
+        vertices.push({ position: rightLanePosition(s, current.direction, laneScale), route: current.route.id, width: s.width, junction,
           speed: Math.min(limit, s.recommendedSpeed) })
       }
       if (!next) continue
-      const a = sample(current, end), b = sample(next, next.from + trimLeg(next) * next.direction)
+      const a = sample(current, end), b = sample(next, next.from + trimLeg(next, junctionId) * next.direction)
       // Travel tangents point along each leg, including reverse traversal.
       // With +Z forward, positive yaw points toward the car's left (+X).
       const incoming = a.tangent.clone().multiplyScalar(current.direction)
       const outgoing = b.tangent.clone().multiplyScalar(next.direction)
       const turnAngle = Math.atan2(incoming.z * outgoing.x - incoming.x * outgoing.z,
         incoming.x * outgoing.x + incoming.z * outgoing.z)
-      const handle = Math.min(5.5, a.position.distanceTo(b.position) * .47)
-      const connector = new CubicBezierCurve3(a.position,
-        a.position.clone().addScaledVector(incoming, handle),
-        b.position.clone().addScaledVector(outgoing, -handle), b.position)
+      const entry = vertices.at(-1)!.position
+      const exit = rightLanePosition(b, next.direction, entryScale(junctionId))
+      const handle = Math.min(5.5, entry.distanceTo(exit) * .47)
+      const connector = new CubicBezierCurve3(entry,
+        entry.clone().addScaledVector(incoming, handle),
+        exit.clone().addScaledVector(outgoing, -handle), exit)
       const startIndex = vertices.length - 1
       const turn = connector.getSpacedPoints(Math.ceil(connector.getLength() / spacing))
       for (let j = 1; j < turn.length - 1; j++) vertices.push({
         position: turn[j]!, route: j < turn.length / 2 ? current.route.id : next.route.id,
-        junction: true, speed: 3.95, width: Math.min(a.width, b.width),
+        junction: true, speed: tightReturn(junctionId) ? 2.65 : 3.95, width: Math.min(a.width, b.width),
       })
-      if (Math.abs(turnAngle) >= turnThreshold) turns.push({ junction: travelStops[i + 1]!,
+      if (Math.abs(turnAngle) >= turnThreshold) turns.push({ junction: junctionId,
         side: turnAngle > 0 ? 'left' : 'right', start: startIndex, end: vertices.length })
     }
-    // Offset from the directed centerline toward the left lane. Junctions use
-    // a smaller offset to keep the complete swept chassis on the shared apron.
     vertices.pop() // Duplicate seam.
     const count = vertices.length
-    const points: CruisePoint[] = vertices.map((vertex, i) => {
-      const before = vertices[(i + count - 1) % count]!, after = vertices[(i + 1) % count]!
-      const dx = after.position.x - before.position.x, dz = after.position.z - before.position.z
-      let nearTurn = 0
-      while (nearTurn < 11 && !vertices[(i - nearTurn + count) % count]!.junction &&
-        !vertices[(i + nearTurn) % count]!.junction) nearTurn++
-      const offset = MathUtils.lerp(.40, 1.15, MathUtils.smoothstep(nearTurn, 0, 11)) / Math.hypot(dx, dz)
-      const position = vertex.position.clone()
-      position.x += dz * offset
-      position.z -= dx * offset
-      return { ...vertex, position, distance: 0 }
-    })
+    const points: CruisePoint[] = vertices.map(vertex => ({ ...vertex, distance: 0 }))
     for (let i = 0; i < count; i++) {
       const point = points[i]!, before = points[(i + count - 1) % count]!, after = points[(i + 1) % count]!
       const dx = point.position.x - before.position.x, dz = point.position.z - before.position.z

@@ -14,6 +14,13 @@ export interface RoadRoute {
   ribbon(width?: number, offset?: number, lift?: number, steps?: number, start?: number, end?: number): BufferGeometry
 }
 
+/** +Z is the car's forward axis, so its right is travel tangent × world up. */
+export function rightLanePosition(sample: RoadSample, direction = 1, laneScale = 1) {
+  const offset = Math.max(0, Math.min(sample.width * .22, sample.width / 2 - 1.65))
+  const right = new Vector3(-sample.tangent.z, 0, sample.tangent.x).normalize()
+  return sample.position.clone().addScaledVector(right, direction * offset * laneScale)
+}
+
 /** Authored finite route. Arc-length progress is independent of render tessellation. */
 export class RoadLoop implements RoadRoute {
   readonly id = 'main'
@@ -49,8 +56,8 @@ export class RoadLoop implements RoadRoute {
     return this.sample(u)
   }
   spawn(progress = .015) {
-    const s=this.sample(progress), left=new Vector3(s.tangent.z,0,-s.tangent.x).normalize()
-    return { position:s.position.clone().addScaledVector(left,1.8).add(new Vector3(0,.08,0)), rotation:new Quaternion().setFromAxisAngle(new Vector3(0,1,0),Math.atan2(s.tangent.x,s.tangent.z)) }
+    const s=this.sample(progress)
+    return { position:rightLanePosition(s).add(new Vector3(0,.08,0)), rotation:new Quaternion().setFromAxisAngle(new Vector3(0,1,0),Math.atan2(s.tangent.x,s.tangent.z)) }
   }
   ribbon(width = this.width, offset = 0, lift = 0, steps = 512, start = 0, end = 1) {
     return roadRibbon(this, width, offset, lift, steps, start, end)

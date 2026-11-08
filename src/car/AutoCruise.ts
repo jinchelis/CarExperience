@@ -145,11 +145,11 @@ export class AutoCruise {
     this.targetSpeed = paused ? 0 : safeSpeed
     this.updateIndicator(distance, speed)
 
-    this.sampleAhead(3.7 + speed * .40, this.target)
+    this.sampleAhead(2.3 + speed * .56, this.target)
     this.target.sub(this.position)
     const aim = Math.atan2(this.forward.z * this.target.x - this.forward.x * this.target.z,
       this.forward.x * this.target.x + this.forward.z * this.target.z)
-    const angle = Math.atan2(2 * 2.81 * Math.sin(aim), Math.max(3, Math.hypot(this.target.x, this.target.z)))
+    const angle = Math.atan2(2 * 2.81 * Math.sin(aim), Math.max(2.4, Math.hypot(this.target.x, this.target.z)))
     const steeringTarget = MathUtils.clamp(angle / (28 * Math.PI / 180) * (1 + speed / 12), -1, 1)
     const steering = this.state.steeringInput + MathUtils.clamp(steeringTarget - this.state.steeringInput, -4 * dt, 4 * dt)
     const remaining = Math.max(.3, this.obstacleDistance - clearance)

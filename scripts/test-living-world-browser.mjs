@@ -48,6 +48,45 @@ try {
   })
 
   const animation = {}
+  const renderCost = baseline ? undefined : await page.evaluate(() => {
+    const e = window.experience
+    const { renderer, studio, world, cameras } = e
+    const water = world.root.getObjectByName('Canal / directional ripples and stone wakes')
+    const features = [water, world.wildlife?.root].filter(Boolean)
+    const gl = renderer.getContext()
+    const render = () => {
+      gl.finish()
+      const start = performance.now()
+      renderer.render(studio.scene, cameras.camera)
+      gl.finish()
+      return { ms: performance.now() - start, draws: renderer.info.render.calls, triangles: renderer.info.render.triangles }
+    }
+    renderer.setAnimationLoop(null)
+    try {
+      const ambientStart = performance.now()
+      for (let i = 0; i < 10000; i++) world.update(0)
+      const ambientMicroseconds = (performance.now() - ambientStart) / 10
+      const visibleCost = {}
+      for (const feature of features) {
+        const paired = []
+        for (let i = 0; i < 9; i++) {
+          feature.visible = true
+          const full = render()
+          feature.visible = false
+          const omitted = render()
+          if (i) paired.push({ ms: full.ms - omitted.ms, draws: full.draws - omitted.draws, triangles: full.triangles - omitted.triangles })
+        }
+        feature.visible = true
+        paired.sort((a, b) => a.ms - b.ms)
+        visibleCost[feature.name] = paired[4]
+      }
+      return { ambientMicroseconds, pairedSynchronousRenderDelta: visibleCost }
+    } finally {
+      for (const feature of features) feature.visible = true
+      e.previousTime = 0
+      renderer.setAnimationLoop(e.animate)
+    }
+  })
   if (!baseline) {
     await view([59, 2.8, 70], [54, -1.15, 52])
     await shot('canal-under-bridge-a')
@@ -102,7 +141,7 @@ try {
     await page.waitForFunction(() => window.experience.cameras.mode === 'cockpit')
     await shot('bridge-cockpit')
   }
-  const report = { baseline, wide, animation, errors }
+  const report = { baseline, wide, animation, renderCost, errors }
   if (output) writeFileSync(`${output}/${baseline ? 'phase6-baseline' : 'living-world'}.json`, JSON.stringify(report, null, 2))
   assert.deepEqual(errors, [])
   console.log(JSON.stringify(report, null, 2))

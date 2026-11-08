@@ -1,6 +1,7 @@
 import { MathUtils, Quaternion, Vector3 } from 'three'
 import { buildCruiseRoutes, type CruisePath, type CruiseTurn } from '../world/CruiseRoutes.ts'
 import type { RoadNetwork } from '../world/RoadNetwork.ts'
+import type { WildlifeCrossings } from '../world/WildlifeCrossings.ts'
 import type { CarState } from './CarState.ts'
 import { CruiseObstacle, noseLength } from './CruiseObstacle.ts'
 import type { VehiclePhysics } from './VehiclePhysics.ts'
@@ -19,6 +20,7 @@ export class AutoCruise {
   hint: CruiseHint = ''
   targetSpeed = 0
   completedCircuits = 0
+  yieldingToWildlife = false
   private paths?: CruisePath[][]
   private path?: CruisePath
   private circuit = 0
@@ -42,12 +44,14 @@ export class AutoCruise {
   private readonly network: RoadNetwork
   private readonly physics: VehiclePhysics
   private readonly state: CarState
+  private readonly crossings?: WildlifeCrossings
 
-  constructor(network: RoadNetwork, physics: VehiclePhysics, state: CarState) {
+  constructor(network: RoadNetwork, physics: VehiclePhysics, state: CarState, crossings?: WildlifeCrossings) {
     this.network = network
     this.physics = physics
     this.state = state
     this.obstacle = new CruiseObstacle(physics)
+    this.crossings = crossings
   }
 
   get circuitId() { return this.path?.id }
@@ -96,7 +100,7 @@ export class AutoCruise {
     this.mode = 'on'
     // A blocked start stays stationary and gives recovery guidance.
     this.scan(Math.max(0, this.state.speed), 0)
-    if (this.mode === 'on') return
+    if (this.mode === 'on' || this.yieldingToWildlife) return
     this.hint = 'recover'
   }
 
@@ -108,11 +112,14 @@ export class AutoCruise {
     this.activeTurn = undefined
     this.state.setCruiseIndicator()
     this.targetSpeed = 0
+    this.yieldingToWildlife = false
   }
 
   update = (dt: number) => {
+    if (this.mode !== 'off' && (!this.state.engineRunning || this.physics.poseRevision !== this.revision)) this.stop()
+    this.crossings?.update(dt, this.physics, this.mode === 'on' || this.mode === 'obstacle',
+      this.mode === 'obstacle' && this.yieldingToWildlife, clearance)
     if (this.mode === 'off') return
-    if (!this.state.engineRunning || this.physics.poseRevision !== this.revision) { this.stop(); return }
     if (this.mode === 'lost') { this.commands(0, .28, 0); return }
     const speed = Math.max(0, this.state.speed)
     this.readPose()
@@ -127,6 +134,7 @@ export class AutoCruise {
       this.targetSpeed = 0
       this.activeTurn = undefined
       this.state.setCruiseIndicator()
+      this.yieldingToWildlife = false
       this.commands(0, .28, 0)
       return
     }
@@ -239,13 +247,19 @@ export class AutoCruise {
     // Cover worst-case travel between scans and while the brake ramps in.
     const stopping = speed * speed / (2 * obstacleDeceleration) + speed * (scanInterval + .30) + clearance + 1.5
     const horizon = this.mode === 'obstacle' ? Math.max(stopping, this.blockedHorizon) + 1.3 : stopping
-    this.obstacleDistance = this.obstacle.distance(this.position, horizon, this.sampleAhead)
-    if (this.obstacleDistance <= horizon) {
+    const fixedHit = this.obstacle.distance(this.position, horizon, this.sampleAhead)
+    const fixedDistance = fixedHit <= horizon ? fixedHit : Infinity
+    const wildlifeDistance = this.crossings?.distance(this.position, Math.max(horizon, stopping + 4),
+      stopping - 1.1, this.sampleAhead) ?? Infinity
+    this.obstacleDistance = Math.min(fixedDistance, wildlifeDistance)
+    if (Number.isFinite(this.obstacleDistance)) {
+      this.yieldingToWildlife = Number.isFinite(wildlifeDistance) && wildlifeDistance <= fixedDistance
       this.blockedHorizon = Math.max(this.blockedHorizon, stopping)
       this.mode = 'obstacle'
       this.clearTime = 0
     } else if (this.mode === 'obstacle' && (this.clearTime += elapsed) >= .8) {
       this.mode = 'on'
+      this.yieldingToWildlife = false
       this.hint = ''
       this.blockedHorizon = 0
     }

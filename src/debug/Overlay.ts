@@ -8,8 +8,10 @@ const recoveryCopy = {
 
 const cruiseCopy = {
   en: { off: 'AUTO CRUISE OFF', on: 'AUTO CRUISE ON', obstacle: 'AUTO CRUISE PAUSED — OBSTACLE',
+    wildlife: 'AUTO CRUISE — YIELDING TO WILDLIFE',
     lost: 'AUTO CRUISE PAUSED — LOST ROUTE', engine: 'Start the engine with E', recover: 'Use Recover Car or T' },
   vi: { off: 'TỰ LÁI TẮT', on: 'TỰ LÁI BẬT', obstacle: 'TỰ LÁI TẠM DỪNG — CÓ VẬT CẢN',
+    wildlife: 'TỰ LÁI — NHƯỜNG ĐƯỜNG CHO ĐỘNG VẬT',
     lost: 'TỰ LÁI TẠM DỪNG — MẤT TUYẾN', engine: 'Nhấn E để khởi động', recover: 'Dùng Khôi phục xe hoặc nhấn T' },
 }
 
@@ -73,8 +75,8 @@ export class Overlay {
     this.recovery.textContent = nearby ? this.recoveryText.nearby : this.recoveryText.safeSpawn
     this.recoveryTime = 2.6
   }
-  cruise({ mode, hint, targetSpeed }: AutoCruise, speed: number) {
-    const status = this.cruiseText[mode] + (hint ? ` · ${this.cruiseText[hint]}` : '')
+  cruise({ mode, hint, targetSpeed, yieldingToWildlife }: AutoCruise, speed: number) {
+    const status = this.cruiseText[yieldingToWildlife ? 'wildlife' : mode] + (hint ? ` · ${this.cruiseText[hint]}` : '')
     const speeds = mode === 'off' ? '' : ` · ${Math.round(Math.abs(speed) * 3.6)} / ${Math.round(targetSpeed * 3.6)} km/h`
     if (this.cruiseStatus.textContent !== status) {
       this.cruiseStatus.textContent = status

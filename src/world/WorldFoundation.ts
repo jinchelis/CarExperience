@@ -13,6 +13,7 @@ import { TownDistricts } from './TownDistricts.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { JindevLandmark } from './JindevLandmark.ts'
 import { createCanalWater } from './CanalWater.ts'
+import { WildlifeCrossings } from './WildlifeCrossings.ts'
 
 /** Curated finite town. Kit sources are shared; world owns their resources. */
 export class WorldFoundation {
@@ -22,6 +23,7 @@ export class WorldFoundation {
   private ambientTime = { value: 0 }
   readonly road = new RoadLoop()
   readonly network = new RoadNetwork(this.road)
+  readonly wildlife = new WildlifeCrossings(this.network)
   readonly town = createTownLayout(this.network)
   readonly terrain: PlaneGeometry
   readonly roadGeometry: BufferGeometry
@@ -81,7 +83,7 @@ export class WorldFoundation {
       const p = s.position.clone().addScaledVector(side, -3.7)
       this.box([p.x,p.y+.015,p.z],[.075,.012,1.25],marking,Math.atan2(s.tangent.x,s.tangent.z))
     }
-    this.root.add(createCanalWater(this.ambientTime))
+    this.root.add(createCanalWater(this.ambientTime), this.wildlife.root)
     this.makeBridge();this.makeMountains();this.makeIdentity();this.makeBoundary()
     for(const s of perimeterSolids())this.box([s.x,s.y,s.z],[s.width,s.height,s.depth],this.materials.boundary,s.yaw)
   }

@@ -159,7 +159,7 @@ export class Experience {
       this.roadWheels = createRoadWheels(gltf.scene)
       this.roadWheels.update(this.physics.render(this.studio.vehicle))
       this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
-      this.cruise = new AutoCruise(this.world.network, this.physics, this.carState)
+      this.cruise = new AutoCruise(this.world.network, this.physics, this.carState, this.world.wildlife)
       this.drivingInput = new DrivingInput(this.carState, this.recoverHere, this.cruise)
       this.engineInput = new EngineInput(this.carState)
       this.steering = new SteeringController(this.steeringAssembly)

@@ -30,6 +30,8 @@ try {
   }
   await page.goto(url)
   await page.waitForFunction(() => window.experience?.cameras && window.experience?.cruise, null, { timeout: 120000 })
+  // This suite isolates the original routes and static obstacle behavior.
+  await page.evaluate(() => { window.experience.world.wildlife.automatic = false })
   await ready()
   await status.getByText('AUTO CRUISE OFF', { exact: true }).waitFor()
   await press('KeyP')

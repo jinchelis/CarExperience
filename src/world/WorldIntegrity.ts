@@ -1,28 +1,18 @@
-import { SphereGeometry, Vector3 } from 'three'
+import { Vector3 } from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import type { Solid } from './NeighborhoodLayout.ts'
+import { createJindevGeometry } from './JindevTerrain.ts'
 
-// Shared by rendering, planting and physics. No independent guessed mountain boxes.
-export const hills = [[24,-1,91,25,14,25],[-14,-2,106,31,19,25],[66,-2,118,30,22,28]] as const
-export function createHillGeometry(segments=48,rings=24) {
-  const g=new SphereGeometry(1,segments,rings),p=g.getAttribute('position')
-  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setY(i,y*(1+.07*Math.sin(x*11+z*7)+.04*Math.cos(z*17)))}
-  g.computeVertexNormals();return g
-}
-export function hillHeight(x:number,z:number) {
-  let height=0
-  for(const [hx,hy,hz,sx,sy,sz] of hills){const nx=(x-hx)/sx,nz=(z-hz)/sz,r=1-nx*nx-nz*nz;if(r>0)height=Math.max(height,hy+sy*Math.sqrt(r)*(1+.07*Math.sin(nx*11+nz*7)+.04*Math.cos(nz*17)))}
-  return height
-}
-export function installMountainCollision(physics:VehiclePhysics) {
-  // Closed low-resolution surfaces follow the authored undulations, including backs/bases.
-  // Terrain query group allows suspension to rest on slopes; chassis contacts all groups.
-  return hills.map(([x,y,z,sx,sy,sz])=>{
-    const g=createHillGeometry(32,16);g.scale(sx,sy,sz);g.translate(x,y,z)
-    const collider=physics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(g.getAttribute('position').array),new Uint32Array(g.index!.array)).setCollisionGroups(0x0008ffff).setFriction(.9))
-    g.dispose();return collider
-  })
+export { hillHeight } from './JindevTerrain.ts'
+
+export function installMountainCollision(physics: VehiclePhysics) {
+  const terrain = createJindevGeometry()
+  const collider = physics.world.createCollider(RAPIER.ColliderDesc.trimesh(
+    new Float32Array(terrain.getAttribute('position').array), new Uint32Array(terrain.index!.array),
+    RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES).setCollisionGroups(0x0008ffff).setFriction(.9))
+  terrain.dispose()
+  return [collider]
 }
 
 // Visible woodland retaining wall follows the finite landscape, outside all hill bases.

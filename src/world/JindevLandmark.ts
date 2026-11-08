@@ -15,7 +15,8 @@ import {
   type Material,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { hillHeight } from './WorldIntegrity.ts'
+import { hillHeight } from './JindevTerrain.ts'
+import type { Solid } from './NeighborhoodLayout.ts'
 
 interface Batch {
   geometry: BufferGeometry
@@ -24,9 +25,6 @@ interface Batch {
   shadow: boolean
 }
 
-/**
- * Creates a faceted, craggy low-poly rock geometry with natural angular fractures.
- */
 /**
  * Creates an authentic weathered mountain boulder geometry with clean faceted planes.
  */
@@ -70,7 +68,7 @@ export class JindevLandmark {
   readonly root = new Group()
   private batches = new Map<string, Batch>()
   private dummy = new Object3D()
-  private textures = new Set<CanvasTexture>()
+  readonly solids: Solid[] = []
 
   readonly materials = {
     graniteDark: new MeshStandardMaterial({ color: 0x3d4340, roughness: 0.94, flatShading: true }),
@@ -124,106 +122,62 @@ export class JindevLandmark {
    * along the JINDEV mountain face and foothill base.
    */
   private buildRockFormations() {
-    const rockSmall = createWeatheredRockGeometry(1.2, 0.9, 1.1)
-    const rockMedium = createWeatheredRockGeometry(2.2, 1.4, 2.0)
-    const rockCliff = createWeatheredRockGeometry(3.6, 2.4, 3.2)
-
-    // Stratified cliff outcroppings along the upper mountain ridges and skyline
-    const ridgeCrags: [number, number, number, number, number, number, number][] = [
-      // x, y, z, sx, sy, sz, yaw
-      [36, 12.5, 92, 1.6, 1.8, 1.4, 0.4],
-      [18, 11.2, 88, 1.5, 1.6, 1.3, -0.6],
-      [44, 13.8, 98, 1.8, 2.0, 1.5, 0.8],
-      [28, 14.5, 102, 2.0, 2.2, 1.7, 1.1],
-      [10, 10.5, 96, 1.6, 1.7, 1.4, -0.3],
-      [-2, 12.0, 108, 2.1, 2.3, 1.8, 0.5],
-      [58, 15.0, 112, 2.4, 2.5, 2.0, 0.2],
-      [72, 16.5, 120, 2.6, 2.8, 2.2, -0.7],
-      [-16, 13.5, 114, 2.3, 2.4, 1.9, 0.9],
-    ]
-
-    for (const [x, y, z, sx, sy, sz, yaw] of ridgeCrags) {
-      this.instance(rockCliff, this.materials.graniteDark, [x, y, z], [sx, sy, sz], [0.12, yaw, -0.08], true)
-      this.instance(
-        rockMedium,
-        this.materials.graniteMoss,
-        [x + Math.sin(yaw) * 2.5, y - 0.8, z + Math.cos(yaw) * 2.5],
-        [sx * 0.7, sy * 0.65, sz * 0.7],
-        [0.15, yaw + 1.2, 0],
-        false
-      )
-    }
-
-    // Mid-slope rock terraces flanking behind the JINDEV monument (clear of foreground)
-    const slopeTerraces: [number, number, number, number, number, number, number][] = [
-      [20, 8.2, 78, 1.2, 1.1, 1.1, 0.5],
-      [36, 8.8, 78, 1.3, 1.2, 1.2, -0.4],
-      [14, 7.1, 74, 1.1, 1.0, 1.0, 0.8],
-      [42, 7.6, 75, 1.2, 1.1, 1.1, -0.6],
-      [28, 10.5, 84, 1.5, 1.3, 1.4, 0.2],
-    ]
-
-    for (const [x, y, z, sx, sy, sz, yaw] of slopeTerraces) {
-      this.instance(rockMedium, this.materials.graniteLight, [x, y, z], [sx, sy, sz], [0.06, yaw, 0.04], true)
-      this.instance(
-        rockSmall,
-        this.materials.graniteMoss,
-        [x + 1.2, y - 0.3, z + 0.8],
-        [sx * 0.65, sy * 0.6, sz * 0.65],
-        [0.1, yaw + 1.4, 0],
-        false
-      )
-    }
-
-    // Small garden stones nestled along the edge of the turnout terrace (away from road lanes)
-    const gardenStones: [number, number, number, number, number][] = [
-      [36.8, 0.35, 53.5, 0.7, 0.3],
-      [38.2, 0.38, 55.2, 0.65, -0.5],
-      [23.2, 0.32, 53.0, 0.6, 0.7],
-    ]
-    for (const [gx, gy, gz, gs, gyaw] of gardenStones) {
-      this.instance(rockSmall, this.materials.graniteLight, [gx, gy, gz], [gs, gs * 0.7, gs], [0.05, gyaw, 0], false)
+    const rock = createWeatheredRockGeometry(1, 1, 1)
+    const clusters = [
+      [13.3, 80.5, 2.9, 1.5, 2.2, -.55],
+      [19.2, 85.3, 2.5, 1.8, 1.7, -.25],
+      [34.2, 83.7, 2.8, 1.55, 1.65, .55],
+      [40.8, 87.3, 2.25, 1.3, 2.1, .45],
+      [25.4, 94.6, 2.7, 1.6, 1.9, .83],
+      [-12, 104.8, 2.6, 1.2, 1.8, .27],
+      [66.5, 117.8, 3.3, 1.7, 2.4, -.72],
+      [78.2, 122, 2.55, 1.35, 1.9, -.45],
+      [38.6, 64, 1.5, .72, 1.1, .38],
+      [16.2, 68.3, 1.2, .55, .92, -.3],
+    ] as const
+    for (const [x, z, sx, sy, sz, yaw] of clusters) {
+      const foot = (px: number, pz: number) => Math.max(-.08, hillHeight(px, pz))
+      const y = Math.min(foot(x, z) - sy * .32, ...[-1, 1].flatMap(side =>
+        [foot(x + sx * .4 * side, z), foot(x, z + sz * .4 * side)]).map(height => height + sy * .27))
+      this.instance(rock, this.materials.graniteDark, [x, y, z], [sx, sy, sz], [0, yaw, -.12], false)
+      // An inscribed footprint for large obstacles, with the adjoining rock chips decorative.
+      this.solids.push({ name: 'JINDEV outcrop', kind: 'wall', x, z, yaw, y, width: sx * 1.16, height: sy * 1.28, depth: sz * 1.16 })
+      for (const side of [-1, 1]) {
+        const px = x + side * sx * .81, pz = z - sz * .58
+        const py = Math.max(-.08, hillHeight(px, pz)) - sy * .12
+        this.instance(rock, side < 0 ? this.materials.graniteMoss : this.materials.graniteLight,
+          [px, py, pz], [sx * .56, sy * .55, sz * .63], [0, yaw + side * .6, .09], false)
+      }
     }
   }
 
-  /**
-   * Conifer forest tiers and subalpine shrubs climbing up the JINDEV mountain slopes.
-   */
   private buildMountainVegetation() {
     const { trunk, crown } = createConiferGeometry()
-    const shrubGeo = createWeatheredRockGeometry(0.7, 0.5, 0.7)
-
-    // Clustered pine / sugi stands along the mountainside (x: -5 to 55, z: 62 to 110)
+    const stands = [[4, 87, 8, 7], [-18, 113, 13, 8], [16, 109, 12, 9], [43, 94, 7, 9], [73, 123, 10, 11],
+      [85, 109, 7, 10], [7, 76, 7, 4], [41, 76, 6, 4]] as const
+    const planted: [number, number][] = []
     let seed = 919
-    const rand = () => {
+    const random = () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
       return seed / 4294967296
     }
-
-    // Dense hillside tree belt
-    for (let i = 0; i < 48; i++) {
-      const x = 5 + rand() * 52
-      const z = 62 + rand() * 42
-      const h = hillHeight(x, z)
-      if (h < 1.8) continue // Keep above flat ground / turnout floor
-
-      const scale = 0.85 + rand() * 0.45
-      const yaw = rand() * Math.PI * 2
-      const mat = i % 3 === 0 ? this.materials.coniferLight : this.materials.coniferFoliage
-
-      this.instance(trunk, this.materials.timberDark, [x, h - 0.2, z], [scale, scale, scale], [0, yaw, 0], true)
-      this.instance(crown, mat, [x, h - 0.2, z], [scale, scale, scale], [0, yaw, 0], true)
-
-      // Base mountain shrub
-      if (i % 2 === 0) {
-        this.instance(
-          shrubGeo,
-          this.materials.shrubFoliage,
-          [x + (rand() - 0.5) * 1.4, h + 0.1, z + (rand() - 0.5) * 1.4],
-          [scale * 0.9, scale * 0.65, scale * 0.9],
-          [0, yaw, 0],
-          false
-        )
+    for (const [cx, cz, sx, sz] of stands) {
+      let trees = 0
+      for (let i = 0; i < 23 && trees < 8; i++) {
+        const angle = random() * Math.PI * 2, radius = Math.sqrt(random())
+        const x = cx + Math.cos(angle) * sx * radius, z = cz + Math.sin(angle) * sz * radius
+        const y = hillHeight(x, z)
+        const slope = Math.hypot(hillHeight(x + 1, z) - hillHeight(x - 1, z), hillHeight(x, z + 1) - hillHeight(x, z - 1)) / 2
+        if (y < .65 || slope > 1.12 || planted.some(([px, pz]) => Math.hypot(px - x, pz - z) < 3) ||
+          this.solids.some(rock => Math.hypot(rock.x - x, rock.z - z) < rock.width / 2 + 1.5)) continue
+        const scale = .62 + random() * .38, yaw = random() * Math.PI * 2
+        const position: [number, number, number] = [x, y - .13, z]
+        const dimensions: [number, number, number] = [scale, scale, scale]
+        this.instance(trunk, this.materials.timberDark, position, dimensions, [0, yaw, 0], false)
+        this.instance(crown, i % 3 ? this.materials.coniferFoliage : this.materials.coniferLight, position, dimensions, [0, yaw, 0], false)
+        this.solids.push({ name: 'JINDEV cedar trunk', kind: 'trunk', x, z, yaw, y: y + 1.95 * scale,
+          width: .48 * scale, height: 4.2 * scale, depth: .48 * scale })
+        planted.push([x, z]); trees++
       }
     }
   }
@@ -237,25 +191,28 @@ export class JindevLandmark {
     const box = new BoxGeometry(1, 1, 1)
     const cyl = new CylinderGeometry(1, 1, 1, 14)
 
-    // 1. Chiseled Stone & Timber Monument Base (grounded on foothill slope at x: 28, z: 69.2)
-    // Tiered natural stone plinth
-    this.instance(box, this.materials.stoneBase, [28, 5.8, 69.4], [10.2, 0.45, 2.0], [0, 0, 0], true)
-    this.instance(box, this.materials.graniteDark, [28, 6.25, 69.4], [9.2, 0.48, 1.6], [0, 0, 0], true)
-
-    // Heavy Yakisugi (charred cedar) timber post-and-beam frame
-    const postHeight = 2.6
-    for (const x of [23.9, 32.1]) {
-      this.instance(box, this.materials.timberDark, [x, 6.5 + postHeight * 0.5, 69.4], [0.42, postHeight, 0.42], [0, 0, 0], true)
-      // Decorative copper post top cap
-      this.instance(box, this.materials.metalDark, [x, 6.5 + postHeight + 0.06, 69.4], [0.5, 0.12, 0.5], [0, 0, 0], false)
+    // A stepped footing follows the exposed face and holds a level timber frame.
+    const siteZ = 69.4
+    const top = Math.max(...[23.4, 25.7, 28, 30.3, 32.6].flatMap(x =>
+      [siteZ - .75, siteZ + .75].map(z => hillHeight(x, z)))) + .18
+    for (let i = 0; i < 6; i++) {
+      const x = 24 + i * 1.6
+      const bottom = Math.min(hillHeight(x - .8, siteZ - .86), hillHeight(x + .8, siteZ - .86)) - .24
+      const height = top - bottom
+      this.instance(box, this.materials.graniteLight, [x, bottom + height / 2, siteZ], [1.59, height, 1.65], [0, 0, 0], false)
+      for (let level = top - .53; level > bottom + .17; level -= .56)
+        this.instance(box, this.materials.graniteDark, [x, level, siteZ - .829], [1.58, .028, .017], [0, 0, 0], false)
+      this.solids.push({ name: 'JINDEV monument footing', kind: 'wall', x, z: siteZ, y: bottom + height / 2,
+        yaw: 0, width: 1.59, depth: 1.65, height })
     }
-    // Cross beams (top and bottom)
-    this.instance(box, this.materials.timberDark, [28, 6.5 + postHeight + 0.05, 69.4], [9.0, 0.36, 0.38], [0, 0, 0], true)
-    this.instance(box, this.materials.timberDark, [28, 6.85, 69.4], [8.8, 0.28, 0.34], [0, 0, 0], true)
-
-    // Japanese tiled mini-eave roof on top of the monument
-    this.instance(box, this.materials.timberWarm, [28, 6.5 + postHeight + 0.28, 69.4], [9.6, 0.12, 1.1], [0, 0, 0], true)
-    this.instance(box, this.materials.timberDark, [28, 6.5 + postHeight + 0.36, 69.4], [9.7, 0.08, 0.18], [0, 0, 0], false)
+    this.instance(box, this.materials.graniteDark, [28, top + .05, siteZ], [9.85, .22, 1.83], [0, 0, 0], false)
+    for (const x of [23.9, 32.1]) {
+      this.instance(box, this.materials.timberDark, [x, top + 1.4, siteZ], [.42, 2.7, .42], [0, 0, 0], false)
+      this.instance(box, this.materials.metalDark, [x, top + 2.76, siteZ], [.5, .12, .5], [0, 0, 0], false)
+    }
+    this.instance(box, this.materials.timberDark, [28, top + 2.65, siteZ], [9, .36, .38], [0, 0, 0], false)
+    this.instance(box, this.materials.timberDark, [28, top + .24, siteZ], [8.8, .28, .34], [0, 0, 0], false)
+    this.instance(box, this.materials.timberWarm, [28, top + 2.87, siteZ], [9.6, .12, 1.1], [0, 0, 0], false)
 
     // 2. High-resolution canvas sign plate: Authentic Touge Monument typography
     const canvas = document.createElement('canvas')
@@ -288,7 +245,6 @@ export class JindevLandmark {
 
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
-    this.textures.add(texture)
 
     const signMat = new MeshStandardMaterial({
       map: texture,
@@ -297,16 +253,22 @@ export class JindevLandmark {
     })
     const signMesh = new Mesh(new PlaneGeometry(8.1, 2.25), signMat)
     signMesh.name = 'JINDEV touge monument sign'
-    signMesh.position.set(28, 7.85, 69.2)
+    signMesh.position.set(28, top + 1.45, siteZ - .22)
     signMesh.rotation.y = Math.PI
     this.root.add(signMesh)
 
-    // 3. Turnout Scenic Lookout Deck Amenities (at the car turnout level: y ~ 0.15 - 0.5, z: 51 - 56)
-    // Timber look-out rest benches facing the town and mountain
+    // A small timber terrace off the footpath, with the path itself kept open.
+    this.instance(box, this.materials.stoneBase, [24.5, -.007, 57.55], [4.1, .146, 2.8], [0, 0, 0], false)
+    for (let i = 0; i < 11; i++) {
+      this.instance(box, this.materials.timberWarm, [24.5, .105, 56.32 + i * .247],
+        [4.06, .082, .24], [0, 0, 0], false)
+    }
+    this.solids.push({ name: 'JINDEV timber terrace', kind: 'secondary', x: 24.5, z: 57.55, y: .03,
+      width: 4.1, depth: 2.8, height: .23, yaw: 0 })
     const lookoutBenches: [number, number, number, number][] = [
-      [27.5, 0.22, 53.8, Math.PI],
-      [31.2, 0.22, 53.8, Math.PI],
-      [24.5, 0.22, 57.5, Math.PI * 0.75],
+      [27.5, -.08, 55.5, Math.PI],
+      [33.7, -.08, 55.8, Math.PI],
+      [24.5, .146, 57.5, Math.PI * .75],
     ]
     for (const [bx, by, bz, byaw] of lookoutBenches) {
       // Concrete plinth
@@ -319,23 +281,21 @@ export class JindevLandmark {
     }
 
     // Scenic viewpoint tourist binoculars (Kankou bouenkyou)
-    for (const [tx, tz, tyaw] of [[29.3, 52.4, Math.PI * 0.95], [33.5, 52.6, Math.PI * 0.92]] as const) {
+    for (const [tx, tz, tyaw] of [[27.15, 52.5, Math.PI * 0.95], [33.5, 52.6, Math.PI * 0.92]] as const) {
       // Base post
-      this.instance(cyl, this.materials.metalDark, [tx, 0.65, tz], [0.1, 1.1, 0.1], [0, 0, 0], false)
+      this.instance(cyl, this.materials.metalDark, [tx, .47, tz], [0.1, 1.1, 0.1], [0, 0, 0], false)
       // Mount head & binocular barrels
-      this.instance(box, this.materials.metalDark, [tx, 1.25, tz], [0.28, 0.22, 0.32], [-0.15, tyaw, 0], false)
+      this.instance(box, this.materials.metalDark, [tx, 1.04, tz], [0.28, 0.22, 0.32], [-0.15, tyaw, 0], false)
       for (const sign of [-1, 1]) {
-        this.instance(cyl, this.materials.metalDark, [tx + sign * 0.09, 1.28, tz - 0.08], [0.065, 0.42, 0.065], [Math.PI * 0.45, tyaw, 0], false)
+        this.instance(cyl, this.materials.metalDark, [tx + sign * 0.09, 1.07, tz - 0.08], [0.065, 0.42, 0.065], [Math.PI * 0.45, tyaw, 0], false)
       }
     }
 
-    // Rustic stone retaining wall terracing the hillside just above the turnout
-    for (let seg = 0; seg < 10; seg++) {
-      const rx = 22 + seg * 1.5
-      const rz = 52.5 + seg * 0.35
-      const ry = 0.45 + (seg % 3) * 0.06
-      this.instance(box, this.materials.stoneBase, [rx, ry, rz], [1.55, 0.85, 0.45], [0, 0.22, 0], true)
-      this.instance(box, this.materials.graniteMoss, [rx, ry + 0.45, rz], [1.6, 0.14, 0.52], [0, 0.22, 0], false)
+    // Keep a clear entrance between the retaining runs and the path.
+    for (const [x, z, width, yaw] of [[24.6, 53.9, 5.2, -.13], [34.5, 54.4, 3.6, .19]] as const) {
+      this.instance(box, this.materials.stoneBase, [x, .29, z], [width, .74, .43], [0, yaw, 0], false)
+      this.instance(box, this.materials.graniteMoss, [x, .68, z], [width + .08, .12, .5], [0, yaw, 0], false)
+      this.solids.push({ name: 'JINDEV lookout retaining wall', kind: 'wall', x, z, y: .32, width, depth: .43, height: .8, yaw })
     }
   }
 
@@ -352,11 +312,4 @@ export class JindevLandmark {
     this.batches.clear()
   }
 
-  dispose() {
-    this.root.removeFromParent()
-    this.textures.forEach(t => t.dispose())
-    for (const mat of Object.values(this.materials)) {
-      mat.dispose()
-    }
-  }
 }

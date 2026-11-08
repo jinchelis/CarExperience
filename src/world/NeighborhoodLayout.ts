@@ -2,6 +2,7 @@ import { perimeterSolids } from './WorldIntegrity.ts'
 import { Vector3 } from 'three'
 import { riverDistance, riverPoints, type RoadLoop } from './RoadLoop.ts'
 import type { RoadNetwork } from './RoadNetwork.ts'
+import { residentialAdditions } from './ResidentialKit.ts'
 
 export type SolidKind = 'architecture' | 'wall' | 'trunk' | 'bridge' | 'riverbank' | 'secondary'
 export interface Solid { name: string; kind: SolidKind; x: number; y: number; z: number; width: number; height: number; depth: number; yaw: number; pitch?:number }
@@ -26,6 +27,10 @@ export function createNeighborhoodLayout(road:RoadLoop, network?: RoadNetwork) {
     solids.push({name:store?'JINCHELIS shell':`House ${index}`,kind:'architecture',...p,y:p.height/2,height:p.height,yaw:p.yaw})
     if(!store)for(const side of [-1,1]){const q=localPoint(p,side*(p.width/2+1),0);solids.push({name:`Plot ${index} side wall ${side}`,kind:'wall',...q,y:.55,width:.18,height:1.1,depth:p.depth+2,yaw:p.yaw})}
     if(!store){const q=localPoint(p,-p.width/4,p.depth/2+1.3);solids.push({name:`Plot ${index} entrance wall`,kind:'wall',...q,y:.55,width:p.width/2,height:1.1,depth:.18,yaw:p.yaw})}
+    if (!store) for (const part of residentialAdditions(index,p.width,p.depth)) {
+      const q = localPoint(p,part.x,part.z)
+      solids.push({ ...part, ...q, name: `Plot ${index} ${part.name}`, yaw: p.yaw, kind: 'architecture' })
+    }
   })
   const center=road.bridgeProgress*road.length
   for(let d=-14;d<=14;d+=2){const s=road.sample((center+d)/road.length),yaw=Math.atan2(s.tangent.x,s.tangent.z);for(const side of [-1,1]){const x=s.position.x+s.tangent.z*side*5.1,z=s.position.z-s.tangent.x*side*5.1;solids.push({name:`Bridge rail ${side}/${d}`,kind:'bridge',x,y:s.position.y+.6,z,width:.16,height:1.2,depth:2.25,yaw})}}

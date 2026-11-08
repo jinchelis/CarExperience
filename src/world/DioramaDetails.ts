@@ -1,12 +1,13 @@
 import { roadsideClear } from './WorldIntegrity.ts'
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshStandardMaterial, Object3D, Vector3 } from 'three'
 import { riverDistance, riverPoints, type RoadLoop } from './RoadLoop.ts'
-import type { Plot } from './NeighborhoodLayout.ts'
+import type { Plot, Solid } from './NeighborhoodLayout.ts'
 import type { RoadNetwork } from './RoadNetwork.ts'
 
-/** Visual-only street furniture. Shared instances never enter the suspension collision world. */
+/** Batched street furniture with separate obstacle bounds for utility poles. */
 export class DioramaDetails {
   readonly root = new Group()
+  readonly solids: Solid[] = []
   private box = new BoxGeometry(1, 1, 1)
   private cylinder = new CylinderGeometry(1, 1, 1, 12)
   private dummy = new Object3D()
@@ -45,10 +46,13 @@ export class DioramaDetails {
     // A single coherent utility circuit, interrupted at the bridge instead of crossing its deck.
     for (let d = 8; d < road.length; d += 21) {
       const s = road.sample(d / road.length)
-      if (s.bridge) continue
+      if (Math.abs(d - road.bridgeProgress * road.length) < 28) continue
       const side = new Vector3(s.tangent.z, 0, -s.tangent.x).normalize(), p = s.position.clone().addScaledVector(side, -6.5)
       if (!roadsideClear(network ?? road,p.x,p.z,1.4) || riverDistance(p.x, p.z) < 8 || [-1.4,0,1.4].some(dx=>occupied(p.x+dx,0,p.z))) continue
+      p.y = -.08
       polePositions.push(p)
+      this.solids.push({ name: 'Main street utility pole', kind: 'trunk', x: p.x, y: p.y + 3.9, z: p.z,
+        width: .21, height: 7.8, depth: .21, yaw: 0 })
       this.add(this.cylinder, this.palette.stone, [p.x, p.y + 3.9, p.z], [.105, 7.8, .105])
       this.block([p.x, p.y + 7.05, p.z], [1.8, .12, .12], this.palette.dark)
       this.block([p.x, p.y + 6.1, p.z], [.35, .65, .3], this.palette.dark)
@@ -118,12 +122,12 @@ export class DioramaDetails {
             const out = new Vector3(-delta.z, 0, delta.x).normalize().multiplyScalar(side * 0.36)
             this.block([p.x + out.x, -0.72, p.z + out.z], [.12, .12, .18], this.palette.dark, yaw)
           }
-          // Japanese dark green river railing posts and rails
-          if (j % 2 === 0) {
-            const railOffset = new Vector3(-delta.z, 0, delta.x).normalize().multiplyScalar(side * 0.18)
-            this.block([p.x + railOffset.x, .45, p.z + railOffset.z], [.08, .9, .08], this.palette.canalRail, yaw)
+          // Inset service rail follows the same miter points as the coping.
+          // The continuous outer safety fence remains the physical boundary.
+          if (roadsideClear(road,p.x,p.z,step / 2,.1)) {
+            if (j % 2 === 0) this.block([p.x, .45, p.z], [.08, .9, .08], this.palette.canalRail, yaw)
             for (const ry of [.35, .82]) {
-              this.block([p.x + railOffset.x, ry, p.z + railOffset.z], [.05, .05, step * 2 + .04], this.palette.canalRail, yaw)
+              this.block([p.x, ry, p.z], [.05, .05, step + .025], this.palette.canalRail, yaw)
             }
           }
         }

@@ -1,4 +1,5 @@
-import { createHillGeometry, hillHeight, hills, perimeterSolids, roadsideClear } from './WorldIntegrity.ts'
+import { perimeterSolids, roadsideClear } from './WorldIntegrity.ts'
+import { createJindevGeometry, hillHeight } from './JindevTerrain.ts'
 import { Neighborhood } from './Neighborhood.ts'
 import { installEnvironmentCollision } from './EnvironmentCollision.ts'
 import { DioramaDetails } from './DioramaDetails.ts'
@@ -150,29 +151,21 @@ export class WorldFoundation {
     const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(p,3));g.setIndex(indices);g.computeVertexNormals();this.mesh(g,this.materials.grass,'Landscape apron beyond simulation bounds')
   }
   private makeMountains() {
-    const hill=createHillGeometry()
-    const positions = hill.getAttribute('position'), colors = []
-    const shade = new Color(0x1a2d1c), moss = new Color(0x354b2b), scree = new Color(0x484d48), rock = new Color(0x5e635e), ridge = new Color(0x818780)
-    const color = new Color()
+    const hill = createJindevGeometry()
+    const positions = hill.getAttribute('position'), normals = hill.getAttribute('normal'), colors = []
+    const meadow = new Color(0x31472c), moss = new Color(0x4a603a), rock = new Color(0x737c75)
+    const strata = new Color(0x444e4a), color = new Color(), cliff = new Color()
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i)
-      const strata = Math.sin(y * 30 + x * 9 + z * 7) * 0.08 + Math.cos(z * 18 + x * 4) * 0.04
-      const elev = Math.max(0, (y + 0.15) / 1.15)
-      const t = Math.max(0, Math.min(1, elev + strata))
-      if (t < 0.28) {
-        color.copy(shade).lerp(moss, t / 0.28)
-      } else if (t < 0.58) {
-        color.copy(moss).lerp(scree, (t - 0.28) / 0.3)
-      } else if (t < 0.82) {
-        color.copy(scree).lerp(rock, (t - 0.58) / 0.24)
-      } else {
-        color.copy(rock).lerp(ridge, (t - 0.82) / 0.18)
-      }
+      const seam = Math.sin(y * 1.1 + x * .21 - z * .12) * .25 + .56
+      cliff.copy(strata).lerp(rock, seam)
+      const exposed = Math.max(0, Math.min(.93, (1 - normals.getY(i)) * 3.1 + Math.max(0, y - 16) * .065))
+      color.copy(meadow).lerp(moss, Math.max(0, Math.min(1, .53 + Math.sin(x * .24 + z * .18) * .35)))
+        .lerp(cliff, exposed * Math.max(0, Math.min(1, (y - 4) / 9)))
       colors.push(color.r,color.g,color.b)
     }
     hill.setAttribute('color',new Float32BufferAttribute(colors,3))
-    const foothills = new MeshStandardMaterial({vertexColors:true,roughness:0.96})
-    for(const [x,y,z,sx,sy,sz] of hills){const m=this.mesh(hill,foothills,'JINDEV foothills');m.position.set(x,y,z);m.scale.set(sx,sy,sz)}
+    this.mesh(hill, new MeshStandardMaterial({ vertexColors:true, roughness:.96 }), 'JINDEV ridges and eroded foothills')
   }
   private sign(text:string,position:number[],width:number,height:number,yaw:number,color:string,background?:string) {
     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const ctx=canvas.getContext('2d')!
@@ -199,7 +192,11 @@ export class WorldFoundation {
   private flush() {for(const batch of this.batches.values()){const mesh=new InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((m,i)=>{mesh.setMatrixAt(i,m)});mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=batch.shadow;mesh.receiveShadow=true;mesh.computeBoundingSphere();mesh.name='Shared world kit batch';this.root.add(mesh)}this.batches.clear()}
   installPhysics(physics:VehiclePhysics) {
     installWorldSurfaces(physics,this.network,this.terrain)
-    installEnvironmentCollision(physics,[...this.neighborhood.layout.solids,...this.neighborhood.layout.secondary,...this.town.solids,...this.town.secondary])
+    installEnvironmentCollision(physics,this.collisionLayout)
+  }
+  get collisionLayout() {
+    return [...this.neighborhood.layout.solids,...this.neighborhood.layout.secondary,
+      ...this.town.solids,...this.town.secondary,...this.landmark.solids,...this.details.solids]
   }
   get dioramaBounds() {
     const bounds = new Box3().setFromObject(this.root)
@@ -217,7 +214,6 @@ export class WorldFoundation {
   }
   dispose() {
     this.disposed=true;this.root.removeFromParent();const geometries=new Set<BufferGeometry>(),materials=new Set<Material>()
-    this.landmark.dispose()
     for(const root of [this.root,...this.resources])root.traverse(o=>{if(o instanceof Mesh||o instanceof LineSegments){if(o instanceof InstancedMesh)o.dispose();geometries.add(o.geometry);(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>materials.add(m))}})
     geometries.forEach(g=>g.dispose());materials.forEach(m=>{if(m instanceof MeshStandardMaterial||m instanceof MeshBasicMaterial)m.map?.dispose();m.dispose()});this.textures.forEach(t=>t.dispose())
   }

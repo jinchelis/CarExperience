@@ -1,10 +1,11 @@
-import { Box3, BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type Material } from 'three'
+import { Box3, BoxGeometry, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, LOD, Matrix4, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, SRGBColorSpace, TextureLoader, Vector3, type Material } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createNeighborhoodLayout, localPoint, roadDistance, type Plot } from './NeighborhoodLayout.ts'
 import { riverDistance, type RoadLoop } from './RoadLoop.ts'
 import type { RoadNetwork } from './RoadNetwork.ts'
 import { inFootprint, type TownLayout } from './TownLayout.ts'
+import { createResidentialRoofs, residentialFamily, residentialAdditions } from './ResidentialKit.ts'
 
 /** Measured façade modules, complete shells and authored planting share one placement plan. */
 export class Neighborhood {
@@ -13,6 +14,8 @@ export class Neighborhood {
   readonly sources:Object3D[]=[]
   readonly audit:{name:string;min:number[];max:number[]}[]=[]
   private box=new BoxGeometry(1,1,1)
+  private shrub = new IcosahedronGeometry(1, 1)
+  private roofs = createResidentialRoofs()
   private batches=new Map<string,{geometry:BufferGeometry;material:Material;matrices:Matrix4[];shadow:boolean}>()
   private foliageLOD=new Map<BufferGeometry, BufferGeometry>()
   private dummy=new Object3D()
@@ -46,6 +49,8 @@ export class Neighborhood {
     postRed:new MeshStandardMaterial({color:0xb8382c,roughness:.7}),
     carportCanopy:new MeshStandardMaterial({color:0x8ba6b5,roughness:.35,metalness:.15}),
     carportFrame:new MeshStandardMaterial({color:0x42494c,roughness:.6}),
+    hedge:new MeshStandardMaterial({color:0x476b3d,roughness:.98}),
+    groundcover:new MeshStandardMaterial({color:0x677a43,roughness:.99}),
   }
   private road:RoadLoop
   private network?: RoadNetwork
@@ -57,7 +62,7 @@ export class Neighborhood {
     let b=this.batches.get(key);if(!b){b={geometry:g,material:m,matrices:[],shadow};this.batches.set(key,b)}b.matrices.push(matrix.clone())
   }
   private matrix(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx=1,sy=1,sz=1,ry=0,rx=0){const q=localPoint(p,x,z);this.dummy.position.set(q.x,y,q.z);this.dummy.rotation.set(rx,p.yaw+ry,0,'YXZ');this.dummy.scale.set(sx,sy,sz);this.dummy.updateMatrix();return this.dummy.matrix.clone()}
-  private block(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx:number,sy:number,sz:number,m:Material,rx=0){this.add(this.box,m,this.matrix(p,x,y,z,sx,sy,sz,0,rx))}
+  private block(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx:number,sy:number,sz:number,m:Material,rx=0,shadow=true){this.add(this.box,m,this.matrix(p,x,y,z,sx,sy,sz,0,rx),shadow)}
   private asset(source:Object3D,matrix:Matrix4,plaster?:Material,shadow=true){source.updateMatrixWorld(true);source.traverse(o=>{if(o instanceof Mesh){if(Array.isArray(o.material))throw new Error('Expected single-material imported primitive');this.add(o.geometry,plaster&&o.material===this.materials.plaster?plaster:o.material,new Matrix4().multiplyMatrices(matrix,o.matrixWorld),shadow)}})}
   async load(baseURL:string,hillHeight:(x:number,z:number)=>number){
     const ids=[36400,36399,36403,36409,30080,36417],loader=new GLTFLoader()
@@ -84,28 +89,24 @@ export class Neighborhood {
       if(p.store){this.store(p,assets[4]!);this.asset(assets[5]!,this.matrix(p,4.65,-.06,1.5,1,1,1,Math.PI/2));continue}
       const floors=p.height>6?3:2,level=2.7
       const palette=this.roofPalettes[p.index%this.roofPalettes.length]!
+      const family=residentialFamily(p.index)
       // Narrow detached homes and occasional three-storey apartments; all four sides finished.
       this.block(p,0,p.height/2,0,p.width-.3,p.height,p.depth-.3,p.index%3?this.materials.plaster:p.index%5===0?this.materials.yakisugi:this.materials.ivory)
       for(let f=0;f<floors;f++)for(const side of [0,1,2,3]){
         const front=side===0,back=side===2,width=front||back?p.width:p.depth
         const x=side===1?p.width/2:side===3?-p.width/2:0,z=front?p.depth/2:back?-p.depth/2:0
-        const source=f===0?assets[0]!:front?assets[2]!:assets[1]!
+        if (front && f === 0) continue
+        const balcony = front && (family.front === 'veranda' || family.front === 'window' && f === 1 || floors === 3 && f === 2)
+        const source=f===0?assets[0]!:balcony?assets[2]!:assets[1]!
         this.asset(source,this.matrix(p,x,f*level,z,width/4,level/(f===0?3.2:2.8),1,side*Math.PI/2),this.facadeColors[(p.index+(f===0?1:0))%this.facadeColors.length])
       }
-      this.block(p,-p.width*.34,1.15,p.depth/2+.15,.94,2.14,.12,this.materials.wood)
-      this.block(p,-p.width*.34,1.95,p.depth/2+.22,.65,.32,.04,this.materials.glass)
-      this.block(p,-p.width*.28,1.12,p.depth/2+.24,.035,.25,.06,this.materials.metal)
-      this.block(p,-p.width*.34,2.32,p.depth/2+.5,1.45,.09,.9,palette.roof)
-      // Ceramic seams, deep eaves, closed gables, gutters and downpipes in curated Japanese kawara palette.
-      const half=p.depth/2+.45,rise=1.05,angle=Math.atan2(rise,half),slope=Math.hypot(half,rise)
-      for(const side of [-1,1]){
-        this.block(p,0,p.height+.55,side*half/2,p.width+1,.16,slope,palette.roof,side*angle)
-        for(let x=-p.width/2-.35;x<p.width/2+.45;x+=.24)this.block(p,x,p.height+.65,side*half/2,.04,.045,slope,palette.tile,side*angle)
-        for(let row=1;row<7;row++){const z=side*half*row/7;this.block(p,0,p.height+1.13-rise*row/7,z,p.width+1,.035,.045,palette.tile)}
-        this.block(p,0,p.height+.05,side*(half+.03),p.width+1.06,.14,.14,this.materials.metal)
-      }
-      this.block(p,0,p.height+1.14,0,p.width+1.05,.16,.2,palette.tile)
-      const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute([-p.width/2,p.height,-p.depth/2,-p.width/2,p.height,p.depth/2,-p.width/2,p.height+1,0,p.width/2,p.height,p.depth/2,p.width/2,p.height,-p.depth/2,p.width/2,p.height+1,0],3));g.computeVertexNormals();this.add(g,this.materials.plaster,this.matrix(p,0,0,0))
+      this.frontage(p, palette.roof, assets[5]!)
+      const roof = this.roofs[family.roof]
+      const [width,depth,yaw] = family.transverse ? [p.depth,p.width,Math.PI / 2] : [p.width,p.depth,0]
+      const canopy = this.matrix(p,0,p.height,0,width+.94,family.rise,depth+.84,yaw)
+      this.add(roof.shell,palette.roof,canopy)
+      this.add(roof.trim,palette.tile,canopy,false)
+      if (roof.walls) this.add(roof.walls,this.materials.plaster,this.matrix(p,0,p.height-.045,0,width,family.rise-.03,depth,yaw))
       for(const side of [-1,1])this.block(p,side*(p.width/2+.12),p.height/2,-p.depth/2-.13,.09,p.height,.09,this.materials.metal)
       // Ground AC unit
       this.asset(assets[3]!,this.matrix(p,p.width/2+.28,-.06,-.8,.75,.65,.75,Math.PI/2))
@@ -122,18 +123,7 @@ export class Neighborhood {
       // Flat paving continues through the gate
       this.block(p,p.width/4,.032,p.depth/2+1.3,p.width/2-.2,.015,1.8,this.materials.white)
       this.block(p,p.width/4,.045,p.depth/2+1.3,p.width/2-.27,.02,1.75,this.materials.paving)
-      // Japanese suburban carport canopy over parking driveway
-      if(p.index%4!==1){
-        const driveW=p.width/2-.22
-        this.block(p,p.width/4,2.25,p.depth/2+1.35,driveW,.03,2.3,this.materials.carportCanopy)
-        this.block(p,p.width/4-driveW/2+.06,1.12,p.depth/2+2.35,.065,2.25,.065,this.materials.carportFrame)
-        this.block(p,p.width/4+driveW/2-.06,1.12,p.depth/2+2.35,.065,2.25,.065,this.materials.carportFrame)
-      }
-      // Parked city bicycle under driveway/entrance
-      if(p.index%2===0){
-        this.asset(assets[5]!,this.matrix(p,p.width/4-.35,-.05,p.depth/2+1.15,.88,.88,.88,Math.PI/2),undefined,false)
-      }
-      for(let z=-p.depth/2;z<p.depth/2+2;z+=.8)this.block(p,-p.width/2-.7,.04,z,.48,.02,.52,this.materials.ivory)
+      this.garden(p)
     }
     for(const s of this.layout.secondary)this.block(s,0,s.y,0,s.width,s.height,s.depth,this.materials.paving,s.pitch??0)
     for(const s of this.layout.solids){if(s.kind==='architecture'||s.kind==='bridge'||s.name.startsWith('Woodland retaining'))continue;const p={x:s.x,z:s.z,yaw:s.yaw}
@@ -146,6 +136,65 @@ export class Neighborhood {
       this.asset(vending, this.matrix(shop, shop.width / 2 + .52, -.05, shop.depth / 2 + .68, .78, .9, .8), undefined, false)
     await this.vegetation(baseURL,hillHeight)
     this.flush()
+  }
+  private frontage(p: Plot, roof: Material, bike: Object3D) {
+    const family = residentialFamily(p.index), w = p.width, face = p.depth / 2
+    const door = family.front === 'entry' ? -w * .218 : -w * .31
+    this.block(p,0,1.25,face-.07,w-.06,2.5,.22,family.front === 'veranda' ? this.materials.yakisugi : this.materials.plaster)
+    this.block(p,door,1.09,face+.055,1.01,2.16,.10,this.materials.wood)
+    this.block(p,door+.3,1.1,face+.12,.05,.32,.055,this.materials.metal,0,false)
+    this.block(p,door,2.33,face+.38,1.72,.12,.93,roof)
+    for (const part of residentialAdditions(p.index,w,p.depth)) {
+      const service = part.name === 'service wing'
+      const surface = service ? this.materials.ivory : part.name === 'entry wing' ? this.materials.yakisugi : this.materials.carportFrame
+      this.block(p,part.x,part.y,part.z,part.width,part.height,part.depth,surface)
+      if (service) {
+        this.block(p,part.x,2.28,part.z,part.width+.28,.13,part.depth+.35,roof,-.045)
+        this.block(p,part.x,1.35,part.z-part.depth/2-.028,part.width*.56,.85,.055,this.materials.glass,0,false)
+      }
+    }
+    if (family.front === 'garage') {
+      this.block(p,w*.23,1.06,face+.08,w*.45,2.12,.16,this.materials.carportFrame)
+      for (let y=.26;y<2;y+=.22)
+        this.block(p,w*.23,y,face+.174,w*.43,.036,.045,this.materials.metal,0,false)
+      this.block(p,w*.25,2.31,face+1.18,w*.5+.43,.10,2.24,this.materials.carportCanopy,-.034)
+    } else {
+      const double = family.front === 'window'
+      for (const x of double ? [w*.06,w*.31] : [w*.21]) {
+        const span = w * (double ? .2 : .42)
+        this.block(p,x,1.45,face+.105,span+.14,1.41,.13,this.materials.wood)
+        this.block(p,x,1.45,face+.179,span,1.26,.04,this.materials.glass,0,false)
+        this.block(p,x,1.45,face+.206,.04,1.26,.03,this.materials.metal,0,false)
+      }
+      if (family.front === 'veranda') {
+        this.block(p,w*.15,.16,face+.52,w*.59,.32,.98,this.materials.cedar)
+        this.block(p,w*.15,.07,face+1.09,w*.5,.15,.27,this.materials.paving)
+      }
+    }
+    // Set the bicycle parallel to the wall, on the garden side of the gate.
+    if (p.index % 5 === 2 || p.index % 7 === 5)
+      this.asset(bike,this.matrix(p,-w*.30,-.067,face+.83,.73,.73,.73),undefined,false)
+  }
+  private garden(p: Plot) {
+    const x = -p.width / 2 - .56
+    if (p.index % 3 !== 1) {
+      this.block(p,x,-.058,-.53,.68,.045,3.6,this.materials.paving,0,false)
+      for (let i=0;i<6;i++) {
+        const size = .25 + (i+p.index)%3 * .046
+        this.add(this.shrub,i%3===0?this.materials.groundcover:this.materials.hedge,
+          this.matrix(p,x,.19+size*.13,-2.05+i*.59,size*.97,size*1.18,size*1.3,i*.8),false)
+      }
+    } else {
+      for (let i=0;i<5;i++) this.block(p,x,-.045,-1.66+i*.73,.42,.064,.53,this.materials.ivory,0,false)
+    }
+    if (p.index % 4 !== 2) {
+      const face = p.depth / 2
+      this.block(p,-p.width*.39,.05,face+1.59,.92,.23,.42,this.materials.yakisugi,0,false)
+      for (const offset of [-.24,0,.25]) this.add(this.shrub,this.materials.groundcover,
+        this.matrix(p,-p.width*.39+offset,.22,face+1.59,.17,.19,.17),false)
+      // Short slatted entrance screen over the protected half of the frontage.
+      for (let i=0;i<5;i++) this.block(p,-p.width*.43+i*.145,1.19,face+1.3,.052,.30,.085,this.materials.cedar,0,false)
+    }
   }
   private store(p:Plot,vending:Object3D){
     this.block(p,0,1.9,0,8,3.8,6,this.materials.plaster)
@@ -193,12 +242,13 @@ export class Neighborhood {
       if(riverDistance(cx,cz)>7&&riverDistance(cx,cz)<18) points.push([cx,cz])
     }
     // Hillside forest stands clustered around foothill draws and contours (no rigid grid)
-    const hillClusters: [number, number, number][] = [[12, 78, 9], [32, 85, 12], [-10, 88, 10], [55, 95, 12], [2, 102, 11]]
+    const hillClusters: [number, number, number][] = [[9, 74, 7], [43, 78, 7], [-10, 83, 9], [52, 99, 7], [2, 102, 9]]
     for(const [hcx, hcz, radius] of hillClusters){
       for(let k=0;k<14;k++){
         const angle=random()*Math.PI*2, r=Math.sqrt(random())*radius
         const x=hcx+Math.cos(angle)*r, z=hcz+Math.sin(angle)*r
-        if(hillHeight(x,z)>1.5) points.push([x,z])
+        const height = hillHeight(x,z)
+        if(height > .5 && height < 12) points.push([x,z])
       }
     }
     // Residential perimeter and neighborhood green pockets
@@ -210,7 +260,7 @@ export class Neighborhood {
     }
     let planted=0;const plantedCenters:{x:number;z:number}[]=[]
     const plant=(x:number,z:number,variant:number,scale:number,yaw:number,shadow:boolean)=>{
-      const t=trees[variant]!,height=hillHeight(x,z),matrix=this.matrix({x,z,yaw},0,height,0,scale,scale,scale)
+      const t=trees[variant]!,surface=hillHeight(x,z),height=surface>0?surface-.13:-.08,matrix=this.matrix({x,z,yaw},0,height,0,scale,scale,scale)
       this.add(t.trunk,bark,matrix,shadow);this.add(t.crown,variant===3?blossom:leaf,matrix,shadow)
       this.layout.solids.push({name:`Tree trunk ${planted}`,kind:'trunk',x,y:height+1.25*scale,z,width:.28*scale,height:2.5*scale,depth:.28*scale,yaw:0})
       plantedCenters.push({x,z});planted++
@@ -227,7 +277,7 @@ export class Neighborhood {
       const variant=riverDistance(x!,z!)<22?(index%2===0?3:2):index%11===0?3:index%3
       plant(x!,z!,variant,.78+random()*.22,random()*Math.PI*2,index<45)
     }
-    for(const p of this.layout.plots){if(p.store)continue
+    for(const p of this.layout.plots){if(p.store||residentialFamily(p.index).front==='entry')continue
       const q=localPoint(p,-p.width/2+.8,p.depth/2+.62)
       this.block(p,-p.width/2+.8,.1,p.depth/2+.62,.65,.33,.65,this.materials.wood)
       this.add(trees[0]!.crown,leaf,this.matrix({x:q.x,z:q.z,yaw:p.yaw},0,-.02,0,.16,.13,.16),false)

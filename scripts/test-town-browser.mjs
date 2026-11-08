@@ -18,7 +18,23 @@ try {
   })
   await page.goto(process.env.WORLD_URL ?? 'http://127.0.0.1:5173')
   await page.waitForFunction(() => window.experience?.cameras, null, { timeout: 120000 })
+  const landmarkSolids = await page.evaluate(() => {
+    const { world, physics } = window.experience
+    if (!world.collisionLayout) return null // The matched handoff baseline predates this layout.
+    const expected = world.collisionLayout.filter(s => /JINDEV (outcrop|cedar trunk|monument footing|timber terrace)|Main street utility pole/.test(s.name))
+    const colliders = []
+    physics.world.colliders.forEach(collider => colliders.push(collider.translation()))
+    return { count: expected.length, missing: expected.filter(s => !colliders.some(p =>
+      Math.hypot(s.x-p.x,s.y-p.y,s.z-p.z)<.002)).map(s => s.name) }
+  })
+  if (landmarkSolids) {
+    assert.ok(landmarkSolids.count > 25)
+    assert.deepEqual(landmarkSolids.missing, [])
+  }
   const views = [
+    { name: 'JINDEV ridge panorama', route: 0, progress: .22, eye: [75, 29, 30], target: [26, 11, 98] },
+    { name: 'Original residential', route: 0, progress: .047, eye: [14, 7.5, 18], target: [-3, 2.4, 10] },
+    { name: 'Canal bridge approach', route: 0, progress: .275, eye: [37, 7.5, 57], target: [49, 1.8, 48] },
     { name: 'JINCHELIS shopping street', route: 0, progress: .103, eye: [17, 8, 47], target: [-4, 2, 32] },
     { name: 'Aoba residential', route: 1, progress: .31, eye: [167, 16, 42], target: [139, 3, 21] },
     { name: 'Market Lane', route: 2, progress: .7, eye: [99, 7.4, -19], target: [119, 1.9, -8] },
@@ -141,9 +157,9 @@ try {
   }
   await page.evaluate(() => window.experience.dispose())
   assert.deepEqual(errors, [])
-  const report = { profile, inventory }
+  const report = { profile, inventory, landmarkSolids }
   if (output) writeFileSync(output + '/town-profile.json', JSON.stringify(report, null, 2))
-  console.log('PASS 12 district views, native drive/brake/reverse, three loaded-town recoveries and disposal')
+  console.log(`PASS ${views.length} district views, native drive/brake/reverse, three loaded-town recoveries and disposal`)
   console.log(JSON.stringify(report, null, 2))
 } finally {
   await browser.close()

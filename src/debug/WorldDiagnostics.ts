@@ -18,7 +18,7 @@ export class WorldDiagnostics {
     const collisionToggle=document.createElement('input');collisionToggle.type='checkbox';collisionToggle.onchange=()=>this.collision.visible=collisionToggle.checked
     const collisionLabel=document.createElement('label');collisionLabel.textContent='Environment collision (blue paving / orange solids) ';collisionLabel.append(collisionToggle);this.element.append(collisionLabel)
     const box=new BoxGeometry(1,1,1),trunk=new CylinderGeometry(.5,.5,1,12),solidMaterial=new MeshBasicMaterial({color:0xff9c48,wireframe:true}),surfaceMaterial=new MeshBasicMaterial({color:0x57bbff,wireframe:true})
-    for(const s of [...world.neighborhood.layout.solids,...world.neighborhood.layout.secondary,...world.town.solids,...world.town.secondary]){const m=new Mesh(s.kind==='trunk'?trunk:box,s.kind==='secondary'?surfaceMaterial:solidMaterial);m.name=s.name;m.position.set(s.x,s.y,s.z);m.rotation.set(s.pitch??0,s.yaw,0,'YXZ');m.scale.set(s.width,s.height,s.depth);this.collision.add(m)}
+    for(const s of world.collisionLayout){const m=new Mesh(s.kind==='trunk'?trunk:box,s.kind==='secondary'?surfaceMaterial:solidMaterial);m.name=s.name;m.position.set(s.x,s.y,s.z);m.rotation.set(s.pitch??0,s.yaw,0,'YXZ');m.scale.set(s.width,s.height,s.depth);this.collision.add(m)}
     this.collision.visible=false;world.root.add(this.collision)
     const select=document.createElement('select')
     const zones = [{name:'Residential', route:world.road, progress:.015}, {name:'Bridge', route:world.road, progress:world.road.bridgeProgress},

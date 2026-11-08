@@ -1,6 +1,7 @@
 import { roadsideClear } from './WorldIntegrity.ts'
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, MeshStandardMaterial, Object3D, Vector3 } from 'three'
 import { riverDistance, riverPoints, type RoadLoop } from './RoadLoop.ts'
+import { canalStones } from './CanalWater.ts'
 import type { Plot, Solid } from './NeighborhoodLayout.ts'
 import type { RoadNetwork } from './RoadNetwork.ts'
 
@@ -143,15 +144,7 @@ export class DioramaDetails {
       }
     }
     // Riverbed natural stones and boulder clusters emerging from the shallow canal water
-    const riverStones: [number, number, number, number, number][] = [
-      [52, -1.05, 14, 1.2, 0.8],
-      [56, -1.02, 28, 1.4, 0.9],
-      [54, -0.98, 45, 1.1, 0.7],
-      [55, -1.04, 62, 1.3, 1.0],
-      [59, -1.02, 85, 1.5, 0.9],
-      [64, -1.06, 98, 1.2, 0.8],
-    ]
-    for (const [sx, sy, sz, scale, yaw] of riverStones) {
+    for (const [sx, sy, sz, scale, yaw] of canalStones) {
       this.block([sx, sy, sz], [scale * 1.1, 0.45, scale * 0.85], this.palette.riverStone, yaw)
       this.block([sx + 0.5, sy - 0.08, sz + 0.3], [scale * 0.6, 0.3, scale * 0.5], this.palette.riverStone, yaw + 1.2)
       // Water reeds cluster beside river stones

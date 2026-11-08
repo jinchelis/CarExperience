@@ -7,6 +7,25 @@ import type { RoadNetwork } from './RoadNetwork.ts'
 import { inFootprint, type TownLayout } from './TownLayout.ts'
 import { createResidentialRoofs, residentialFamily, residentialAdditions } from './ResidentialKit.ts'
 
+function sway(material: MeshStandardMaterial, time: { value: number }, shrub = false) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.windTime = time
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float windTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec2 root = instanceMatrix[3].xz;
+          float phase = windTime * .88 + dot(root, vec2(.097, .123));
+          float bend = smoothstep(${shrub ? '-.68, 1.' : '.85, 4.'}, position.y);
+          transformed.xz += bend * vec2(
+            .075 * sin(phase) + .024 * sin(phase * 1.79),
+            .048 * cos(phase * .82));
+        #endif
+      `)
+  }
+  material.customProgramCacheKey = () => shrub ? 'garden-shrub-sway' : 'crown-and-upper-limb-sway'
+}
+
 /** Measured façade modules, complete shells and authored planting share one placement plan. */
 export class Neighborhood {
   readonly root=new Group()
@@ -18,6 +37,7 @@ export class Neighborhood {
   private roofs = createResidentialRoofs()
   private batches=new Map<string,{geometry:BufferGeometry;material:Material;matrices:Matrix4[];shadow:boolean}>()
   private foliageLOD=new Map<BufferGeometry, BufferGeometry>()
+  private readonly windTime: { value: number }
   private dummy=new Object3D()
   private facadeColors=[0xe6dfcf,0xc3baa7,0xc2c8c4,0x89958f,0xd7cec1,0x352e28].map(color=>new MeshStandardMaterial({color,roughness:.95}))
   private roofPalettes = [
@@ -55,7 +75,13 @@ export class Neighborhood {
   private road:RoadLoop
   private network?: RoadNetwork
   private town?: TownLayout
-  constructor(road:RoadLoop, network?:RoadNetwork, town?:TownLayout){this.road=road;this.network=network;this.town=town;this.layout=createNeighborhoodLayout(road,network);this.root.name='Japanese homes / measured modular neighborhood'}
+  constructor(road:RoadLoop, network?:RoadNetwork, town?:TownLayout, windTime = { value: 0 }) {
+    this.road=road;this.network=network;this.town=town;this.layout=createNeighborhoodLayout(road,network)
+    this.windTime = windTime
+    this.root.name='Japanese homes / measured modular neighborhood'
+    sway(this.materials.hedge, windTime, true)
+    sway(this.materials.groundcover, windTime, true)
+  }
   private add(g:BufferGeometry,m:Material,matrix:Matrix4,shadow=true){
     const cell=this.foliageLOD.has(g)?`/${Math.floor(matrix.elements[12]!/72)}/${Math.floor(matrix.elements[14]!/72)}`:''
     const key=g.uuid+m.uuid+shadow+cell
@@ -217,6 +243,7 @@ export class Neighborhood {
     const leaf=new MeshStandardMaterial({map,alphaTest:.45,side:DoubleSide,roughness:.95,color:0xc4de94})
     const blossom=new MeshStandardMaterial({color:0xf1c5d4,side:DoubleSide,roughness:1})
     const bark=new MeshStandardMaterial({color:0x71604d,roughness:1})
+    for (const material of [leaf, blossom, bark]) sway(material, this.windTime)
     let seed=781;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
     const trees:{trunk:BufferGeometry;crown:BufferGeometry}[]=[]
     for(let variant=0;variant<4;variant++){

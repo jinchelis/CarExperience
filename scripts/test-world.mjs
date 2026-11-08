@@ -5,6 +5,7 @@ import { RoadLoop, riverDistance } from '../src/world/RoadLoop.ts'
 import { createTerrainGeometry, installWorldSurfaces } from '../src/world/WorldSurfaces.ts'
 import { VehiclePhysics } from '../src/car/VehiclePhysics.ts'
 import { CarState } from '../src/car/CarState.ts'
+import { canalLevel, createCanalWater } from '../src/world/CanalWater.ts'
 
 const road=new RoadLoop(),terrain=createTerrainGeometry(),ribbon=road.ribbon()
 assert.ok(road.length>250&&road.length<400)
@@ -15,6 +16,26 @@ for(let i=0;i<1024;i++){const s=road.sample(i/1024);assert.ok(s.position.toArray
 assert.ok(maxGrade<.14)
 assert.ok(riverDistance(road.sample(road.bridgeProgress).position.x,road.sample(road.bridgeProgress).position.z)<2)
 const normals=ribbon.getAttribute('normal');for(let i=0;i<normals.count;i++)assert.ok(normals.getY(i)>.95,'road triangles point up')
+const water = createCanalWater({ value: 0 })
+const waterPosition = water.geometry.getAttribute('position')
+const waterNormals = water.geometry.getAttribute('normal')
+const edges = new Map()
+for (let i = 0; i < water.geometry.index.count; i += 3) {
+  const triangle = [0, 1, 2].map(j => water.geometry.index.getX(i + j))
+  for (const [j, a] of triangle.entries()) {
+    const b = triangle[(j + 1) % 3]
+    const key = [Math.min(a, b), Math.max(a, b)].join('/')
+    edges.set(key, (edges.get(key) ?? 0) + 1)
+  }
+}
+assert.ok([...edges.values()].every(count => count === 1 || count === 2), 'one connected water ribbon without overlaps')
+assert.equal(waterPosition.count - edges.size + water.geometry.index.count / 3, 1, 'a continuous canal surface without internal holes')
+for (let i = 0; i < waterPosition.count; i++) {
+  assert.ok(Math.abs(waterPosition.getY(i) - canalLevel) < 1e-6 && waterNormals.getY(i) > .99)
+  assert.ok(riverDistance(waterPosition.getX(i), waterPosition.getZ(i)) < 4.75, 'miters stay below the bank slope')
+}
+water.geometry.dispose()
+water.material.dispose()
 const physics=await VehiclePhysics.create(),state=new CarState();installWorldSurfaces(physics,road,terrain)
 const run=t=>{for(let i=0;i<t*60;i++)physics.update(1/60,state)}
 for(const u of [.015,.085,.2,road.bridgeProgress-20/road.length,road.bridgeProgress,road.bridgeProgress+20/road.length,.48,.65,.78,.92]){

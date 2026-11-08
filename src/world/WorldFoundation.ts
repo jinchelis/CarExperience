@@ -6,19 +6,20 @@ import { DioramaDetails } from './DioramaDetails.ts'
 import { Box3, BoxGeometry, CatmullRomCurve3, TubeGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh,  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, RepeatWrapping, Vector3, type Material } from 'three'
 import { createAsphalt, createTerrainGeometry, createVergeSections, installWorldSurfaces } from './WorldSurfaces.ts'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
-import { RoadLoop, riverPoints, worldBounds } from './RoadLoop.ts'
+import { RoadLoop, worldBounds } from './RoadLoop.ts'
 import { RoadNetwork } from './RoadNetwork.ts'
 import { createTownLayout, floorHeight } from './TownLayout.ts'
 import { TownDistricts } from './TownDistricts.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { JindevLandmark } from './JindevLandmark.ts'
+import { createCanalWater } from './CanalWater.ts'
 
 /** Curated finite town. Kit sources are shared; world owns their resources. */
 export class WorldFoundation {
   readonly root = new Group()
   private details: DioramaDetails
   private landmark: JindevLandmark
-  private waterTime = { value: 0 }
+  private ambientTime = { value: 0 }
   readonly road = new RoadLoop()
   readonly network = new RoadNetwork(this.road)
   readonly town = createTownLayout(this.network)
@@ -27,12 +28,12 @@ export class WorldFoundation {
   readonly bounds = worldBounds
   readonly materials = {
     grass:new MeshStandardMaterial({color:0x5d853e,roughness:0.95}), road:new MeshStandardMaterial({color:0x39454b,roughness:.94}),
-    concrete:new MeshStandardMaterial({color:0xbcc1b8,roughness:1}), water:new MeshStandardMaterial({color:0x235f63,roughness:.18,metalness:.22}),
+    concrete:new MeshStandardMaterial({color:0xbcc1b8,roughness:1}),
     boundary:new MeshStandardMaterial({color:0x727d6b,roughness:1}),
     metal:new MeshStandardMaterial({color:0x646d6d,roughness:.75}), white:new MeshStandardMaterial({color:0xf5f0da,roughness:.8}),
     leaf:new MeshStandardMaterial({color:0x367742,roughness:1}), leafLight:new MeshStandardMaterial({color:0x578b40,roughness:1}), pink:new MeshStandardMaterial({color:0xe9a7bf,roughness:1}), bark:new MeshStandardMaterial({color:0x76634c,roughness:1}),
   }
-  readonly neighborhood = new Neighborhood(this.road, this.network, this.town)
+  readonly neighborhood = new Neighborhood(this.road, this.network, this.town, this.ambientTime)
   private boxGeometry = new BoxGeometry(1,1,1)
   private resources = new Set<Object3D>()
   private textures = new Set<CanvasTexture>()
@@ -80,7 +81,8 @@ export class WorldFoundation {
       const p = s.position.clone().addScaledVector(side, -3.7)
       this.box([p.x,p.y+.015,p.z],[.075,.012,1.25],marking,Math.atan2(s.tangent.x,s.tangent.z))
     }
-    this.makeRiver();this.makeBridge();this.makeMountains();this.makeIdentity();this.makeBoundary()
+    this.root.add(createCanalWater(this.ambientTime))
+    this.makeBridge();this.makeMountains();this.makeIdentity();this.makeBoundary()
     for(const s of perimeterSolids())this.box([s.x,s.y,s.z],[s.width,s.height,s.depth],this.materials.boundary,s.yaw)
   }
   private mesh(geometry:BufferGeometry,material:Material,name:string,shadow=false) {const m=new Mesh(geometry,material);m.name=name;m.receiveShadow=true;m.castShadow=shadow;this.root.add(m);return m}
@@ -100,12 +102,6 @@ export class WorldFoundation {
     const pos=this.roadGeometry.getAttribute('position'), uv=[]
     for(let i=0;i<pos.count;i++)uv.push(pos.getX(i)*1.5,pos.getZ(i)*1.5)
     this.roadGeometry.setAttribute('uv',new Float32BufferAttribute(uv,2))
-    this.materials.water.onBeforeCompile=shader=>{
-      shader.uniforms.waterTime=this.waterTime
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 waterPosition;').replace('#include <begin_vertex>','#include <begin_vertex>\nwaterPosition=position;')
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float waterTime; varying vec3 waterPosition;').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(normal+vec3(.055*sin(waterPosition.z*3.5+waterPosition.x*1.8+waterTime*.9)+.025*sin(waterPosition.x*6.0+waterTime*.5),.02*cos(waterPosition.x*8.0-waterTime),.045*sin(waterPosition.z*7.0-waterTime*.7)));')
-    }
-    this.materials.water.customProgramCacheKey=()=> 'suburban-ripples-v3'
     // Multi-tonal Japanese suburban ground texture with lawn, thatch, and soil variation
     const lawn=document.createElement('canvas');lawn.width=lawn.height=256
     const lc=lawn.getContext('2d')!;lc.fillStyle='#5b803b';lc.fillRect(0,0,256,256)
@@ -122,13 +118,7 @@ export class WorldFoundation {
     const grass=new CanvasTexture(lawn);grass.wrapS=grass.wrapT=RepeatWrapping;grass.repeat.set(12,16);grass.colorSpace=SRGBColorSpace;this.textures.add(grass);this.materials.grass.map=grass
 
   }
-  update(delta:number) { this.waterTime.value=(this.waterTime.value+Math.min(Math.max(delta,0),.1))%1000 }
-  private makeRiver() {
-    const p:number[]=[],idx:number[]=[]
-    for(let i=0;i<riverPoints.length;i++){const a=riverPoints[Math.max(0,i-1)]!,b=riverPoints[Math.min(riverPoints.length-1,i+1)]!,c=riverPoints[i]!,side=new Vector3(b[1]-a[1],0,a[0]-b[0]).normalize();for(const sign of [-1,1])p.push(c[0]+side.x*4.5*sign,-1.15,c[1]+side.z*4.5*sign);if(i<riverPoints.length-1){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}
-    const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();this.mesh(g,this.materials.water,'Canal / simple Bright Day water')
-    const pond=new Mesh(new CylinderGeometry(6,6,.1,32),this.materials.water);pond.position.set(50,-1.2,5);this.root.add(pond)
-  }
+  update(delta:number) { this.ambientTime.value+=Math.min(Math.max(delta,0),.1) }
   private makeBridge() {
     const center=this.road.bridgeProgress*this.road.length
     // Side fascias only: the continuous road and verges already form the deck top.

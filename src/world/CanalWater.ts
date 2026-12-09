@@ -11,7 +11,7 @@ export const canalStones = [
   [55, -1.04, 62, 1.3, 1], [59, -1.02, 85, 1.5, .9], [64, -1.06, 98, 1.2, .8],
 ] as const
 
-export function createCanalWater(time: { value: number }) {
+export function createCanalWater(time: { value: number }, atmosphere: { value: Vector3 } = { value: new Vector3() }) {
   const positions: number[] = [], uv: number[] = [], indices: number[] = []
   const sides: Vector3[] = []
   const push = (point: Vector3, across: number, along: number) => {
@@ -62,6 +62,7 @@ export function createCanalWater(time: { value: number }) {
   material.onBeforeCompile = shader => {
     shader.uniforms.canalTime = time
     shader.uniforms.canalStones = { value: stones }
+    shader.uniforms.canalAtmosphere = atmosphere
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vCanal; varying vec2 vCanalPosition;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCanal = uv; vCanalPosition = position.xz;')
@@ -69,6 +70,7 @@ export function createCanalWater(time: { value: number }) {
       .replace('#include <common>', `#include <common>
         uniform float canalTime;
         uniform vec2 canalStones[${stones.length}];
+        uniform vec3 canalAtmosphere;
         varying vec2 vCanal;
         varying vec2 vCanalPosition;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -77,6 +79,7 @@ export function createCanalWater(time: { value: number }) {
         float swell = sin(along * 1.54 + across * 4.2 + .7 * sin(along * .37));
         float ripples = sin(along * 5.7 - across * 18. + 1.8 * sin(along * .94 + across * 2.3));
         float fine = sin(along * 11.1 + across * 33.);
+        float rainDisturb = sin(vCanalPosition.x * 19. + canalTime * 9.) * sin(vCanalPosition.y * 23. - canalTime * 11.) * canalAtmosphere.z;
         float edge = smoothstep(.56, 1., abs(across));
         float wake = 0.;
         for (int i = 0; i < ${stones.length}; i++) {
@@ -87,15 +90,19 @@ export function createCanalWater(time: { value: number }) {
             wake += max(0., sin(r * 13. - canalTime * 3.1)) * tail * (1. - smoothstep(.6, 2.3, r));
           }
         }
-        vec3 waterTint = mix(vec3(.80, 1.08, 1.06), vec3(.46, .70, .70), edge);
-        diffuseColor.rgb *= waterTint * (1. + .082 * swell + .045 * ripples);
+        vec3 dayTint = mix(vec3(.80, 1.08, 1.06), vec3(.46, .70, .70), edge);
+        vec3 duskTint = mix(vec3(.95, .74, .68), vec3(.44, .38, .48), edge);
+        vec3 nightTint = mix(vec3(.34, .48, .66), vec3(.16, .24, .36), edge);
+        vec3 waterTint = mix(mix(dayTint, duskTint, canalAtmosphere.x), nightTint, canalAtmosphere.y);
+        diffuseColor.rgb *= waterTint * (1. + .082 * swell + .045 * ripples + .035 * rainDisturb);
         diffuseColor.rgb += vec3(.013, .027, .025) * wake;
       `)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-        vec3 rippleNormal = mat3(viewMatrix) * vec3(.046 * ripples + .021 * fine, 0., .061 * swell - .017 * fine);
+        vec3 rippleNormal = mat3(viewMatrix) * vec3(.046 * ripples + .021 * fine + .018 * rainDisturb, 0., .061 * swell - .017 * fine + .018 * rainDisturb);
         normal = normalize(normal + rippleNormal * (1. - edge * .55));
         float grazing = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.);
-        diffuseColor.rgb += vec3(.008, .013, .016) * grazing * grazing;
+        vec3 grazingColor = mix(mix(vec3(.008, .013, .016), vec3(.032, .018, .012), canalAtmosphere.x), vec3(.009, .014, .024), canalAtmosphere.y);
+        diffuseColor.rgb += grazingColor * grazing * grazing;
       `)
   }
   material.customProgramCacheKey = () => 'living-canal'

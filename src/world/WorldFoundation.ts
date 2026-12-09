@@ -25,6 +25,7 @@ export class WorldFoundation {
   private roadLighting: NightRoadLighting
   private nightLighting = 0
   private ambientTime = { value: 0 }
+  private canalAtmosphere = { value: new Vector3() }
   readonly road = new RoadLoop()
   readonly network = new RoadNetwork(this.road)
   readonly wildlife = new WildlifeCrossings(this.network)
@@ -88,7 +89,7 @@ export class WorldFoundation {
       const p = s.position.clone().addScaledVector(side, -3.7)
       this.box([p.x,p.y+.015,p.z],[.075,.012,1.25],marking,Math.atan2(s.tangent.x,s.tangent.z))
     }
-    this.root.add(createCanalWater(this.ambientTime), this.wildlife.root)
+    this.root.add(createCanalWater(this.ambientTime, this.canalAtmosphere), this.wildlife.root)
     this.makeBridge();this.makeMountains();this.makeIdentity();this.makeBoundary()
     this.makeLookout()
     this.roadLighting = new NightRoadLighting(this.makeRoadLamps())
@@ -129,12 +130,14 @@ export class WorldFoundation {
 
   }
   update(delta:number) { this.ambientTime.value+=Math.min(Math.max(delta,0),.1) }
-  setNightLighting(amount: number) {
-    if (amount === this.nightLighting) return
-    this.nightLighting = amount
-    this.roadLighting.setNight(amount)
-    this.neighborhood.setNight(amount)
-    this.districts.setNight(amount)
+  setNightLighting(amount: number, dusk = 0, rain = 0) {
+    this.canalAtmosphere.value.set(dusk, amount, rain)
+    const lamps = Math.min(1, amount + dusk * .58)
+    if (lamps === this.nightLighting) return
+    this.nightLighting = lamps
+    this.roadLighting.setNight(lamps)
+    this.neighborhood.setNight(lamps)
+    this.districts.setNight(lamps)
   }
   private makeRoadLamps() {
     const lamps: RoadLamp[] = [...this.details.lamps]

@@ -1,26 +1,34 @@
 import { Color, Fog, CubeCamera, DirectionalLight, HalfFloatType, Group, HemisphereLight, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, Scene, Texture, Vector3, WebGLCubeRenderTarget, type WebGLRenderer } from 'three'
 import { WorldSky } from '../world/WorldSky'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-const dayFog = new Color(0x88bee0), nightFog = new Color(0x293e55)
-const rainFog = new Color(0x778996)
-const daySun = new Color(0xfff5e9), nightSun = new Color(0xb2c8ff)
-const daySkyLight = new Color(0xc5e3ff), nightSkyLight = new Color(0xa1b9e8)
-const dayGroundLight = new Color(0x65774b), nightGroundLight = new Color(0x454a55)
+
+export type TimeOfDay = 'day' | 'dusk' | 'night'
+
+const dayFog = new Color(0x88bee0), duskFog = new Color(0x7c6678), nightFog = new Color(0x293e55)
+const cloudyFog = new Color(0x9cb0bd), rainFog = new Color(0x778996)
+const daySun = new Color(0xfff5e9), duskSun = new Color(0xffb574), nightSun = new Color(0xb2c8ff)
+const daySkyLight = new Color(0xc5e3ff), duskSkyLight = new Color(0x9a9cc4), nightSkyLight = new Color(0xa1b9e8)
+const dayGroundLight = new Color(0x65774b), duskGroundLight = new Color(0x4b3f47), nightGroundLight = new Color(0x454a55)
+const daySunOffset = new Vector3(30, 45, -25)
+const duskSunOffset = new Vector3(46, 17, -32)
+const nightMoonOffset = new Vector3(-14, 38, 22)
 const transitionSeconds = 2.4
 
 export class SceneManager {
   readonly scene = new Scene()
-  private sunOffset = new Vector3(30,45,-25)
+  private sunOffset = daySunOffset.clone()
   private fog = new Fog(0x88bee0, 300, 700)
   readonly vehicle = new Group()
   private environment
   readonly sky = new WorldSky()
   private environmentStrength = .8
-  isNight = false
+  timeOfDay: TimeOfDay = 'day'
+  duskBlend = 0
   nightBlend = 0
   headlightsRequested = false
   private duskPreview = false
   private rain = 0
+  private cloud = 0
   private ground = new Mesh(new PlaneGeometry(1, 1), new MeshStandardMaterial({ color: 0x202227, roughness: 0.9 }))
   private fill = new DirectionalLight(0xe5efff, 1.5)
   private hemisphere = new HemisphereLight(0xf4f6ff, 0x424044, 1)
@@ -43,6 +51,11 @@ export class SceneManager {
     this.fill.position.set(-3, 2, -4)
     this.scene.add(this.vehicle, this.ground, this.key, this.key.target, this.fill, this.hemisphere)
   }
+
+  /** Backwards-compatible night toggle getter/setter. */
+  get isNight() { return this.timeOfDay === 'night' }
+  set isNight(value: boolean) { this.timeOfDay = value ? 'night' : 'day' }
+
   fit(size: Vector3) {
     const span = Math.max(size.x, size.y, size.z)
     this.ground.scale.setScalar(span * 200)
@@ -73,23 +86,33 @@ export class SceneManager {
       this.applyLighting()
     } finally { this.vehicle.visible = visible; cube.dispose(); generator.dispose() }
   }
-  update(position: Vector3, overviewDistance = 0, delta = 0, rain = 0) {
-    const target = Number(this.isNight)
-    const lightingChanged = this.nightBlend !== target || this.rain !== rain
+  update(position: Vector3, overviewDistance = 0, delta = 0, rain = 0, cloud = 0) {
+    const targetDusk = this.timeOfDay === 'dusk' ? 1 : 0
+    const targetNight = this.timeOfDay === 'night' ? 1 : 0
+    const lightingChanged = this.duskBlend !== targetDusk || this.nightBlend !== targetNight || this.rain !== rain || this.cloud !== cloud
     this.rain = rain
-    if (this.nightBlend !== target) {
-      const step = MathUtils.clamp(delta, 0, .1) / transitionSeconds
-      this.nightBlend = this.isNight ? Math.min(1, this.nightBlend + step) : Math.max(0, this.nightBlend - step)
-      if (this.nightBlend >= .55) this.headlightsRequested = true
-      else if (this.nightBlend <= .40) this.headlightsRequested = false
+    this.cloud = cloud
+    const step = MathUtils.clamp(delta, 0, .1) / transitionSeconds
+    if (this.duskBlend !== targetDusk) {
+      this.duskBlend = targetDusk > this.duskBlend ? Math.min(1, this.duskBlend + step) : Math.max(0, this.duskBlend - step)
     }
+    if (this.nightBlend !== targetNight) {
+      this.nightBlend = targetNight > this.nightBlend ? Math.min(1, this.nightBlend + step) : Math.max(0, this.nightBlend - step)
+    }
+    // Hysteresis for automatic headlights: ON at >= 0.50 darkness, OFF at <= 0.35
+    const darkness = Math.min(1, this.nightBlend + this.duskBlend * .65 + this.cloud * .08 + this.rain * .14)
+    if (darkness >= .50) this.headlightsRequested = true
+    else if (darkness <= .35) this.headlightsRequested = false
+
     if (lightingChanged) this.applyLighting()
     // Keep the diorama visible when the overview backs beyond the normal horizon haze.
-    this.fog.near = Math.max(MathUtils.lerp(300, 145, this.nightBlend) * (1 - rain * .32), overviewDistance + 100)
-    this.fog.far = this.fog.near + MathUtils.lerp(400, 300, this.nightBlend)
+    const hazeFactor = 1 - Math.max(this.cloud * .14, this.rain * .32)
+    const baseNear = MathUtils.lerp(MathUtils.lerp(300, 210, this.duskBlend), 145, this.nightBlend)
+    this.fog.near = Math.max(baseNear * hazeFactor, overviewDistance + 100)
+    this.fog.far = this.fog.near + MathUtils.lerp(MathUtils.lerp(400, 340, this.duskBlend), 300, this.nightBlend)
     // Keep the useful shadow budget near the car, aligned to shadow texels.
     const texel = 70 / 2048
-    this.key.target.position.set(Math.round(position.x/texel)*texel,position.y,Math.round(position.z/texel)*texel)
+    this.key.target.position.set(Math.round(position.x / texel) * texel, position.y, Math.round(position.z / texel) * texel)
     this.key.position.copy(this.key.target.position).add(this.sunOffset)
   }
   /** Keep the development beam comparison independent of automatic headlights. */
@@ -97,23 +120,45 @@ export class SceneManager {
     this.duskPreview = enabled
     this.applyLighting()
   }
+  private blendColor(target: Color, day: Color, dusk: Color, night: Color, wDay: number, wDusk: number, wNight: number) {
+    target.setRGB(
+      day.r * wDay + dusk.r * wDusk + night.r * wNight,
+      day.g * wDay + dusk.g * wDusk + night.g * wNight,
+      day.b * wDay + dusk.b * wDusk + night.b * wNight,
+    )
+  }
   private applyLighting() {
-    const t = this.duskPreview ? 0 : MathUtils.smoothstep(this.nightBlend, 0, 1)
-    this.key.color.copy(daySun).lerp(nightSun, t)
-    this.hemisphere.color.copy(daySkyLight).lerp(nightSkyLight, t)
-    this.hemisphere.groundColor.copy(dayGroundLight).lerp(nightGroundLight, t)
-    this.key.intensity = this.duskPreview ? .25 : MathUtils.lerp(2.5, .48, t)
-    this.fill.intensity = this.duskPreview ? .10 : MathUtils.lerp(.45, .20, t)
-    this.hemisphere.intensity = this.duskPreview ? .18 : MathUtils.lerp(1.35, .58, t)
-    this.scene.environmentIntensity = this.duskPreview ? .12 : this.environmentStrength * MathUtils.lerp(1, .26, t)
-    this.fog.color.copy(dayFog).lerp(nightFog, t)
+    const duskT = this.duskPreview ? 0 : MathUtils.smoothstep(this.duskBlend, 0, 1)
+    const nightT = this.duskPreview ? 0 : MathUtils.smoothstep(this.nightBlend, 0, 1)
+    const dayRaw = Math.max(0, 1 - duskT - nightT)
+    const total = Math.max(.0001, dayRaw + duskT + nightT)
+    const wDay = dayRaw / total, wDusk = duskT / total, wNight = nightT / total
+
+    this.blendColor(this.key.color, daySun, duskSun, nightSun, wDay, wDusk, wNight)
+    this.blendColor(this.hemisphere.color, daySkyLight, duskSkyLight, nightSkyLight, wDay, wDusk, wNight)
+    this.blendColor(this.hemisphere.groundColor, dayGroundLight, duskGroundLight, nightGroundLight, wDay, wDusk, wNight)
+    this.blendColor(this.fog.color, dayFog, duskFog, nightFog, wDay, wDusk, wNight)
+    this.sunOffset.set(
+      daySunOffset.x * wDay + duskSunOffset.x * wDusk + nightMoonOffset.x * wNight,
+      daySunOffset.y * wDay + duskSunOffset.y * wDusk + nightMoonOffset.y * wNight,
+      daySunOffset.z * wDay + duskSunOffset.z * wDusk + nightMoonOffset.z * wNight,
+    )
+
+    this.key.intensity = this.duskPreview ? .25 : (2.5 * wDay + 1.28 * wDusk + .48 * wNight)
+    this.fill.intensity = this.duskPreview ? .10 : (.45 * wDay + .30 * wDusk + .20 * wNight)
+    this.hemisphere.intensity = this.duskPreview ? .18 : (1.35 * wDay + .84 * wDusk + .58 * wNight)
+    this.scene.environmentIntensity = this.duskPreview ? .12 : this.environmentStrength * (1 * wDay + .56 * wDusk + .26 * wNight)
+
     if (this.duskPreview) this.fog.color.set(0x111824)
     if (!this.duskPreview) {
-      this.key.intensity *= 1 - this.rain * .42
-      this.hemisphere.intensity *= 1 - this.rain * .1
-      this.fog.color.lerp(rainFog, this.rain * (1 - t) * .66)
+      const cloudAtten = 1 - this.cloud * .24
+      const rainAtten = 1 - this.rain * .24
+      this.key.intensity *= cloudAtten * rainAtten
+      this.hemisphere.intensity *= 1 - this.cloud * .06 - this.rain * .08
+      this.fog.color.lerp(cloudyFog, this.cloud * wDay * .45)
+      this.fog.color.lerp(rainFog, this.rain * (1 - wNight) * .62)
     }
-    this.sky.update(t, this.rain, this.duskPreview)
+    this.sky.update(nightT, this.rain, this.duskPreview, duskT, this.cloud)
   }
   dispose() {
     this.sky.dispose()
@@ -132,5 +177,3 @@ export class SceneManager {
     this.environment.dispose()
   }
 }
-
-

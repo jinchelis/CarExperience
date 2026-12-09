@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { Group, MathUtils, Vector3 } from 'three'
+import { Group, MathUtils, Quaternion, Vector3 } from 'three'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import { canalLevel } from './CanalWater.ts'
 import type { RoadNetwork } from './RoadNetwork.ts'
@@ -32,6 +32,7 @@ class CrossingZone {
   private cooldown: number
   private ground: number[][] = []
   private readonly probe = new Vector3()
+  private readonly footprintRotation = new Quaternion()
   private readonly wait: number
   private readonly rest: number
   private readonly yaw: number
@@ -44,6 +45,7 @@ class CrossingZone {
     this.tangent = sample.tangent.clone().setY(0).normalize()
     this.side = new Vector3(-this.tangent.z, 0, this.tangent.x)
     this.halfWidth = sample.width / 2
+    this.footprintRotation.setFromAxisAngle(new Vector3(0, 1, 0), Math.atan2(this.tangent.x, this.tangent.z))
     this.wait = this.halfWidth + waitOffset
     this.rest = this.halfWidth + restOffset
     this.cooldown = initialDelay
@@ -163,6 +165,16 @@ class CrossingZone {
     }
   }
 
+  overlapsFootprint(position: Vector3, rotation: Quaternion, shape: RAPIER.Cuboid) {
+    if (this.phase !== 'crossing' || this.occupying === 0) return false
+    // Extend the crossing through the whole chassis height to test its ground projection,
+    // including candidates whose landing rotation is pitched.
+    const { x, y, z } = shape.halfExtents
+    const footprint = new RAPIER.Cuboid(this.halfWidth, Math.hypot(x, y, z), this.halfLength)
+    const center = { x: this.center.x, y: position.y, z: this.center.z }
+    return footprint.intersectsShape(center, this.footprintRotation, shape, position, rotation)
+  }
+
   pathDistance(horizon: number, sample: PathSample) {
     let previous = 0, previousAlong = 0
     for (let distance = 0; ; distance = Math.min(horizon, distance + 1.8)) {
@@ -226,6 +238,10 @@ export class WildlifeCrossings {
       const yaw = Math.atan2(1.18 * Math.cos(phase), -3.75 * Math.sin(phase))
       bird.pose(dt, this.elapsed + i, 0, yaw, true)
     }
+  }
+
+  overlapsOccupiedCrossing(position: Vector3, rotation: Quaternion, shape: RAPIER.Cuboid) {
+    return this.zones.some(zone => zone.overlapsFootprint(position, rotation, shape))
   }
 
   distance(position: XYZ, horizon: number, minimumSafe: number, sample: PathSample) {

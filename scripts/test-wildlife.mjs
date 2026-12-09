@@ -4,6 +4,7 @@ import { Quaternion, Vector3 } from 'three'
 import { AutoCruise } from '../src/car/AutoCruise.ts'
 import { CarState } from '../src/car/CarState.ts'
 import { noseLength } from '../src/car/CruiseObstacle.ts'
+import { chassisBoxes } from '../src/car/DrivingConfig.ts'
 import { findRecoveryPose } from '../src/car/VehicleRecovery.ts'
 import { VehiclePhysics } from '../src/car/VehiclePhysics.ts'
 import { canalLevel } from '../src/world/CanalWater.ts'
@@ -93,6 +94,49 @@ try {
   assert.equal(secondSite.occupying, 0)
   assert.equal(state.brake, 0)
 
+  const active = setup(main, .32)
+  const [crossing] = active.wildlife.zones
+  assert.ok(active.wildlife.request(crossing.id))
+  active.cruise.toggle()
+  for (let step = 0; step < 2000 && !crossing.occupying; step++) active.tick()
+  assert.ok(crossing.occupying > 0 && active.cruise.yieldingToWildlife)
+
+  // Measure the whole chassis against the crossing's longitudinal boundaries.
+  function clearanceFromCrossing({ position, rotation }) {
+    const localTangent = crossing.tangent.clone().applyQuaternion(rotation.clone().invert())
+    const offset = position.clone().sub(crossing.center).dot(crossing.tangent)
+    const intervals = chassisBoxes.map(({ center, half }) => {
+      const midpoint = offset + new Vector3(...center).dot(localTangent)
+      const extent = half.reduce((sum, value, i) => sum + value * Math.abs(localTangent.getComponent(i)), 0)
+      return [midpoint - extent, midpoint + extent]
+    })
+    return Math.max(Math.min(...intervals.map(([min]) => min)), -Math.max(...intervals.map(([, max]) => max))) -
+      crossing.halfLength
+  }
+
+  const nearCrossing = main.spawn(.515)
+  for (const direction of [1, -1]) {
+    const approach = main.spawn(.515)
+    approach.position.addScaledVector(crossing.tangent, -direction * 1.4)
+    if (direction < 0) approach.rotation.premultiply(new Quaternion().setFromAxisAngle(axis, Math.PI))
+    physics.reset(state, approach)
+    const unchecked = findRecoveryPose(network, physics)
+    assert.ok(unchecked && clearanceFromCrossing(unchecked) < 0, 'fixture reproduces a chassis overlap')
+    const recovery = findRecoveryPose(network, physics, active.wildlife)
+    assert.ok(recovery && clearanceFromCrossing(recovery) > 0, 'occupied crossing stays clear of the full chassis')
+    assert.ok(recovery.position.distanceTo(approach.position) < 5, 'recovery stays nearby')
+    assert.ok(new Vector3(0, 0, 1).applyQuaternion(recovery.rotation).dot(crossing.tangent) * direction > .95)
+    const sample = main.nearest(recovery.position)
+    const laneOffset = rightLanePosition(sample, direction).sub(sample.position)
+    assert.ok(recovery.position.clone().sub(sample.position).dot(laneOffset) > 0, 'recovery stays in the right lane')
+  }
+  active.cruise.stop()
+  for (let step = 0; step < 1000 && crossing.occupying; step++) active.tick()
+  assert.equal(crossing.occupying, 0)
+  physics.reset(state, nearCrossing)
+  assert.deepEqual(findRecoveryPose(network, physics, active.wildlife), findRecoveryPose(network, physics),
+    'an empty crossing has no effect on recovery')
+
   for (const { road, start, reverse, id } of [
     { road: main, start: .32, reverse: false, id: 'sakura-canal' },
     { road: east, start: .205, reverse: false, id: 'east-garden' },
@@ -156,7 +200,8 @@ try {
     const occlusion = physics.world.castRay(new RAPIER.Ray(eye, target.clone().normalize()), target.length(),
       true, RAPIER.QueryFilterFlags.ONLY_FIXED, 0xffff0002)
     assert.equal(occlusion, null, 'the crossing is visible from the yielding position')
-    if (road === east && !reverse) assert.ok(detected.kmh > 29)
+    // The new hillside junction limits speed on the approach before East Garden.
+    if (road === east && !reverse) assert.ok(detected.kmh > 26, 'exercises yielding at East Bypass approach speed')
     assert.equal(maxOccupancy, zone.birds.length)
     if (zone.birds.length > 1) assert.ok(followerHold)
     tick(180)

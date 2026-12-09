@@ -12,8 +12,8 @@ export const roadDistance = (road: Pick<RoadLoop, 'nearest'> | RoadNetwork,x:num
 export function createNeighborhoodLayout(road:RoadLoop, network?: RoadNetwork) {
   const plots:Plot[]=[],solids:Solid[]=perimeterSolids(),secondary:Solid[]=[]
   const anchors=[[-11,2],[-11,14],[-10,25],[11,10],[14,24],[-25,8],[-25,23],[2,49],[19,54],[30,30],[39,31],[88,39],[91,53],[70,5],[53,-21],[34,-31],[16,-44],[-4,-45],[-25,-23],[-25,-8],[-25,37],[11,-8],[27,13],[42,16],[92,21],[79,-12],[63,-25],[34,-45]]
-  // Keep the two homes whose original parcels crossed the south entrance.
-  if (network) { anchors[13] = [73, 7]; anchors[25] = [79, -16] }
+  // Keep parcels clear of the south entrance and the hillside approach.
+  if (network) { anchors[12] = [102, 51]; anchors[13] = [73, 7]; anchors[25] = [79, -16] }
   anchors.forEach(([x,z],index)=>{
     const near=road.nearest(new Vector3(x!,0,z!)).position,store=index===2
     const p:Plot={x:x!,z:z!,yaw:store?Math.PI/2:Math.atan2(near.x-x!,near.z-z!),width:store?8:index%7===5?8:6,depth:store?6:5.4,height:store?3.8:index%7===5?8.1:5.4,store,index}

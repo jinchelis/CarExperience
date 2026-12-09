@@ -1,4 +1,6 @@
+export type HeadlightMode = 'AUTO' | 'ON' | 'OFF'
 export type WiperMode = 'OFF' | 'LOW' | 'HIGH'
+export type WiperControl = WiperMode | 'AUTO'
 export type IndicatorSide = 'left' | 'right'
 export type IgnitionState = 'OFF' | 'STARTING' | 'RUNNING' | 'STOPPING'
 export interface EngineOptions { idleRpm: number; maxRpm: number; startDuration: number; stopDuration: number }
@@ -17,7 +19,8 @@ export class CarState {
   steeringInput = 0
   steering = 0
   direction: 'FORWARD' | 'REVERSE' = 'FORWARD'
-  headlights = false
+  headlightMode: HeadlightMode = 'AUTO'
+  private environmentHeadlights = false
   private manualIndicator?: IndicatorSide
   private cruiseIndicator?: IndicatorSide
   hazardLights = false
@@ -31,7 +34,10 @@ export class CarState {
   toggleDoor = (side: 'left' | 'right') => { const door = side === 'left' ? this.leftDoor : this.rightDoor; door.targetOpen = !door.targetOpen }
   brakeLights = false
   reverseLights = false
-  wiperMode: WiperMode = 'OFF'
+  wiperControl: WiperControl = 'AUTO'
+  private environmentWipers: WiperMode = 'OFF'
+  get wiperMode() { return this.wiperControl === 'AUTO' ? this.environmentWipers : this.wiperControl }
+  setEnvironmentWipers(requested: WiperMode) { this.environmentWipers = requested }
   /** Half cycle in seconds: 80 flashes/minute at the default value. */
   blinkInterval = 0.375
   private blinkElapsed = 0
@@ -39,7 +45,9 @@ export class CarState {
   get leftIndicator() { return this.indicator === 'left' }
   get rightIndicator() { return this.indicator === 'right' }
   get blinkOn() { return (this.leftIndicator || this.rightIndicator || this.hazardLights) && this.blinkElapsed < this.blinkInterval }
-  toggleHeadlights = () => { this.headlights = !this.headlights }
+  get headlights() { return this.headlightMode === 'AUTO' ? this.environmentHeadlights : this.headlightMode === 'ON' }
+  setEnvironmentHeadlights(requested: boolean) { this.environmentHeadlights = requested }
+  toggleHeadlights = () => { this.headlightMode = this.headlights ? 'OFF' : 'ON' }
   toggleIndicator = (side: IndicatorSide) => {
     const active = !this.hazardLights && this.manualIndicator === side
     this.hazardLights = false
@@ -52,7 +60,7 @@ export class CarState {
     this.cruiseIndicator = side
     if (previous !== this.indicator) this.blinkElapsed = 0
   }
-  cycleWipers = () => { this.wiperMode = this.wiperMode === 'OFF' ? 'LOW' : this.wiperMode === 'LOW' ? 'HIGH' : 'OFF' }
+  cycleWipers = () => { this.wiperControl = this.wiperMode === 'OFF' ? 'LOW' : this.wiperMode === 'LOW' ? 'HIGH' : 'OFF' }
   readonly options: EngineOptions
   private elapsed = 0
   private stopRpm = 0

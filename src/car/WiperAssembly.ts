@@ -31,7 +31,14 @@ export function createWiperAssembly(root: Object3D) {
     const group = new Group(); group.name = `WiperPivot_${id}`; group.position.copy(pivot)
     const mesh = new Mesh(geometry, source.material); mesh.name = `WiperBladeArm_${id}`; mesh.castShadow = source.castShadow; mesh.receiveShadow = source.receiveShadow
     group.add(mesh)
-    return { id, group, mesh, pivot, axis, triangles, ringError: error }
+    const bladeVertices = analysis.islands[spec.blade]!.triangles.flatMap(t => [0, 1, 2].map(c =>
+      new Vector3().fromBufferAttribute(position, original.index?.getX(t * 3 + c) ?? t * 3 + c).sub(pivot)))
+    let blade: [Vector3, Vector3] = [bladeVertices[0]!, bladeVertices[0]!], span = 0
+    for (const [i, a] of bladeVertices.entries()) for (const b of bladeVertices.slice(i + 1)) {
+      const distance = a.distanceToSquared(b)
+      if (distance > span) { span = distance; blade = [a, b] }
+    }
+    return { id, group, mesh, pivot, axis, blade, triangles, ringError: error }
   })
   const moved = new Set(wipers.flatMap(w => w.triangles)), remainder = subsetGeometry(original, Array.from({ length: analysis.triangleIsland.length }, (_, i) => i).filter(i => !moved.has(i)))
   source.geometry = remainder; retainInspectionGeometry(source, original)

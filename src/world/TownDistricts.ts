@@ -3,7 +3,7 @@ import { localPoint } from './NeighborhoodLayout.ts'
 import { floorHeight, inFootprint, type TownBuilding, type TownLayout } from './TownLayout.ts'
 
 type Site = { x: number; z: number; yaw: number }
-type Finish = 'plaster' | 'glass' | 'metal' | 'ground' | 'plant'
+type Finish = 'plaster' | 'glass' | 'litGlass' | 'metal' | 'ground' | 'plant'
 interface TownBatch { geometry: BufferGeometry; material: MeshStandardMaterial; shadow: boolean; matrices: Matrix4[]; colors: number[] }
 
 function profile(points: readonly (readonly [number, number])[]) {
@@ -24,6 +24,7 @@ export class TownDistricts {
   private finishes: Record<Finish, MeshStandardMaterial> = {
     plaster: new MeshStandardMaterial({ roughness: .87 }),
     glass: new MeshStandardMaterial({ roughness: .32, metalness: .2 }),
+    litGlass: new MeshStandardMaterial({ roughness: .32, metalness: .2, emissive: 0xffc47c, emissiveIntensity: 0 }),
     metal: new MeshStandardMaterial({ roughness: .67 }),
     ground: new MeshStandardMaterial({ roughness: 1 }),
     plant: new MeshStandardMaterial({ roughness: 1 }),
@@ -35,8 +36,11 @@ export class TownDistricts {
     this.root.name = 'Aoba, Market Lane, Sakura Canal and JINDEV turnout'
     layout.buildings.forEach(building => this.building(building))
     this.street(layout)
+    this.marketShelters(layout)
     this.flush()
   }
+
+  setNight(amount: number) { this.finishes.litGlass.emissiveIntensity = amount * .94 }
 
   private shape(site: Site, x: number, y: number, z: number, width: number, height: number, depth: number,
     color: number, finish: Finish = 'plaster', shadow = false, geometry: BufferGeometry = this.box, tilt = 0, pitch = 0) {
@@ -57,7 +61,8 @@ export class TownDistricts {
 
   private window(site: Site, x: number, y: number, z: number, width: number, height: number) {
     this.shape(site, x, y, z, width + .14, height + .13, .12, 0x434c4b)
-    this.shape(site, x, y, z + .067, width, height, .03, 0x66858e, 'glass')
+    const occupied = Math.sin(site.x * 11.7 + site.z * 3.1 + x * 7.3 + y * 5.9 + site.yaw * 15) > -.32
+    this.shape(site, x, y, z + .067, width, height, .03, 0x66858e, occupied ? 'litGlass' : 'glass')
     this.shape(site, x, y, z + .094, .035, height, .03, 0xb5bbb1, 'metal')
   }
 
@@ -158,6 +163,31 @@ export class TownDistricts {
     for (const t of [-.29, 0, .3]) this.shape(site, x + t, .255, z, .23, .25, .23, t ? 0x6d924d : 0x8ca353, 'plant', false, this.shrub)
   }
 
+  private marketShelters(layout: TownLayout) {
+    const bus = layout.busShelter, bicycle = layout.bicycleShelter
+    for (const [site, span, ceiling] of [[bus, 4.48, 2.46], [bicycle, 3.56, 2.28]] as const) {
+      this.shape(site, 0, -.015, .16, span + .8, .12, 2.45, 0xa29b87, 'ground')
+      this.shape(site, 0, ceiling + .03, 0, span + .38, .13, 1.76, 0x435851, 'metal')
+      for (const x of [-span / 2, span / 2]) for (const z of [-.62, .62]) {
+        this.shape(site, x, ceiling / 2, z, .12, ceiling, .12, 0x405b56, 'metal')
+      }
+      this.shape(site, 0, ceiling - .083, .19, span * .57, .065, .12, 0xd9d7bd, 'litGlass')
+    }
+    this.shape(bus, 0, .52, -.28, 3.6, .09, .38, 0x8e684c)
+    this.shape(bus, 0, 1.3, -.67, 4.14, 1.75, .05, 0x7e9ca4, 'glass')
+    this.shape(bus, 0, 2.27, .67, 4.25, .29, .08, 0x3d6367, 'metal')
+    this.label(bus, 0, 2.27, .718, 4.14, .25, 'MARKET LANE  /  市場通り', '#f5edd3', '#345e63')
+    this.shape(bus, -1.33, 1.37, -.632, .52, .61, .04, 0xd5c5a3)
+    for (const x of [-1.16, -.58, 0, .58, 1.16]) {
+      for (const z of [-.34, .18]) this.shape(bicycle, x, .20, z, .07, .43, .08, 0x6d7970, 'metal')
+      this.shape(bicycle, x, .41, -.08, .07, .07, .6, 0x6d7970, 'metal')
+    }
+    for (const rail of layout.hillsideGuardrail) {
+      this.shape(rail, 0, rail.y - .19, -.81, .12, 1.22, .12, 0x4e5650, 'metal')
+      this.shape(rail, 0, rail.y + .26, 0, .15, .18, rail.depth + .03, 0xb3b7a5, 'metal', false, this.box, 0, rail.pitch)
+    }
+  }
+
   private street(layout: TownLayout) {
     for (const p of layout.secondary) {
       const path = p.name.startsWith('Sakura') || p.name.startsWith('JINDEV') || p.name.startsWith('Shop promenade')
@@ -184,7 +214,7 @@ export class TownDistricts {
     this.shape(mirror, 0, 1.32, 0, .15, 2.8, .15, 0x555e57, 'metal', false, this.pole)
     this.shape(mirror, 0, 2.85, .08, .72, .11, .72, 0xb86b45, 'metal', false, this.pole, 0, Math.PI / 2)
     this.shape(mirror, 0, 2.85, .15, .63, .065, .63, 0xc5d5d7, 'glass', false, this.pole, 0, Math.PI / 2)
-    for (const wall of layout.solids.filter(s => s.kind === 'wall')) {
+    for (const wall of layout.solids.filter(s => s.kind === 'wall' && !s.name.startsWith('Canal lookout rail'))) {
       const guard = wall.name.startsWith('JINDEV')
       if (guard) {
         for (const x of [-wall.width / 2, 0, wall.width / 2]) this.shape(wall, x, .46, 0, .11, .98, .13, 0x5d6259, 'metal')
@@ -209,7 +239,7 @@ export class TownDistricts {
     for (const [x, z] of [[72.9, 63.9], [67.3, 72.8], [74.2, 80.8], [33.8, 55.9]] as const) {
       const site = { x, z, yaw: 0 }
       this.shape(site, 0, 1.5, 0, .16, 3.1, .16, 0x566964, 'metal', false, this.pole)
-      this.shape(site, 0, 3.05, 0, .38, .42, .38, 0xd6d4ad, 'glass')
+      this.shape(site, 0, 3.05, 0, .38, .42, .38, 0xd6d4ad, 'litGlass')
       this.shape(site, 0, 3.3, 0, .47, .13, .47, 0x465c55, 'metal')
     }
     // Low planting preserves sight lines from cockpit and close Miniature.

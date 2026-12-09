@@ -104,22 +104,48 @@ export function createTownLayout(network: RoadNetwork) {
   const trees = [
     [73.7, 63.6, 3], [66.3, 68.4, 3], [74.6, 74.3, 3], [70.6, 80.7, 3], [78.3, 86.3, 0],
     [24.1, 56.6, 0], [36.3, 55.9, 3], [24.3, 62.8, 3], [38.1, 65, 0],
-    [162.5, 20, 1], [161.7, 6, 1], [161.3, -7, 0], [147.2, -38.5, 0], [137.5, -42.2, 0],
-    [159, 57.1, 1], [150.4, 66.5, 0], [140.7, 73.5, 3], [122, 69.3, 1], [131.2, 64.4, 0],
-    [119, 81, 1], [133, 86, 0], [112, 88, 0], [139, 79, 1],
+    [165, 15, 1], [161.7, 6, 1], [161.3, -7, 0], [147.2, -38.5, 0], [137.5, -42.2, 0],
+    [151, 55, 1], [147, 65, 0], [140.7, 73.5, 3], [122, 69.3, 1], [131.2, 64.4, 0],
+    [119, 78, 1], [137, 93, 0], [112, 96, 0], [138, 74, 1],
+    [88, 81, 1], [89, 89, 0], [99, 96, 1], [104, 98, 2], [120, 96, 2], [125, 97, 0],
+    [134, 73, 1], [107, 72, 0], [153, 85, 0], [158, 81, 1],
     [122, -38.7, 1], [113, -38.2, 3], [98, -28.2, 0],
   ] as const
+  const busShelter = { x: 119.4, z: 33.1, yaw: -Math.PI / 2 }
+  const bicycleShelter = { x: 118.1, z: 28, yaw: -Math.PI / 2 }
+  for (const [name, site, halfWidth, height] of [['Market bus shelter', busShelter, 2.24, 2.46], ['Market bicycle shelter', bicycleShelter, 1.78, 2.28]] as const) {
+    for (const x of [-halfWidth, halfWidth]) for (const z of [-.62, .62]) {
+      const foot = localPoint(site, x, z)
+      if (!roadsideClear(network, foot.x, foot.z, .14, .7)) throw Error(name + ' conflicts with a road')
+      solids.push({ ...foot, name, kind: 'trunk', width: .12, depth: .12, height, y: height / 2, yaw: site.yaw })
+    }
+  }
+  const hillsideGuardrail: Solid[] = []
+  const hill = network.hillside, bay = network.hillsideLookout
+  // Set the guardrail outside the parking edge and leave both ends of the tapered bay open.
+  for (let i = 0; i < 6; i++) {
+    const u = bay.start + (bay.end - bay.start) * (.28 + i * .088)
+    const s = hill.sample(u)
+    const side = new Vector3(s.tangent.z, 0, -s.tangent.x).normalize()
+    const p = s.position.clone().addScaledVector(side, bay.offset + bay.width / 2 + .18)
+    hillsideGuardrail.push({ name: 'Canal lookout rail ' + (i + 1), kind: 'wall', x: p.x, y: p.y + .48, z: p.z,
+      yaw: Math.atan2(s.tangent.x, s.tangent.z), width: .14, height: .94, depth: 1.95,
+      pitch: -Math.asin(s.tangent.y) })
+  }
+  solids.push(...hillsideGuardrail)
   const bicycleParking = [...buildings.filter(p => p.name !== 'Kome Pantry' && p.sign).flatMap(shop =>
     [-shop.width * .27, -shop.width * .10].map(x => ({ ...localPoint(shop, x, shop.depth / 2 + 1.33), yaw: shop.yaw }))),
-    { x: 71.8, z: 62.3, yaw: .2 }]
+    { x: 71.8, z: 62.3, yaw: .2 },
+    ...[-1, 0, 1].map(x => ({ ...localPoint(bicycleShelter, x, -.15), yaw: bicycleShelter.yaw + Math.PI / 2 }))]
   const destinations = [
     { name: 'JINCHELIS shopping street', route: network.main, progress: .11 },
     { name: 'Sakura Canal Walk', route: network.main, progress: .383 },
     { name: 'JINDEV turnout', route: network.main, progress: .203 },
     { name: 'Aoba east neighborhood', route: network.routes[1]!, progress: .36 },
     { name: 'Market Lane', route: network.routes[2]!, progress: .69 },
+    { name: 'Canal hillside', route: network.hillside, progress: .43 },
   ]
-  return { buildings, solids, secondary, benches, trees, bicycleParking, destinations, mirror }
+  return { buildings, solids, secondary, benches, trees, bicycleParking, destinations, mirror, busShelter, bicycleShelter, hillsideGuardrail }
 }
 
 export type TownLayout = ReturnType<typeof createTownLayout>

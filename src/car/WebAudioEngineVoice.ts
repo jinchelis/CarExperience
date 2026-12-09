@@ -2,11 +2,14 @@ import type { IgnitionState } from './CarState.ts'
 import type { EngineAudioVoice } from './EngineAudioController.ts'
 import { engineAudioMix, slsAudioSamples, type EngineAudioSamples } from './EngineAudioMix.ts'
 import { prepareEngineLoop } from './EngineAudioLoop.ts'
+import { createV8Idle, v8IdleMix } from './V8Idle.ts'
 
 interface LoopVoice { source: AudioBufferSourceNode; gain: GainNode; target: number; rate: number }
 /** Optional state consumer. One gesture-created context, persistent loops, no vehicle transitions. */
 export class WebAudioEngineVoice implements EngineAudioVoice {
   private context?: AudioContext
+  private idle?: { source: AudioBufferSourceNode; gain: GainNode }
+  private idleGain = 0
   private filter?: BiquadFilterNode
   private master?: GainNode
   private buffers = new Map<string, AudioBuffer>()
@@ -112,6 +115,7 @@ export class WebAudioEngineVoice implements EngineAudioVoice {
     const cockpit = mode === 'cockpit'
     this.smooth(this.filter!.frequency, cockpit ? 1800 + 900 * this.load : 6500 + 3500 * this.load, 0.15)
     this.smooth(this.master!.gain, this.paused || this.options.muted ? 0 : Math.max(0, Math.min(0.35, Number.isFinite(this.options.masterGain) ? this.options.masterGain : 0)) * (cockpit ? 0.72 : 1), 0.06)
+    this.updateIdle(context)
     if (this.paused || context.state !== 'running' || this.ignition === 'OFF' || this.ignition === 'STOPPING') return
     for (const mix of engineAudioMix(this.ignition, this.rpm, this.load, this.samples)) {
       let voice = this.loops.get(mix.id)
@@ -129,6 +133,26 @@ export class WebAudioEngineVoice implements EngineAudioVoice {
       this.smooth(voice.gain.gain, mix.gain); this.smooth(voice.source.playbackRate, mix.rate, 0.12)
     }
   }
+  private updateIdle(context: AudioContext) {
+    if (!this.samples.syntheticIdle) return
+    const audible = !this.paused && context.state === 'running' && this.ignition !== 'OFF'
+    const mix = v8IdleMix(this.rpm, this.load)
+    if (audible && mix.gain > 0 && !this.idle) {
+      const source = context.createBufferSource(), gain = context.createGain()
+      source.buffer = createV8Idle(context)
+      source.loop = true
+      source.playbackRate.value = mix.rate
+      gain.gain.value = 0
+      source.connect(gain).connect(this.filter!)
+      source.start()
+      this.idle = { source, gain }
+    }
+    this.idleGain = audible && this.idle ? mix.gain : 0
+    if (this.idle) {
+      this.smooth(this.idle.gain.gain, this.idleGain, .045)
+      this.smooth(this.idle.source.playbackRate, mix.rate, .055)
+    }
+  }
   private pause = () => {
     this.paused = true
     if (!this.context) return
@@ -137,14 +161,20 @@ export class WebAudioEngineVoice implements EngineAudioVoice {
     this.suspendTimer = setTimeout(() => { if (!this.disposed && this.paused) void this.context?.suspend().catch(() => {}) }, 150)
   }
   private visibility = () => { if (document.hidden) this.pause() }
-  get diagnostics() { return { context: this.context?.state ?? 'locked (interact to enable)', available: [...this.buffers.keys()], loading: !!this.loading && !this.loaded, ignition: this.ignition, rpm: this.rpm, normalizedRpm: Math.max(0, Math.min(1, (this.rpm - 800) / 5700)), load: this.load, mode: this.mode, masterGain: this.options.masterGain, muted: this.options.muted, paused: this.paused, layers: [...this.loops].map(([id, v]) => ({ id, gain: v.target, rate: v.rate })), retiringCount: this.retiring.size, transientCount: this.transients.size, errors: [...this.errors] } }
-  get debugText() { const d = this.diagnostics; return `Audio: ${d.context} · assets ${d.available.join('/') || 'none'}\n${d.ignition} · ${Math.round(d.rpm)} RPM (${d.normalizedRpm.toFixed(2)}) · load ${d.load.toFixed(2)}\n${d.mode} · master ${d.masterGain.toFixed(2)}${d.muted ? ' MUTED' : ''}${d.paused ? ' PAUSED' : ''}\n${d.layers.map(l => `${l.id}: gain ${l.gain.toFixed(2)} ×${l.rate.toFixed(2)}`).join(' · ') || 'no active loops'}\nNo authentic idle/start/stop sample · ${d.errors.join('; ')}` }
+  get diagnostics() { return { context: this.context?.state ?? 'locked (interact to enable)', available: [...this.buffers.keys()], loading: !!this.loading && !this.loaded, ignition: this.ignition, rpm: this.rpm, normalizedRpm: Math.max(0, Math.min(1, (this.rpm - 800) / 5700)), load: this.load, mode: this.mode, masterGain: this.options.masterGain, muted: this.options.muted, paused: this.paused, syntheticIdleGain: this.idleGain, layers: [...this.loops].map(([id, v]) => ({ id, gain: v.target, rate: v.rate })), retiringCount: this.retiring.size, transientCount: this.transients.size, errors: [...this.errors] } }
+  get debugText() { const d = this.diagnostics; return `Audio: ${d.context} · assets ${d.available.join('/') || 'none'}\n${d.ignition} · ${Math.round(d.rpm)} RPM (${d.normalizedRpm.toFixed(2)}) · load ${d.load.toFixed(2)}\n${d.mode} · master ${d.masterGain.toFixed(2)}${d.muted ? ' MUTED' : ''}${d.paused ? ' PAUSED' : ''}\n${d.layers.map(l => `${l.id}: gain ${l.gain.toFixed(2)} ×${l.rate.toFixed(2)}`).join(' · ') || 'no active loops'}\nSynthesized V8 idle ${d.syntheticIdleGain.toFixed(2)} · ${d.errors.join('; ')}` }
   dispose() {
     if (this.disposed) return
     this.disposed = true; this.abort.abort(); clearTimeout(this.suspendTimer)
     window.removeEventListener('pointerdown', this.gesture); window.removeEventListener('keydown', this.gesture); window.removeEventListener('blur', this.pause); document.removeEventListener('visibilitychange', this.visibility)
     this.stopTransients(); this.stopLoops(true)
     for (const voice of this.retiring) { voice.source.stop(); voice.source.disconnect(); voice.gain.disconnect(); voice.source.onended = null }
+    if (this.idle) {
+      this.idle.source.stop()
+      this.idle.source.disconnect()
+      this.idle.gain.disconnect()
+      this.idle = undefined
+    }
     this.retiring.clear(); this.buffers.clear(); this.filter?.disconnect(); this.master?.disconnect()
     void this.context?.close().catch(() => {})
   }

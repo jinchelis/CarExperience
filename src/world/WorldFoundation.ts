@@ -4,7 +4,7 @@ import { Neighborhood } from './Neighborhood.ts'
 import { installEnvironmentCollision } from './EnvironmentCollision.ts'
 import { DioramaDetails } from './DioramaDetails.ts'
 import { Box3, BoxGeometry, CatmullRomCurve3, TubeGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh,  LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, RepeatWrapping, Vector3, type Material } from 'three'
-import { createAsphalt, createTerrainGeometry, createVergeSections, installWorldSurfaces } from './WorldSurfaces.ts'
+import { createAsphalt, createTerrainGeometry, createVergeSections, installWorldSurfaces, terrainHeight } from './WorldSurfaces.ts'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import { RoadLoop, worldBounds } from './RoadLoop.ts'
 import { RoadNetwork } from './RoadNetwork.ts'
@@ -14,12 +14,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { JindevLandmark } from './JindevLandmark.ts'
 import { createCanalWater } from './CanalWater.ts'
 import { WildlifeCrossings } from './WildlifeCrossings.ts'
+import { NightRoadLighting, type RoadLamp } from './NightRoadLighting.ts'
 
 /** Curated finite town. Kit sources are shared; world owns their resources. */
 export class WorldFoundation {
   readonly root = new Group()
   private details: DioramaDetails
   private landmark: JindevLandmark
+  private districts: TownDistricts
+  private roadLighting: NightRoadLighting
+  private nightLighting = 0
   private ambientTime = { value: 0 }
   readonly road = new RoadLoop()
   readonly network = new RoadNetwork(this.road)
@@ -46,8 +50,9 @@ export class WorldFoundation {
     this.root.name='Japanese suburban diorama / Bright Day'
     this.details = new DioramaDetails(this.road,[...this.neighborhood.layout.plots,...this.town.buildings.map(p=>({...p,height:p.floors*floorHeight,index:-1,store:!!p.sign}))],this.network)
     this.landmark = new JindevLandmark()
-    this.root.add(this.details.root, this.landmark.root, new TownDistricts(this.town).root)
-    const terrain=createTerrainGeometry();this.terrain=terrain
+    this.districts = new TownDistricts(this.town)
+    this.root.add(this.details.root, this.landmark.root, this.districts.root)
+    const terrain=createTerrainGeometry(this.network);this.terrain=terrain
     this.mesh(terrain,this.materials.grass,'Terrain / authored canal bed')
     this.roadGeometry=createAsphalt(this.network);this.mesh(this.roadGeometry,this.materials.road,'Connected asphalt')
     this.makeSurfaceMaterials()
@@ -66,7 +71,7 @@ export class WorldFoundation {
     this.mesh(createVergeSections(this.network),this.materials.concrete,'Beveled compact verges and sidewalks')
     const marking=new MeshStandardMaterial({color:0xf4eacf,roughness:1,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})
     this.materials.white.polygonOffset=true;this.materials.white.polygonOffsetFactor=-4;this.materials.white.polygonOffsetUnits=-4
-    for(const route of this.network.routes.slice(0,2)) for(let i=0;i<route.length;i+=6){
+    for(const route of this.network.routes.filter(route => route.id !== 'market-lane')) for(let i=0;i<route.length;i+=6){
       const s=route.sample(i/route.length)
       if(!this.network.nearJunction(route,s.progress,7)) this.box([s.position.x,s.position.y+.012,s.position.z],[.12,.012,2.4],marking,Math.atan2(s.tangent.x,s.tangent.z))
     }
@@ -85,6 +90,9 @@ export class WorldFoundation {
     }
     this.root.add(createCanalWater(this.ambientTime), this.wildlife.root)
     this.makeBridge();this.makeMountains();this.makeIdentity();this.makeBoundary()
+    this.makeLookout()
+    this.roadLighting = new NightRoadLighting(this.makeRoadLamps())
+    this.root.add(this.roadLighting.root)
     for(const s of perimeterSolids())this.box([s.x,s.y,s.z],[s.width,s.height,s.depth],this.materials.boundary,s.yaw)
   }
   private mesh(geometry:BufferGeometry,material:Material,name:string,shadow=false) {const m=new Mesh(geometry,material);m.name=name;m.receiveShadow=true;m.castShadow=shadow;this.root.add(m);return m}
@@ -121,6 +129,65 @@ export class WorldFoundation {
 
   }
   update(delta:number) { this.ambientTime.value+=Math.min(Math.max(delta,0),.1) }
+  setNightLighting(amount: number) {
+    if (amount === this.nightLighting) return
+    this.nightLighting = amount
+    this.roadLighting.setNight(amount)
+    this.neighborhood.setNight(amount)
+    this.districts.setNight(amount)
+  }
+  private makeRoadLamps() {
+    const lamps: RoadLamp[] = [...this.details.lamps]
+    for (const pole of this.town.solids.filter(solid => solid.name === 'East utility pole')) {
+      const point = new Vector3(pole.x, 5.12, pole.z)
+      const sample = this.network.nearest(point)
+      const toRoad = sample.position.clone().sub(point).setY(0).normalize()
+      const arm = point.clone().addScaledVector(toRoad, .58)
+      this.box(arm.toArray(), [.08, .08, 1.3], this.materials.metal, Math.atan2(toRoad.x, toRoad.z))
+      lamps.push({ position: point.addScaledVector(toRoad, 1.15).add(new Vector3(0, -.07, 0)),
+        route: sample.route, progress: sample.progress })
+    }
+    for (const [index, distance] of [-10, 0, 10].entries()) {
+      const progress = this.road.bridgeProgress + distance / this.road.length
+      const sample = this.road.sample(progress)
+      const side = new Vector3(sample.tangent.z, 0, -sample.tangent.x)
+      const position = sample.position.clone().addScaledVector(side, index % 2 ? -4.94 : 4.94)
+      position.y += 1.08
+      lamps.push({ position, route: this.road, progress, bridge: true })
+    }
+    const route = this.network.hillside
+    const progress = (this.network.hillsideLookout.start + this.network.hillsideLookout.end) / 2
+    const sample = route.sample(progress)
+    const point = sample.position.clone().addScaledVector(new Vector3(sample.tangent.z, 0, -sample.tangent.x), -5.55)
+    this.box([point.x, point.y + .98, point.z], [.14, 2.64, .14], this.materials.metal)
+    lamps.push({ position: point.add(new Vector3(0, 2.32, 0)), route, progress })
+    return lamps
+  }
+  private makeLookout() {
+    const hill = this.network.hillside
+    for (const [u, side] of [[.036, -1], [.43, -1], [.966, 1]] as const) {
+      const sample = hill.sample(u)
+      const offset = new Vector3(sample.tangent.z, 0, -sample.tangent.x).multiplyScalar(side * 5.25)
+      const p = sample.position.clone().add(offset)
+      const yaw = Math.atan2(-offset.x, -offset.z)
+      this.box([p.x, p.y + .56, p.z], [.075, 1.70, .075], this.materials.metal)
+      this.sign('CANAL LOOKOUT  /  運河展望台', [p.x, p.y + 1.42, p.z], 3.05, .38, yaw, '#faf1cc', '#34575c')
+    }
+    const sample = hill.sample(.446)
+    const side = new Vector3(sample.tangent.z, 0, -sample.tangent.x).normalize()
+    const point = sample.position.clone().addScaledVector(side, 7.7)
+    const base = terrainHeight(this.terrain, point.x, point.z)
+    const yaw = Math.atan2(side.x, side.z)
+    const wood = new MeshStandardMaterial({ color: 0x9a7853, roughness: .83 })
+    this.box([point.x, base + .05, point.z], [2.4, .16, 1.10], this.materials.concrete, yaw)
+    this.box([point.x, base + .49, point.z], [1.85, .10, .40], wood, yaw)
+    const back = point.clone().addScaledVector(side, -.17)
+    this.box([back.x, base + .78, back.z], [1.85, .42, .10], wood, yaw)
+    for (const leg of [-.7, .7]) {
+      const foot = point.clone().addScaledVector(new Vector3(side.z, 0, -side.x), leg)
+      this.box([foot.x, base + .28, foot.z], [.10, .43, .34], this.materials.metal, yaw)
+    }
+  }
   private makeBridge() {
     const center=this.road.bridgeProgress*this.road.length
     // Side fascias only: the continuous road and verges already form the deck top.
@@ -175,7 +242,7 @@ export class WorldFoundation {
     mirror.position.set(p.x,2.9,p.z);mirror.rotation.set(Math.PI/2,0,-Math.atan2(side.x,side.z))
   }
   async loadAssets(baseURL:string) {
-    await this.neighborhood.load(baseURL,hillHeight)
+    await this.neighborhood.load(baseURL, (x, z) => Math.max(hillHeight(x, z), terrainHeight(this.terrain, x, z)))
     this.root.add(this.neighborhood.root)
     this.neighborhood.sources.forEach(s=>this.resources.add(s))
     if(this.disposed){this.dispose();return}

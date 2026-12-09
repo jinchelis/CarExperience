@@ -1,3 +1,6 @@
+import { CabinRadio } from './CabinRadio'
+import { RainWeather } from '../world/RainWeather'
+import { WindshieldRain } from '../car/WindshieldRain'
 import { WorldFoundation } from '../world/WorldFoundation'
 import { WorldDiagnostics } from '../debug/WorldDiagnostics'
 import { MiniatureCalibration } from '../debug/MiniatureCalibration'
@@ -39,6 +42,7 @@ import { createRenderer } from './Renderer'
 import { SceneManager } from './SceneManager'
 import { inspectModel } from '../debug/ModelInspector'
 import { Overlay } from '../debug/Overlay'
+import { RouteMap } from '../debug/RouteMap'
 import { VisualMeshInspector } from '../debug/VisualMeshInspector'
 import { createSteeringAssembly, type SteeringAssembly } from '../car/SteeringAssembly'
 import { SteeringController } from '../car/SteeringController'
@@ -48,6 +52,8 @@ import { WorldCameraClearance } from '../camera/WorldCameraClearance'
 import { CockpitCalibration } from '../debug/CockpitCalibration'
 export class Experience {
   private world?: WorldFoundation
+  private weather?: RainWeather
+  private windshieldRain?: WindshieldRain
   private worldDiagnostics?: WorldDiagnostics
   private drivingDiagnostics?: DrivingDiagnostics
   private physics?: VehiclePhysics
@@ -74,6 +80,7 @@ export class Experience {
   private engineInput?: EngineInput
   private audioVoice = new WebAudioEngineVoice(undefined, import.meta.env.BASE_URL)
   private engineAudio = new EngineAudioController(this.audioVoice)
+  private radio = new CabinRadio(import.meta.env.BASE_URL)
   private audioDiagnostics?: EngineAudioDiagnostics
   private needleAssembly?: NeedleAssembly
   private gauges?: DashboardController
@@ -84,6 +91,7 @@ export class Experience {
   private camera = new PerspectiveCamera(40, 1, 0.01, 1000)
   private controls
   private overlay
+  private routeMap?: RouteMap
   private inspector?: VisualMeshInspector
   private steering?: SteeringController
   private steeringAssembly?: SteeringAssembly
@@ -95,7 +103,17 @@ export class Experience {
   private container: HTMLElement
   constructor(container: HTMLElement) {
     this.container = container
-    this.overlay = new Overlay(container, () => this.drivingInput?.recoverHere())
+    this.overlay = new Overlay(container, {
+      recover: () => this.drivingInput?.recoverHere(),
+      cruise: () => this.drivingInput?.toggleCruise(),
+      route: route => { if (this.cruise) this.cruise.preference = route },
+      night: () => { this.studio.isNight = !this.studio.isNight },
+      headlights: mode => { this.carState.headlightMode = mode },
+      rain: () => { if (this.weather) this.weather.enabled = !this.weather.enabled },
+      wipers: mode => { this.carState.wiperControl = mode },
+      music: this.radio.toggle,
+      track: this.radio.select,
+    })
     this.renderer = createRenderer(container)
     this.studio = new SceneManager(this.renderer)
     this.camera.position.set(6, 3, 6)
@@ -133,6 +151,7 @@ export class Experience {
       this.exteriorLights.update(this.carState)
       this.wiperAssembly = createWiperAssembly(gltf.scene)
       this.wipers = new WiperController(this.wiperAssembly)
+      this.windshieldRain = WindshieldRain.create(gltf.scene, this.wiperAssembly)
       this.vehicleInput = new VehicleInput(this.carState)
       this.dashboard = new DashboardLighting(gltf.scene)
       this.dashboard.update(this.carState)
@@ -150,7 +169,8 @@ export class Experience {
       this.world = new WorldFoundation()
       await this.world.loadAssets(import.meta.env.BASE_URL)
       if(this.disposed){this.world.dispose();return}
-      this.studio.scene.add(this.world.root)
+      this.weather = new RainWeather(this.world.materials.road)
+      this.studio.scene.add(this.world.root, this.weather.mesh)
       this.controls.maxDistance=320
       this.camera.far=700;this.camera.updateProjectionMatrix()
       this.world.installPhysics(this.physics)
@@ -182,6 +202,7 @@ export class Experience {
       if (this.inspector && this.doorAssembly && this.doors) this.doorCalibration = new DoorCalibration(this.inspector.element, this.doorAssembly, this.doors, this.carState)
       if (this.inspector && this.bodyAssembly && this.bodyPanels) this.bodyCalibration = new BodyPanelCalibration(this.inspector.element, this.bodyAssembly, this.bodyPanels, getVehicleActions(this.carState))
       if (this.inspector && this.interaction) this.hotspotInspector = new CockpitHotspotInspector(this.inspector.element, this.interaction)
+      this.routeMap = new RouteMap(this.container, this.world.network)
       this.overlay.ready(size, summary.nodeCount, summary.meshCount)
       console.info('SLS AMG dimensions (model units, X/Y/Z):', size.toArray())
     } catch (error) {
@@ -192,7 +213,7 @@ export class Experience {
   }
   private recoverHere = () => {
     if (!this.physics || !this.world) return
-    const pose = findRecoveryPose(this.world.network, this.physics)
+    const pose = findRecoveryPose(this.world.network, this.physics, this.world.wildlife)
     this.physics.reset(this.carState, pose)
     this.overlay.recovered(!!pose)
   }
@@ -230,11 +251,18 @@ export class Experience {
     if (this.cameras) this.cameras.update(delta)
     else this.controls.update(Math.min(delta, 0.1))
     const miniature = this.cameras?.mode === 'miniature' ? this.cameras.miniature : undefined
-    this.studio.update(this.studio.vehicle.position, miniature?.camera.position.distanceTo(miniature.target))
+    const cockpit = this.cameras?.mode === 'cockpit'
+    this.weather?.update(delta, this.cameras?.camera ?? this.camera, cockpit)
+    this.studio.update(this.studio.vehicle.position, miniature?.camera.position.distanceTo(miniature.target), delta, this.weather?.amount)
+    this.world?.setNightLighting(this.studio.nightBlend)
+    this.carState.setEnvironmentHeadlights(this.studio.headlightsRequested)
+    this.carState.setEnvironmentWipers(this.weather?.wipersRequested ? 'LOW' : 'OFF')
+    this.overlay.environment(this.studio.isNight, this.weather?.enabled ?? false, this.carState)
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
     if(!this.physics)this.carState.update(delta)
     this.exteriorLights?.update(this.carState)
     this.wipers?.update(delta, this.carState)
+    this.windshieldRain?.update(delta, this.weather?.amount ?? 0, cockpit)
     this.doors?.update(delta, this.carState)
     this.bodyPanels?.update(delta, this.carState)
     this.interaction?.update(delta)
@@ -242,14 +270,18 @@ export class Experience {
     this.gauges?.update(this.carState)
     this.dashboard?.update(this.carState)
     this.engineAudio.update(this.carState, this.cameras?.mode === 'cockpit' ? 'cockpit' : 'exterior')
+    this.radio.update(delta, this.carState.engineLoad)
+    this.overlay.music(this.radio.playing, this.radio.unavailable, this.radio.track)
     this.audioDiagnostics?.update()
     this.drivingDiagnostics?.update()
     this.worldDiagnostics?.update(this.studio.vehicle.position)
     this.headlightCalibration?.update()
     this.calibration?.update()
     this.steering?.update(delta,this.physics?this.carState.steering:undefined)
-    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W throttle · S brake/reverse\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'acceleration textures ready; idle/start/stop unavailable' : 'locked/loading or unavailable; see Audio diagnostics'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}\nHood B: ${this.carState.hood.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.hood.openness * 100).toFixed(1)}% · Trunk N: ${this.carState.trunk.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.trunk.openness * 100).toFixed(1)}%\n${this.bodyPanels?.debugText}`)
+    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W throttle · S brake/reverse\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'SLS acceleration recordings and synthesized V8 idle' : 'locked/loading or unavailable; see Audio diagnostics'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}\nHood B: ${this.carState.hood.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.hood.openness * 100).toFixed(1)}% · Trunk N: ${this.carState.trunk.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.trunk.openness * 100).toFixed(1)}%\n${this.bodyPanels?.debugText}`)
     if (this.cruise) this.overlay.cruise(this.cruise, this.carState.speed)
+    if (this.physics) this.routeMap?.update(time, this.studio.vehicle.position, this.studio.vehicle.quaternion,
+      this.carState.speed, this.physics.poseRevision, this.cruise)
     this.overlay.update(delta)
     this.renderer.render(this.studio.scene, this.cameras?.camera ?? this.camera)
   }
@@ -274,14 +306,18 @@ export class Experience {
     this.drivingInput?.dispose()
     this.cruise?.stop()
     this.roadWheels?.dispose()
+    this.routeMap?.dispose()
     this.physics?.dispose()
     this.vehicleInput?.dispose()
     this.bodyAssembly?.dispose()
     this.doorAssembly?.dispose()
+    this.windshieldRain?.dispose()
+    this.weather?.dispose()
     this.wiperAssembly?.dispose()
     this.exteriorLights?.dispose()
     this.engineInput?.dispose()
     this.engineAudio.dispose()
+    this.radio.dispose()
     this.needleAssembly?.dispose()
     this.dashboard?.dispose()
     this.steering?.dispose()

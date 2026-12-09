@@ -4,11 +4,13 @@ import { riverDistance, riverPoints, type RoadLoop } from './RoadLoop.ts'
 import { canalStones } from './CanalWater.ts'
 import type { Plot, Solid } from './NeighborhoodLayout.ts'
 import type { RoadNetwork } from './RoadNetwork.ts'
+import type { RoadLamp } from './NightRoadLighting.ts'
 
 /** Batched street furniture with separate obstacle bounds for utility poles. */
 export class DioramaDetails {
   readonly root = new Group()
   readonly solids: Solid[] = []
+  readonly lamps: RoadLamp[] = []
   private box = new BoxGeometry(1, 1, 1)
   private cylinder = new CylinderGeometry(1, 1, 1, 12)
   private dummy = new Object3D()
@@ -58,9 +60,10 @@ export class DioramaDetails {
       this.block([p.x, p.y + 7.05, p.z], [1.8, .12, .12], this.palette.dark)
       this.block([p.x, p.y + 6.1, p.z], [.35, .65, .3], this.palette.dark)
       for (const dx of [-.7, 0, .7]) this.add(this.cylinder, this.palette.cream, [p.x + dx, p.y + 7.2, p.z], [.065, .22, .065])
-      // Small lamp arm; the fixture is unlit in canonical Bright Day.
+      // Position the night emitter beneath the existing lamp arm.
       this.block([p.x + .6, p.y + 5.8, p.z], [1.2, .08, .09], this.palette.dark)
       this.block([p.x + 1.1, p.y + 5.75, p.z], [.45, .1, .23], this.palette.cream)
+      this.lamps.push({ position: new Vector3(p.x + 1.1, p.y + 5.687, p.z), route: road, progress: s.progress })
     }
     for (let i = 1; i < polePositions.length; i++) {
       const a = polePositions[i - 1]!, b = polePositions[i]!

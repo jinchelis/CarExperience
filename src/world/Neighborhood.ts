@@ -72,12 +72,15 @@ export class Neighborhood {
     hedge:new MeshStandardMaterial({color:0x476b3d,roughness:.98}),
     groundcover:new MeshStandardMaterial({color:0x677a43,roughness:.99}),
   }
+  private readonly litGlass = this.materials.glass.clone()
   private road:RoadLoop
   private network?: RoadNetwork
   private town?: TownLayout
   constructor(road:RoadLoop, network?:RoadNetwork, town?:TownLayout, windTime = { value: 0 }) {
     this.road=road;this.network=network;this.town=town;this.layout=createNeighborhoodLayout(road,network)
     this.windTime = windTime
+    this.litGlass.emissive.setHex(0xffc788)
+    this.litGlass.emissiveIntensity = 0
     this.root.name='Japanese homes / measured modular neighborhood'
     sway(this.materials.hedge, windTime, true)
     sway(this.materials.groundcover, windTime, true)
@@ -89,7 +92,17 @@ export class Neighborhood {
   }
   private matrix(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx=1,sy=1,sz=1,ry=0,rx=0){const q=localPoint(p,x,z);this.dummy.position.set(q.x,y,q.z);this.dummy.rotation.set(rx,p.yaw+ry,0,'YXZ');this.dummy.scale.set(sx,sy,sz);this.dummy.updateMatrix();return this.dummy.matrix.clone()}
   private block(p:Plot|{x:number;z:number;yaw:number},x:number,y:number,z:number,sx:number,sy:number,sz:number,m:Material,rx=0,shadow=true){this.add(this.box,m,this.matrix(p,x,y,z,sx,sy,sz,0,rx),shadow)}
-  private asset(source:Object3D,matrix:Matrix4,plaster?:Material,shadow=true){source.updateMatrixWorld(true);source.traverse(o=>{if(o instanceof Mesh){if(Array.isArray(o.material))throw new Error('Expected single-material imported primitive');this.add(o.geometry,plaster&&o.material===this.materials.plaster?plaster:o.material,new Matrix4().multiplyMatrices(matrix,o.matrixWorld),shadow)}})}
+  setNight(amount: number) { this.litGlass.emissiveIntensity = amount * .87 }
+  private asset(source: Object3D, matrix: Matrix4, plaster?: Material, shadow = true, lit = false) {
+    source.updateMatrixWorld(true)
+    source.traverse(object => {
+      if (!(object instanceof Mesh)) return
+      if (Array.isArray(object.material)) throw Error('Expected single-material imported primitive')
+      const material = plaster && object.material === this.materials.plaster ? plaster
+        : lit && object.material === this.materials.glass ? this.litGlass : object.material
+      this.add(object.geometry, material, new Matrix4().multiplyMatrices(matrix, object.matrixWorld), shadow)
+    })
+  }
   async load(baseURL:string,hillHeight:(x:number,z:number)=>number){
     const ids=[36400,36399,36403,36409,30080,36417],loader=new GLTFLoader()
     const assets=await Promise.all(ids.map(id=>loader.loadAsync(baseURL+'models/world/japan/'+id+'.glb').then(g=>g.scene)))
@@ -124,7 +137,7 @@ export class Neighborhood {
         if (front && f === 0) continue
         const balcony = front && (family.front === 'veranda' || family.front === 'window' && f === 1 || floors === 3 && f === 2)
         const source=f===0?assets[0]!:balcony?assets[2]!:assets[1]!
-        this.asset(source,this.matrix(p,x,f*level,z,width/4,level/(f===0?3.2:2.8),1,side*Math.PI/2),this.facadeColors[(p.index+(f===0?1:0))%this.facadeColors.length])
+        this.asset(source,this.matrix(p,x,f*level,z,width/4,level/(f===0?3.2:2.8),1,side*Math.PI/2),this.facadeColors[(p.index+(f===0?1:0))%this.facadeColors.length], true, (p.index * 3 + f + side * 2) % 5 < 3)
       }
       this.frontage(p, palette.roof, assets[5]!)
       const roof = this.roofs[family.roof]
@@ -189,7 +202,7 @@ export class Neighborhood {
       for (const x of double ? [w*.06,w*.31] : [w*.21]) {
         const span = w * (double ? .2 : .42)
         this.block(p,x,1.45,face+.105,span+.14,1.41,.13,this.materials.wood)
-        this.block(p,x,1.45,face+.179,span,1.26,.04,this.materials.glass,0,false)
+        this.block(p,x,1.45,face+.179,span,1.26,.04,p.index % 3 ? this.litGlass : this.materials.glass,0,false)
         this.block(p,x,1.45,face+.206,.04,1.26,.03,this.materials.metal,0,false)
       }
       if (family.front === 'veranda') {
@@ -225,7 +238,7 @@ export class Neighborhood {
   private store(p:Plot,vending:Object3D){
     this.block(p,0,1.9,0,8,3.8,6,this.materials.plaster)
     this.block(p,0,3.87,0,8.7,.18,6.7,this.materials.roof)
-    this.block(p,0,1.55,3.04,7.2,2.4,.09,this.materials.glass)
+    this.block(p,0,1.55,3.04,7.2,2.4,.09,this.litGlass)
     for(const x of [-3.5,-1.8,0,1.8,3.5])this.block(p,x,1.55,3.12,.065,2.45,.09,this.materials.white)
     this.block(p,0,.37,3.14,7.3,.3,.13,this.materials.teal)
     this.block(p,0,2.95,3.55,8.4,.13,1.2,this.materials.teal)

@@ -180,6 +180,37 @@ try {
   await page.waitForFunction(() => window.experience.physics.wheelState.every(wheel => wheel.contact))
   await press('KeyP')
   await status.getByText('AUTO CRUISE ON', { exact: true }).waitFor()
+  // Recreate the yield, then exercise the actual button with a blocked nearest landing.
+  await page.evaluate(() => {
+    const { world, physics, carState, cruise } = window.experience
+    cruise.stop()
+    const zone = world.wildlife.zones[0]
+    for (let frame = 0; frame < 300 && zone.phase !== 'idle'; frame++) physics.update(1 / 60, carState, cruise.update)
+    if (!world.wildlife.request(zone.id)) throw Error('Sakura crossing did not reset')
+    physics.reset(carState, world.network.spawn(world.road, .32))
+  })
+  await page.waitForFunction(() => window.experience.physics.wheelState.every(wheel => wheel.contact))
+  await press('KeyP')
+  await status.getByText('AUTO CRUISE ON', { exact: true }).waitFor()
+  await advance('crossing')
+  await status.getByText('AUTO CRUISE — YIELDING TO WILDLIFE', { exact: true }).waitFor()
+  const before = await page.evaluate(() => {
+    const { world, physics, carState } = window.experience
+    physics.reset(carState, world.network.spawn(world.road, .515))
+    return { revision: physics.poseRevision, origin: physics.body.translation() }
+  })
+  await page.getByRole('button', { name: 'Recover Car', exact: true }).click()
+  await page.locator('.recovery-status').getByText('Recovered nearby').waitFor()
+  const recovery = await page.evaluate(({ revision, origin }) => {
+    const { world, physics, cruise } = window.experience
+    const zone = world.wildlife.zones[0]
+    const landing = physics.body.translation()
+    const gap = Math.abs(zone.center.clone().copy(landing).sub(zone.center).dot(zone.tangent)) - zone.halfLength
+    return { relocated: physics.poseRevision > revision, gap, distance: zone.center.clone().copy(landing).distanceTo(origin),
+      occupying: zone.occupying, cruise: cruise.mode }
+  }, before)
+  assert.ok(recovery.relocated && recovery.occupying > 0 && recovery.cruise === 'off', JSON.stringify(recovery))
+  assert.ok(recovery.gap > 2.25 && recovery.distance < 5, 'the button finds a nearby landing clear of the crossing')
   const sums = {}
   for (const { costs } of samples) for (const [name, sample] of Object.entries(costs)) {
     const sum = sums[name] ??= { ms: 0, calls: 0 }
@@ -188,7 +219,7 @@ try {
   }
   const costs = Object.fromEntries(Object.entries(sums).map(([name, { ms, calls }]) => [name, ms / calls]))
   costs.navigation = (sums.cruise.ms - sums.wildlife.ms - sums.crossingScan.ms - sums.solidScan.ms) / sums.cruise.calls
-  const report = { samples: samples.map(({ costs, ...sample }) => sample), msPerCall: costs }
+  const report = { samples: samples.map(({ costs, ...sample }) => sample), recovery, msPerCall: costs }
   assert.deepEqual(errors, [])
   if (output) writeFileSync(`${output}/wildlife.json`, JSON.stringify(report, null, 2))
   console.log(JSON.stringify(report, null, 2))

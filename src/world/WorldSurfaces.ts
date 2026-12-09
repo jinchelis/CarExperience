@@ -1,12 +1,12 @@
 import { installMountainCollision } from './WorldIntegrity.ts'
-import { BufferGeometry, Float32BufferAttribute, PlaneGeometry, Vector3 } from 'three'
+import { BufferGeometry, Float32BufferAttribute, MathUtils, PlaneGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import RAPIER from '@dimforge/rapier3d-compat'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import { riverDistance, worldBounds, type RoadLoop, type RoadRoute } from './RoadLoop.ts'
 import type { RoadNetwork } from './RoadNetwork.ts'
 
-export function createTerrainGeometry() {
+export function createTerrainGeometry(network?: RoadNetwork) {
   const { minX, maxX, minZ, maxZ } = worldBounds
   const width = maxX - minX, depth = maxZ - minZ
   // Keep the original 2 m grid through the canal and add complete columns to the east.
@@ -14,8 +14,34 @@ export function createTerrainGeometry() {
   geometry.rotateX(-Math.PI / 2)
   geometry.translate((minX + maxX) / 2, 0, (minZ + maxZ) / 2)
   const pos=geometry.getAttribute('position')
-  for(let i=0;i<pos.count;i++){const distance=riverDistance(pos.getX(i),pos.getZ(i));pos.setY(i,distance<4.5?-1.65:distance<8?-1.65+(distance-4.5)/3.5*1.57:-.08)}
+  const hill = network?.hillside
+  const probe = new Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i)
+    const distance = riverDistance(x, z)
+    const base = distance < 4.5 ? -1.65 : distance < 8 ? -1.65 + (distance - 4.5) / 3.5 * 1.57 : -.08
+    let height = base
+    if (hill && x > 73 && x < 169 && z > 36 && z < 104) {
+      const sample = hill.nearest(probe.set(x, 0, z))
+      const radius = Math.hypot(x - sample.position.x, z - sample.position.z)
+      const blend = 1 - MathUtils.smoothstep(radius, 6.3, 13)
+      height = MathUtils.lerp(base, Math.max(base, sample.elevation - .26), blend)
+    }
+    pos.setY(i, height)
+  }
   geometry.computeVertexNormals();return geometry
+}
+
+/** Sample the same triangle as the visible terrain and its Rapier mesh. */
+export function terrainHeight(terrain: PlaneGeometry, x: number, z: number) {
+  const { width, height, widthSegments, heightSegments } = terrain.parameters
+  const gx = (x - worldBounds.minX) * widthSegments / width
+  const gz = (z - worldBounds.minZ) * heightSegments / height
+  if (gx < 0 || gz < 0 || gx >= widthSegments || gz >= heightSegments) return -.08
+  const column = Math.floor(gx), row = Math.floor(gz), u = gx - column, v = gz - row
+  const positions = terrain.getAttribute('position'), stride = widthSegments + 1, i = row * stride + column
+  const a = positions.getY(i), b = positions.getY(i + 1), c = positions.getY(i + stride), d = positions.getY(i + stride + 1)
+  return u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d)
 }
 
 /** Walkable beveled shoulders join the raised road to terrain without a chassis-catching ledge. */
@@ -75,6 +101,22 @@ export function createAsphalt(road: RoadLoop | RoadNetwork) {
   }
   turnout.computeVertexNormals()
   strips.push(turnout)
+  const bay = road.hillsideLookout
+  const lookout = road.hillside.ribbon(bay.width, bay.offset, .006, steps, bay.start, bay.end)
+  const bayPositions = lookout.getAttribute('position')
+  for (let i = 0; i <= steps; i++) {
+    const sample = road.hillside.sample(MathUtils.lerp(bay.start, bay.end, i / steps))
+    const taper = Math.min(1, i / 9, (steps - i) / 9)
+    const side = new Vector3(sample.tangent.z, 0, -sample.tangent.x).normalize()
+    for (const edge of [0, 1]) {
+      const lateral = MathUtils.lerp(road.hillside.width / 2 - .2, bay.offset + (edge ? 1 : -1) * bay.width / 2, taper)
+      const point = sample.position.clone().addScaledVector(side, lateral)
+      bayPositions.setX(i * 2 + edge, point.x)
+      bayPositions.setZ(i * 2 + edge, point.z)
+    }
+  }
+  lookout.computeVertexNormals()
+  strips.push(lookout)
   const geometry = mergeGeometries(strips)!
   strips.forEach(strip => strip.dispose())
   return geometry

@@ -16,7 +16,7 @@ export class DrivingInput {
   }
   if(e.code==='KeyP'&&this.cruise){
    e.preventDefault()
-   if(!e.repeat&&!this.keys.size)this.cruise.toggle()
+   if(!e.repeat)this.toggleCruise()
    return
   }
   if(!['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
@@ -26,6 +26,7 @@ export class DrivingInput {
   if(!e.repeat&&!this.keys.has(e.code)&&Math.abs(this.state.speed)<.35){if(e.code==='KeyS')this.state.direction='REVERSE';if(e.code==='KeyW')this.state.direction='FORWARD'}
   this.keys.add(e.code);this.apply()
  }
+ toggleCruise(){ if(!this.keys.size)this.cruise?.toggle() }
  recoverHere(){
   this.cruise?.stop()
   this.clear()

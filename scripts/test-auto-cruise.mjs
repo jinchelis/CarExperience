@@ -45,7 +45,21 @@ try {
   state.ignition = 'RUNNING'
   cruise.toggle()
   assert.equal(cruise.mode, 'on')
-  tick(180)
+  assert.equal(cruise.navigationPath.id, 'main-loop')
+  assert.equal(cruise.nextManeuver.junction, 'canal-east')
+  assert.ok(cruise.nextManeuver.distance > 200, 'scenic guidance includes the next circuit after the seam')
+  cruise.preference = 'main-loop'
+  assert.equal(cruise.nextManeuver, undefined, 'a locked Main Loop has no planned turn')
+  cruise.preference = 'scenic'
+  let launchAcceleration = 0, launchSpeed = 0
+  for (let step = 0; step < 180; step += 12) {
+    const speed = state.speed
+    tick(12)
+    if (step < 84) launchAcceleration = Math.max(launchAcceleration, (state.speed - speed) * 5)
+    if (step === 48) launchSpeed = state.speed * 3.6
+  }
+  console.log('Cruise launch', { firstSecondKmh: launchSpeed, launchAcceleration })
+  assert.ok(launchSpeed >= 2 && launchSpeed < 5 && launchAcceleration <= 1.35, 'ease away from rest')
   assert.ok(state.speed > 2 && state.speed < 6.9)
   state.ignition = 'OFF'
   tick()
@@ -107,7 +121,7 @@ try {
     let distance = 0, bridgeSteps = 0, maxError = 0, maxSpeed = 0, offAsphalt = 0, frame = 0
     let previousSteering = 0, previousSpeed = 0, maxSteerChange = 0, maxDecel = 0
     let straightReversals = 0, steerSign = 0, effortSwitches = 0, rapidEffortSwitches = 0, effortSign = 0
-    let lastSwitch = -Infinity
+    let lastSwitch = -Infinity, maxTurnAcceleration = 0
     const previous = readPosition().clone()
     for (; frame < 48000 && cruise.completedCircuits < 6; frame++) {
       tick()
@@ -138,6 +152,8 @@ try {
       const change = Math.abs(state.steeringInput - previousSteering)
       maxSteerChange = Math.max(maxSteerChange, change)
       maxDecel = Math.max(maxDecel, (previousSpeed - state.speed) * 60)
+      if (turn && progress >= turn.start && progress <= turn.end + 5)
+        maxTurnAcceleration = Math.max(maxTurnAcceleration, (state.speed - previousSpeed) * 60)
       previousSteering = state.steeringInput
       previousSpeed = state.speed
       maxSpeed = Math.max(maxSpeed, kmh)
@@ -211,16 +227,17 @@ try {
       }
     }
     const report = { reverse, distance, bridgeSteps, maxError, maxSpeed, meanKmh: distance / (frame / 60) * 3.6,
-      roadPeaks, straightPeaks, intersectionRange, bridgeRange, bendRange, maxDecel, maxSteerChange, straightReversals,
+      roadPeaks, straightPeaks, intersectionRange, bridgeRange, bendRange, maxDecel, maxTurnAcceleration, maxSteerChange, straightReversals,
       effortSwitches, rapidEffortSwitches, offAsphalt, laneOffsets, edgeClearance }
     console.log('Scenic circulation', report)
     assert.equal(cruise.completedCircuits, 6, JSON.stringify(report))
     assert.deepEqual([...circuits], ['main-loop', 'east-loop', 'market-loop'])
     assert.deepEqual([...routes].sort(), ['east-bypass', 'main', 'market-lane'])
-    assert.equal(junctions.size, 4)
+    assert.equal(junctions.size, network.junctions.length)
     assert.ok(bridgeSteps > 200 && maxError < 1.6 && maxSpeed >= 28 && maxSpeed < 35)
     assert.ok(roadPeaks.main > 26 && roadPeaks['east-bypass'] > 28 && roadPeaks['market-lane'] > 18)
     assert.ok(intersectionRange[1] < 18 && maxDecel < 4 && maxSteerChange < .09 && straightReversals <= 12)
+    assert.ok(maxTurnAcceleration <= 1.45, 'limit acceleration until the turn and merge are complete')
     assert.equal(offAsphalt, 0)
     assert.ok(Object.values(laneOffsets).every(([min]) => min > 0), JSON.stringify(laneOffsets))
     assert.ok(Object.values(edgeClearance).every(min => min > 0), JSON.stringify(edgeClearance))

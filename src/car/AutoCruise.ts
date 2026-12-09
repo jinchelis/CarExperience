@@ -1,5 +1,5 @@
 import { MathUtils, Quaternion, Vector3 } from 'three'
-import { buildCruiseRoutes, type CruisePath, type CruiseTurn } from '../world/CruiseRoutes.ts'
+import { buildCruiseRoutes, type CruisePath, type CruisePreference, type CruiseTurn } from '../world/CruiseRoutes.ts'
 import type { RoadNetwork } from '../world/RoadNetwork.ts'
 import type { WildlifeCrossings } from '../world/WildlifeCrossings.ts'
 import type { CarState } from './CarState.ts'
@@ -24,6 +24,7 @@ export class AutoCruise {
   private paths?: CruisePath[][]
   private path?: CruisePath
   private circuit = 0
+  preference: CruisePreference = 'scenic'
   private direction = 0
   private index = 0
   private offset = 0
@@ -57,6 +58,21 @@ export class AutoCruise {
   get circuitId() { return this.path?.id }
   get routeId() { return this.path?.points[this.index]?.route }
 
+  get navigationPath() {
+    return this.mode === 'on' || this.mode === 'obstacle' ? this.path : undefined
+  }
+
+  get nextManeuver() {
+    const path = this.navigationPath
+    if (!path) return
+    const distance = path.points[this.index]!.distance + this.offset
+    const turn = path.turns.find(item => item.end >= distance)
+    if (turn) return { junction: turn.junction, side: turn.side, distance: Math.max(0, turn.start - distance) }
+    const next = this.paths?.[this.direction]?.[this.nextCircuitIndex()]?.turns[0]
+    if (next) return { junction: next.junction, side: next.side, distance: path.length - distance + next.start }
+  }
+  get pendingRoute() { return this.path && this.preference !== 'scenic' && this.preference !== this.path.id ? this.preference : undefined }
+
   toggle = () => {
     if (this.mode !== 'off') { this.stop(); return }
     if (!this.state.engineRunning) { this.hint = 'engine'; return }
@@ -78,9 +94,9 @@ export class AutoCruise {
         if ((this.forward.x * dx + this.forward.z * dz) / Math.hypot(dx, dz) < .84) continue
         const fraction = this.project(a.position, b.position)
         const error = this.target.distanceTo(this.position)
-        // Prefer the complete main loop on a main-road start and the full
-        // bypass on a bypass start. Market Lane acquires the market itinerary.
-        const score = error + circuit * .12
+        // An explicit choice wins when its line is already within acquisition tolerance.
+        // Otherwise acquire a compatible line and take the requested circuit at the seam.
+        const score = error + (path.id === this.preference ? -maxAcquisitionError : circuit * .12)
         if (error > maxAcquisitionError || score >= best) continue
         best = score
         this.path = path
@@ -165,7 +181,10 @@ export class AutoCruise {
     // Feed forward the cruise throttle needed against drag, then correct speed
     // error. Leave room to coast before braking and damp the shared command.
     const feedForward = safeSpeed * .031 * MathUtils.smoothstep(speedError, -.23, 0)
-    const throttle = MathUtils.clamp(feedForward + speedError * .47, 0, .58)
+    // Ease away from rest and hold back through turns until the car is established in its lane.
+    const launchLimit = MathUtils.lerp(.21, .58, MathUtils.smoothstep(speed, .65, 3.6))
+    const turning = this.activeTurn && distance >= this.activeTurn.start - 2
+    const throttle = MathUtils.clamp(feedForward + speedError * .47, 0, turning ? Math.min(launchLimit, .33) : launchLimit)
     const brake = paused ? speed < .18 ? .16 : MathUtils.clamp(.025 + speed * speed / (2 * remaining) * .10, .045, .78)
       : MathUtils.clamp((-speedError - .27) * .22, 0, .42)
     const effort = paused || brake > 0 ? -brake : throttle
@@ -215,9 +234,8 @@ export class AutoCruise {
     }
     if (index < this.index) {
       this.completedCircuits++
-      const circuits = this.paths![this.direction]!
-      this.circuit = (this.circuit + 1) % circuits.length
-      this.path = circuits[this.circuit]!
+      this.circuit = this.nextCircuitIndex()
+      this.path = this.paths![this.direction]![this.circuit]!
       this.activeTurn = undefined
       // Reproject onto the next itinerary's first section at the shared seam.
       this.index = this.offset = 0
@@ -226,6 +244,14 @@ export class AutoCruise {
     this.index = index
     this.offset = offset
     return Math.sqrt(best)
+  }
+
+  private nextCircuitIndex() {
+    const circuits = this.paths![this.direction]!
+    // The hillside is a dedicated scenic option. The classic rotation keeps its three routes.
+    const preferred = circuits.findIndex(path => path.id === this.preference)
+    const regularCircuits = circuits.filter(path => path.id !== 'hill-loop').length
+    return preferred >= 0 ? preferred : (this.circuit + 1) % regularCircuits
   }
 
   private sampleAhead = (meters: number, target: Vector3) => {

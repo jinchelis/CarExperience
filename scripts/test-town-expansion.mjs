@@ -11,9 +11,9 @@ import { createTownLayout, inFootprint } from '../src/world/TownLayout.ts'
 import { createTerrainGeometry, installWorldSurfaces } from '../src/world/WorldSurfaces.ts'
 
 const network = new RoadNetwork()
-const [main, east, market] = network.routes
+const [main, east, market, hillside] = network.routes
 const town = createTownLayout(network), original = createNeighborhoodLayout(main, network)
-const terrain = createTerrainGeometry(), physics = await VehiclePhysics.create(), state = new CarState()
+const terrain = createTerrainGeometry(network), physics = await VehiclePhysics.create(), state = new CarState()
 installWorldSurfaces(physics, network, terrain)
 const trees = town.trees.map(([x, z]) => ({ name: 'Town tree', kind: 'trunk', x, z, y: 1, height: 2, width: .23, depth: .23, yaw: 0 }))
 const solids = [...original.solids, ...town.solids, ...trees]
@@ -24,8 +24,8 @@ const pose = (position, tangent) => ({ position: position.clone().add(new Vector
 const center = new Vector3()
 const measurements = []
 try {
-  assert.equal(network.junctions.length, 4)
-  assert.equal(network.routes.length, 3)
+  assert.equal(network.junctions.length, 6)
+  assert.equal(network.routes.length, 4)
   assert.equal(original.plots.length, 26)
   const support = new RAPIER.Ray(new Vector3(), { x: 0, y: -1, z: 0 })
   physics.world.step()
@@ -51,7 +51,7 @@ try {
   }
 
   // Test-only waypoint steering uses the actual vehicle and suspension at every step.
-  function traverse(name, points) {
+  function traverse(name, points, speed = 3.3, lookahead = 3.9) {
     physics.reset(state, pose(points[0], points[1].clone().sub(points[0])))
     tick(85)
     state.ignition = 'RUNNING'
@@ -65,14 +65,14 @@ try {
       }
       index = nearest
       let target = index + 1
-      while (target < points.length - 1 && points[target].distanceTo(center) < 3.9) target++
+      while (target < points.length - 1 && points[target].distanceTo(center) < lookahead) target++
       const aim = points[target].clone().sub(center), q = new Quaternion().copy(physics.body.rotation())
       const forward = new Vector3(0, 0, 1).applyQuaternion(q)
       const angle = Math.atan2(forward.z * aim.x - forward.x * aim.z, forward.x * aim.x + forward.z * aim.z)
       const steer = Math.atan2(2 * 2.81 * Math.sin(angle), Math.max(3, aim.length()))
       state.steeringInput = Math.max(-1, Math.min(1, steer / (28 * Math.PI / 180) * (1 + Math.abs(state.speed) / 12)))
-      state.driveDemand = Math.max(0, Math.min(.55, (3.3 - state.speed) * .5))
-      state.brake = Math.max(0, (state.speed - 3.5) * .18)
+      state.driveDemand = Math.max(0, Math.min(.55, (speed - state.speed) * .5))
+      state.brake = Math.max(0, (state.speed - speed - .2) * .18)
       tick()
       maxError = Math.max(maxError, Math.sqrt(best))
       if (!physics.wheelState.every(wheel => wheel.contact)) missed++
@@ -84,7 +84,7 @@ try {
     assert.equal(grass, 0, `${name} wheels remain on asphalt or paved shoulders`)
     measurements.push({ name, maxError: +maxError.toFixed(2), missed, grass })
   }
-  for (const route of [east, market]) {
+  for (const route of [east, market, hillside]) {
     const points = Array.from({ length: Math.ceil(route.length) + 1 }, (_, i) => route.sample(i / Math.ceil(route.length)).position)
     traverse(route.id + ' forward', points)
     traverse(route.id + ' opposite', [...points].reverse())
@@ -95,11 +95,21 @@ try {
       const p = d => parent.route.sample(parent.progress + d / parent.route.length).position
       const b = d => branch.route.sample(branch.progress + d * entryDirection / branch.route.length).position
       const start = p(approach * 9), end = b(9)
-      const turn = new CubicBezierCurve3(start, start.clone().lerp(p(0), .62), end.clone().lerp(b(0), .62), end)
-      const points = [...Array.from({ length: 14 }, (_, i) => p(approach * (23 - i))), ...turn.getSpacedPoints(15),
+      const handle = Math.min(5.5, start.distanceTo(end) * .47)
+      const incoming = p(approach * 8.7).sub(start).normalize(), outgoing = b(9.3).sub(end).normalize()
+      const turn = id.startsWith('hill-')
+        ? new CubicBezierCurve3(start, start.clone().addScaledVector(incoming, handle), end.clone().addScaledVector(outgoing, -handle), end)
+        : new CubicBezierCurve3(start, start.clone().lerp(p(0), .62), end.clone().lerp(b(0), .62), end)
+      // The hillside mouth is only 14 m from the other end of East Bypass.
+      // Clamp the fixture length before sampling so its first waypoints are distinct.
+      const room = parent.route.closed ? 23 : (approach < 0 ? parent.progress : 1 - parent.progress) * parent.route.length
+      const lead = Math.min(23, Math.floor(room - .6))
+      const points = [...Array.from({ length: lead - 9 }, (_, i) => p(approach * (lead - i))), ...turn.getSpacedPoints(15),
         ...Array.from({ length: 14 }, (_, i) => b(i + 10))]
-      traverse(`${id} ${approach > 0 ? 'westbound approach' : 'eastbound approach'}`, points)
-      traverse(`${id} return ${approach}`, [...points].reverse())
+      const hillsideMouth = id.startsWith('hill-')
+      traverse(`${id} ${approach > 0 ? 'westbound approach' : 'eastbound approach'}`, points,
+        hillsideMouth ? 2.55 : 3.3, hillsideMouth ? 2.8 : 3.9)
+      traverse(`${id} return ${approach}`, [...points].reverse(), hillsideMouth ? 2.55 : 3.3, hillsideMouth ? 2.8 : 3.9)
     }
   }
   const turnout = main.sample(.202)
@@ -112,6 +122,16 @@ try {
       -1.6 - 3.85 * Math.sin(Math.PI * blend) ** 2)
   })
   traverse('JINDEV turnout entry and exit', turnoutPath)
+
+  const bay = network.hillsideLookout
+  const bayPath = Array.from({ length: 46 }, (_, i) => {
+    const progress = bay.end + .09 - i * (bay.end - bay.start + .18) / 45
+    const sample = hillside.sample(progress)
+    const blend = Math.max(0, Math.min(1, (progress - bay.start) / (bay.end - bay.start)))
+    const side = new Vector3(sample.tangent.z, 0, -sample.tangent.x).normalize()
+    return sample.position.addScaledVector(side, 1.62 + (bay.offset - 1.62) * Math.sin(Math.PI * blend) ** 2)
+  })
+  traverse('Canal lookout pull-in and exit', bayPath, 2.55, 2.8)
 
   const recoveries = [
     ['original loop', main.sample(.05).position, main, 2],

@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
 import { rightLanePosition, type RoadRoute } from '../world/RoadLoop.ts'
 import type { RoadNetwork } from '../world/RoadNetwork.ts'
+import type { WildlifeCrossings } from '../world/WildlifeCrossings.ts'
 import { chassisBoxes, drivingConfig, roadWheels } from './DrivingConfig.ts'
 import type { VehiclePhysics } from './VehiclePhysics.ts'
 
@@ -17,7 +18,7 @@ const chassis = chassisBoxes.map(({ center, half }) => ({
 }))
 const lateralRoom = Math.max(...chassis.map(box => box.shape.halfExtents.x)) + .5
 
-export function findRecoveryPose(road: RoadRoute | RoadNetwork, physics: VehiclePhysics) {
+export function findRecoveryPose(road: RoadRoute | RoadNetwork, physics: VehiclePhysics, wildlife?: WildlifeCrossings) {
   const origin = new Vector3().copy(physics.body.translation())
   if (!origin.toArray().every(Number.isFinite) || origin.y < -8) return
   const previous = new Quaternion().copy(physics.body.rotation())
@@ -76,7 +77,8 @@ export function findRecoveryPose(road: RoadRoute | RoadNetwork, physics: Vehicle
       const landing = position.clone().addScaledVector(up, height)
       const fits = chassis.every(({ center, shape }) => {
         point.copy(center).applyQuaternion(rotation).add(landing)
-        return !physics.world.intersectionWithShape(point, rotation, shape, fixed) &&
+        return !wildlife?.overlapsOccupiedCrossing(point, rotation, shape) &&
+          !physics.world.intersectionWithShape(point, rotation, shape, fixed) &&
           !physics.world.castShape(point, rotation, forward, shape, .03, 1.2, true, fixed, obstacleGroup)
       })
       if (fits) return { position: landing, rotation }

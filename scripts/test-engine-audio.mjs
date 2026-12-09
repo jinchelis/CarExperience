@@ -24,7 +24,7 @@ class Gain extends Node { gain=new Param() }
 class Source extends Node { playbackRate=new Param(); onended=null; started=false; stopped=false; stopAt=Infinity; constructor(ctx){super();this.ctx=ctx;ctx.sources.push(this)} start(){assert.equal(this.started,false);this.started=true} stop(at=this.ctx.currentTime){assert.ok(this.started);this.stopAt=at} end(){if(!this.stopped){this.stopped=true;this.onended?.(new Event('ended'))}} }
 const contexts=[]
 class Buffer { constructor(channels=1,length=33600,sampleRate=48000){this.numberOfChannels=channels;this.length=length;this.sampleRate=sampleRate;this.duration=length/sampleRate;this.data=Array.from({length:channels},()=>Float32Array.from({length},(_,i)=>Math.sin(i*.02)*.2))} getChannelData(c){return this.data[c]} }
-class Context { state='suspended';currentTime=0;sources=[];closeCount=0;destination=new Node(); constructor(){contexts.push(this)} createBuffer(...args){return new Buffer(...args)} createGain(){return new Gain()} createBiquadFilter(){const n=new Node();n.Q=new Param();n.frequency=new Param();return n} createBufferSource(){return new Source(this)} async decodeAudioData(data){if(data.byteLength===1)throw Error('decode');return new Buffer()} async resume(){this.state='running'} async suspend(){this.state='suspended'} async close(){this.state='closed';this.closeCount++;for(const s of this.sources)s.end()} advance(dt){this.currentTime+=dt;for(const s of this.sources)if(s.stopAt<=this.currentTime)s.end()} }
+class Context { state='suspended';currentTime=0;sampleRate=48000;sources=[];closeCount=0;destination=new Node(); constructor(){contexts.push(this)} createBuffer(...args){return new Buffer(...args)} createGain(){return new Gain()} createBiquadFilter(){const n=new Node();n.Q=new Param();n.frequency=new Param();return n} createBufferSource(){return new Source(this)} async decodeAudioData(data){if(data.byteLength===1)throw Error('decode');return new Buffer()} async resume(){this.state='running'} async suspend(){this.state='suspended'} async close(){this.state='closed';this.closeCount++;for(const s of this.sources)s.end()} advance(dt){this.currentTime+=dt;for(const s of this.sources)if(s.stopAt<=this.currentTime)s.end()} }
 globalThis.AudioContext=Context
 const inputBuffer=new Buffer(2),pcmContext=new Context(),fixed=prepareEngineLoop(pcmContext,inputBuffer);contexts.pop();assert.equal(fixed.length,inputBuffer.length-1200);assert.equal(fixed.numberOfChannels,2);for(let c=0;c<2;c++){const p=fixed.getChannelData(c);assert.ok(Math.abs(p[0]-p.at(-1))<.005)}
 let fail='',decodeFail=false,requested=[]
@@ -33,7 +33,15 @@ const voice=new WebAudioEngineVoice(),adapter=new EngineAudioController(voice),s
 assert.equal(contexts.length,0);window.dispatchEvent(new Event('pointerdown'));await Promise.resolve();assert.equal(contexts.length,0)
 await voice.unlock();assert.equal(contexts.length,1);assert.equal(requested.length,3);assert.equal(voice.available,true)
 state.toggleEngine();adapter.update(state);const ctx=contexts[0];assert.equal(voice.diagnostics.layers.length,3);assert.ok(voice.diagnostics.layers.every(l=>l.gain===0))
-state.update(2);state.setThrottle(1);state.update(3);adapter.update(state)
+state.update(2);adapter.update(state)
+assert.ok(voice.diagnostics.syntheticIdleGain > .5)
+const idle=voice.idle.source.buffer
+assert.equal(idle.numberOfChannels,2)
+const left=idle.getChannelData(0), right=idle.getChannelData(1)
+assert.ok(left.some((value,i)=>Math.abs(value-right[i])>.1))
+assert.ok(Math.abs(left[0]-left.at(-1))<.04)
+state.setThrottle(1);state.update(3);adapter.update(state)
+assert.equal(voice.diagnostics.syntheticIdleGain,0)
 assert.ok(voice.diagnostics.layers.at(-1).gain>.9)
 const sources=ctx.sources.length
 for(let i=0;i<36000;i++){ctx.advance(1/60);adapter.update(state,i%2?'cockpit':'exterior')}

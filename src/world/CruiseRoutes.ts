@@ -6,12 +6,19 @@ import type { RoadNetwork } from './RoadNetwork.ts'
 // Itineraries refer to graph vertices and the roads connecting them.
 // All circuits share the main-road seam, allowing a change of itinerary there.
 const seam = 'main-seam'
-const circuits = [
+export const cruiseItineraries = [
   { id: 'main-loop', stops: [seam, seam], roads: ['main'] },
   { id: 'east-loop', stops: [seam, 'canal-east', 'south-gate', seam], roads: ['main', 'east-bypass', 'main'] },
   { id: 'market-loop', stops: [seam, 'canal-east', 'market-north', 'market-south', 'south-gate', seam],
     roads: ['main', 'east-bypass', 'market-lane', 'east-bypass', 'main'] },
-]
+  { id: 'hill-loop', stops: [seam, 'canal-east', 'hill-west', 'hill-east', 'south-gate', seam],
+    roads: ['main', 'east-bypass', 'hillside', 'east-bypass', 'main'] },
+] as const
+export type CruiseItinerary = typeof cruiseItineraries[number]['id']
+export const cruiseItineraryNames: Record<CruiseItinerary, string> = {
+  'main-loop': 'Main Loop', 'east-loop': 'East Bypass', 'market-loop': 'Market Lane', 'hill-loop': 'Canal Hillside',
+}
+export type CruisePreference = 'scenic' | CruiseItinerary
 const trim = 9
 const spacing = .55
 const plannedDeceleration = .9
@@ -22,7 +29,7 @@ interface Leg { route: RoadRoute; from: number; to: number; direction: number }
 interface Vertex { position: Vector3; route: string; speed: number; width: number; junction: boolean }
 export interface CruisePoint extends Vertex { distance: number }
 export interface CruiseTurn { junction: string; side: IndicatorSide; start: number; end: number }
-export interface CruisePath { id: string; direction: number; points: CruisePoint[]; length: number; turns: CruiseTurn[] }
+export interface CruisePath { id: CruiseItinerary; direction: number; points: CruisePoint[]; length: number; turns: CruiseTurn[] }
 
 export function buildCruiseRoutes(network: RoadNetwork) {
   const locations = new Map(network.junctions.map(junction => [junction.id, [junction.parent, junction.branch]]))
@@ -37,7 +44,7 @@ export function buildCruiseRoutes(network: RoadNetwork) {
       direction: Math.sign(to - a.progress) }
   }
 
-  return [1, -1].map(direction => circuits.map(({ id, roads, stops }) => {
+  return [1, -1].map(direction => cruiseItineraries.map(({ id, roads, stops }) => {
     let legs = roads.map((road, i) => leg(road, stops[i]!, stops[i + 1]!))
     const travelStops = direction < 0 ? [...stops].reverse() : stops
     if (direction < 0) legs = legs.reverse().map(({ route, from, to, direction }) =>

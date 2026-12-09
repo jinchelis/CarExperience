@@ -29,7 +29,7 @@ class SideStreet implements RoadRoute {
     const curvature = Math.atan2(before.z * after.x - before.x * after.z, before.dot(after)) /
       ((Math.min(1, u + half) - Math.max(0, u - half)) * this.length)
     return { progress: u, position, tangent: this.curve.getTangentAt(u), curvature, elevation: position.y,
-      width: this.width, recommendedSpeed: Math.min(this.id === 'market-lane' ? 6.65 : 9.3,
+      width: this.width, recommendedSpeed: Math.min(this.zone === 'hillside' ? 5.8 : this.id === 'market-lane' ? 6.65 : 9.3,
         Math.sqrt(2.1 / Math.max(.02, Math.abs(curvature)))),
       bridge: false, zone: this.zone }
   }
@@ -58,6 +58,8 @@ interface Junction { id: string; parent: RoadLocation; branch: RoadLocation }
 /** Bidirectional roads with explicit connections, measured along each route's arc length. */
 export class RoadNetwork {
   readonly main: RoadLoop
+  readonly hillside: RoadRoute
+  readonly hillsideLookout = { start: .37, end: .50, offset: 4.8, width: 3.2 }
   readonly routes: readonly RoadRoute[]
   readonly junctions: readonly Junction[]
   readonly turnout = { start: .17, end: .228, offset: 5.75, width: 4.4 }
@@ -77,12 +79,23 @@ export class RoadNetwork {
       marketNorth.position, groundPoint(109, 26), groundPoint(111, 13),
       groundPoint(114, 0), groundPoint(113, -12), marketSouth.position,
     ])
-    this.routes = [main, east, market]
+    const hillWest = east.nearest(groundPoint(95, 40))
+    const hillEast = east.nearest(groundPoint(150, 23))
+    this.hillside = new SideStreet('hillside', 'hillside', 7.4, [
+      hillWest.position, groundPoint(94, 49), new Vector3(90, .9, 63),
+      new Vector3(93, 2.3, 77), new Vector3(110, 3.1, 88),
+      new Vector3(133, 2.9, 85), new Vector3(149, 2.2, 75),
+      new Vector3(157, 1.2, 60), new Vector3(157, .32, 43),
+      groundPoint(160.8, 34), groundPoint(159.4, 27.6), hillEast.position,
+    ])
+    this.routes = [main, east, market, this.hillside]
     this.junctions = [
       { id: 'canal-east', parent: { route: main, progress: north }, branch: { route: east, progress: 0 } },
       { id: 'south-gate', parent: { route: main, progress: south }, branch: { route: east, progress: 1 } },
       { id: 'market-north', parent: { route: east, progress: marketNorth.progress }, branch: { route: market, progress: 0 } },
       { id: 'market-south', parent: { route: east, progress: marketSouth.progress }, branch: { route: market, progress: 1 } },
+      { id: 'hill-west', parent: { route: east, progress: hillWest.progress }, branch: { route: this.hillside, progress: 0 } },
+      { id: 'hill-east', parent: { route: east, progress: hillEast.progress }, branch: { route: this.hillside, progress: 1 } },
     ]
   }
 
@@ -95,6 +108,23 @@ export class RoadNetwork {
       if (distance < closest) { closest = distance; result = { ...sample, route } }
     }
     return result!
+  }
+
+  junctionAhead(sample: RoadSample & { route: RoadRoute }, heading: Vector3) {
+    const { route, progress, tangent } = sample
+    const alignment = heading.x * tangent.x + heading.z * tangent.z
+    if (Math.abs(alignment) < .25) return
+    const direction = Math.sign(alignment)
+    let nearest: { junction: string; distance: number } | undefined
+    for (const { id, parent, branch } of this.junctions) {
+      const location = parent.route === route ? parent : branch.route === route ? branch : undefined
+      if (!location) continue
+      let distance = (location.progress - progress) * direction * route.length
+      if (distance < -.65 && route.closed) distance += route.length
+      if (distance < -.65 || (nearest && distance >= nearest.distance)) continue
+      nearest = { junction: id, distance: Math.max(0, distance) }
+    }
+    return nearest
   }
 
   nearJunction(route: RoadRoute, progress: number, meters = 6) {
@@ -114,11 +144,12 @@ export class RoadNetwork {
       const u = i / count
       const close = relevant.filter(j => Math.abs(j.here - u) * route.length < 18)
       const s = close.length ? route.sample(u) : undefined
-      const open = !s || close.every(({ other }) => {
+      const atLookout = route === this.hillside && offset > 0 && u > this.hillsideLookout.start && u < this.hillsideLookout.end
+      const open = !atLookout && (!s || close.every(({ other }) => {
         const edge = s.position.clone().addScaledVector(new Vector3(s.tangent.z, 0, -s.tangent.x).normalize(), offset)
         const near = other.nearest(edge).position
         return Math.hypot(near.x - edge.x, near.z - edge.z) > other.width / 2 + 1.15
-      })
+      }))
       if (open) start ??= u
       if ((!open || i === count) && start !== undefined) {
         const end = open ? u : (i - 1) / count

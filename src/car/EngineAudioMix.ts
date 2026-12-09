@@ -1,9 +1,9 @@
 import type { IgnitionState } from './CarState.ts'
 
 export interface EngineLoopSample { id: string; url: string; anchorRpm: number; minRpm?: number }
-export interface EngineAudioSamples { loops: EngineLoopSample[]; start?: string; stop?: string }
-// Acceleration textures, not measured steady-RPM recordings. No fabricated idle/transients.
-export const slsAudioSamples: EngineAudioSamples = { loops: [
+export interface EngineAudioSamples { loops: EngineLoopSample[]; start?: string; stop?: string; syntheticIdle?: boolean }
+// Keep the source recordings separate from the optional synthesized low-RPM layer.
+export const slsAudioSamples: EngineAudioSamples = { syntheticIdle: true, loops: [
   { id: 'low', url: 'audio/sls/derived/low.ogg', anchorRpm: 2000, minRpm: 1400 },
   { id: 'mid', url: 'audio/sls/derived/mid.ogg', anchorRpm: 3800, minRpm: 1400 },
   { id: 'high', url: 'audio/sls/derived/high.ogg', anchorRpm: 5800, minRpm: 1400 },

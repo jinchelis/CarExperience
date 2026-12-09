@@ -33,7 +33,7 @@ footer { padding: 6px 10px; border-radius: 4px; background: #182c3acc; color: #e
 .inspector-actions[hidden] { display: none; }
 .inspector-actions input { width: 95px; color: #eef0f3; background: #323841; border: 1px solid #ffffff30; border-radius: 4px; padding: 6px; }
 .camera-toggle { position: absolute; z-index: 2; left: 40px; bottom: 68px; color: #edf0f4; background: #191d24d9; border: 1px solid #ffffff25; border-radius: 5px; padding: 9px 13px; font: 11px Arial, sans-serif; cursor: pointer; }
-.camera-toggle[aria-pressed="false"] { bottom: 82px; }
+.camera-toggle[aria-pressed="false"] { bottom: 102px; }
 .camera-hint { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); padding: 9px 14px; background: #191d24df; border-radius: 5px; color: #e4e9f0; font-size: 11px; text-align: center; pointer-events: none; max-width: 85vw; width: max-content; }
 .cockpit-calibration { border-top: 1px solid #ffffff25; margin-top: 14px; padding-top: 12px; font-size: 11px; }
 .cockpit-calibration summary { cursor: pointer; margin-bottom: 10px; }
@@ -41,15 +41,28 @@ footer { padding: 6px 10px; border-radius: 4px; background: #182c3acc; color: #e
 .cockpit-calibration input { width: 76px; padding: 5px; background: #323841; border: 1px solid #ffffff30; color: #eef0f3; border-radius: 4px; }
 .cockpit-calibration button { margin: 0 6px 6px 0; }
 #app:has(.camera-toggle[aria-pressed="true"]) footer { display: none; }
-@media(max-width:600px) { .camera-toggle { left: 24px; bottom: 55px; } .camera-toggle[aria-pressed="false"] { bottom: 65px; } .camera-hint { bottom: 12px; font-size: 10px; } }
+@media(max-width:600px) { .camera-toggle { left: 24px; bottom: 55px; } .camera-toggle[aria-pressed="false"] { bottom: 96px; } .camera-hint { bottom: 12px; font-size: 10px; } }
 
 .inspector-actions select { max-width: 100%; color: #eef0f3; background: #323841; border: 1px solid #ffffff30; padding: 6px; }
 
 header .vehicle-hints { margin-top: 10px; font-size: 10px; color: #c0c6d0; }
-.recover-car { margin-top: 8px; min-height: 30px; padding: 5px 10px; color: #edf0f4; background: #191d24; border: 1px solid #ffffff40; border-radius: 5px; font: 11px Arial, sans-serif; pointer-events: auto; cursor: pointer; }
-.recover-car:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }
+.recover-car, .driving-options summary, .night-toggle, .headlights-mode, .rain-toggle, .wipers-mode, .music-toggle, .radio-track, .cruise-route, .cruise-toggle { min-height: 30px; padding: 5px 10px; color: #edf0f4; background: #191d24; border: 1px solid #ffffff40; border-radius: 5px; font: 11px Arial, sans-serif; pointer-events: auto; cursor: pointer; }
+.recover-car { margin-top: 8px; }
+.recover-car:focus-visible, .driving-options summary:focus-visible, .night-toggle:focus-visible, .headlights-mode:focus-visible, .rain-toggle:focus-visible, .wipers-mode:focus-visible, .music-toggle:focus-visible, .radio-track:focus-visible, .cruise-route:focus-visible, .cruise-toggle:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }
+.driving-options { margin-top: 8px; }
+.driving-options summary { width: max-content; min-height: 28px; }
+.driving-options[open] summary { border-color: #a4c5ee; background: #263b53; }
+.environment-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.radio-controls { display: inline-flex; align-items: center; gap: 6px; }
+.environment-controls label { display: inline-flex; align-items: center; gap: 6px; color: #e0e7ec; font-size: 11px; }
+.night-toggle[aria-pressed="true"], .rain-toggle[aria-pressed="true"], .music-toggle[aria-pressed="true"] { border-color: #a4c5ee; background: #263b53; }
 header > .cruise-hud { margin-inline-start: 8px; color: #e0e7ec; letter-spacing: .04em; line-height: 1.7; }
-.cruise-hud kbd { padding: 1px 4px; border: 1px solid #ffffff55; border-radius: 3px; }
+.cruise-toggle { padding: 1px 5px; min-height: 20px; border-color: #ffffff55; }
+.cruise-toggle[aria-pressed="true"] { border-color: #a4c5ee; background: #263b53; }
+.route-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-top: 7px; font-size: 11px; color: #e0e7ec; }
+.route-controls[hidden] { display: none; }
+.route-controls label { display: inline-flex; align-items: center; gap: 6px; }
+.cruise-route-status { color: #bfddf5; }
 .cruise-hud[data-mode="on"] .cruise-status { color: #b5e5d0; }
 .cruise-hud[data-mode="obstacle"] .cruise-status, .cruise-hud[data-mode="lost"] .cruise-status { color: #ffd89c; }
 
@@ -58,3 +71,23 @@ header > .cruise-hud { margin-inline-start: 8px; color: #e0e7ec; letter-spacing:
 .audio-credit { display: inline-block; margin-top: 7px; color: inherit; pointer-events: auto; }
 .cockpit-control-label { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); background: #191d24ed; border: 1px solid #ffffff25; border-radius: 4px; padding: 7px 11px; color: #e4e9f0; font: 11px Arial, sans-serif; pointer-events: none; }
 @media(max-width:600px) { .cockpit-interact-toggle { left: 24px; bottom: 94px; } .cockpit-control-label { bottom: 132px; max-width: 80vw; width: max-content; } }
+
+.route-map { position: absolute; z-index: 2; right: 30px; bottom: 32px; width: 232px; padding: 7px 8px 8px; border: 1px solid #ffffff29; border-radius: 6px; background: #111c27e8; color: #e9f3fa; pointer-events: none; }
+.route-map-name { display: block; margin: 0 1px 5px; font-size: 12px; }
+.route-map canvas { width: 100%; height: auto; border-radius: 3px; }
+.route-map-detail { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; padding: 5px 1px 0; font-size: 11px; line-height: 1.25; }
+.route-map-distance { flex: 0 0 auto; color: #ffcf85; font-variant-numeric: tabular-nums; }
+#app:has(.route-map):not(:has(.inspector-toggle[aria-pressed="true"])) .debug { display: none; }
+#app:has(.inspector-toggle[aria-pressed="true"]) .route-map { visibility: hidden; }
+@media (min-width: 601px) and (max-width: 1000px) {
+  .route-map { right: 16px; bottom: 85px; width: 156px; }
+}
+@media (min-width: 601px) and (max-width: 1000px) and (max-height: 510px) {
+  #app:has(.route-map) header { max-width: calc(100vw - 224px); }
+}
+@media (max-width: 600px) {
+  .route-map { right: 16px; bottom: 101px; width: min(168px, 44vw); padding: 5px 6px 6px; }
+  .route-map-name, .route-map-detail { font-size: 10px; }
+  #app:has(.camera-toggle[aria-pressed="true"]) .route-map { bottom: 76px; }
+}
+@media (max-width: 600px) and (max-height: 650px) { .route-map { width: min(132px, 39vw); } }

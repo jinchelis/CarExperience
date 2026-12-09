@@ -3,205 +3,772 @@ import type { AutoCruise } from '../car/AutoCruise'
 import { cruiseItineraries, cruiseItineraryNames, type CruisePreference } from '../world/CruiseRoutes'
 import type { CarState, HeadlightMode, WiperControl } from '../car/CarState'
 import { radioTracks, type RadioTrack } from '../core/CabinRadio'
+import type { TimeOfDay } from '../core/SceneManager'
+import type { WeatherCondition } from '../world/RainWeather'
+import type { CameraMode } from '../camera/CameraManager'
+import { copy, type Language } from '../ui/i18n'
 
-const recoveryCopy = {
-  en: { button: 'Recover Car', nearby: 'Recovered nearby', safeSpawn: 'Recovered at safe spawn' },
-  vi: { button: 'Khôi phục xe', nearby: 'Đã đưa xe về đường gần đó', safeSpawn: 'Đã đưa xe về điểm xuất phát an toàn' },
-}
-
-const cruiseCopy = {
-  en: { off: 'AUTO CRUISE OFF', on: 'AUTO CRUISE ON', obstacle: 'AUTO CRUISE PAUSED — OBSTACLE',
-    wildlife: 'AUTO CRUISE — YIELDING TO WILDLIFE',
-    lost: 'AUTO CRUISE PAUSED — LOST ROUTE', engine: 'Start the engine with E', recover: 'Use Recover Car or T', toggle: 'Toggle Auto Cruise', route: 'Cruise route', next: 'Next lap', scenic: 'Scenic rotation' },
-  vi: { off: 'TỰ LÁI TẮT', on: 'TỰ LÁI BẬT', obstacle: 'TỰ LÁI TẠM DỪNG — CÓ VẬT CẢN',
-    wildlife: 'TỰ LÁI — NHƯỜNG ĐƯỜNG CHO ĐỘNG VẬT',
-    lost: 'TỰ LÁI TẠM DỪNG — MẤT TUYẾN', engine: 'Nhấn E để khởi động', recover: 'Dùng Khôi phục xe hoặc nhấn T', toggle: 'Bật hoặc tắt tự lái', route: 'Tuyến tự lái', next: 'Vòng kế tiếp', scenic: 'Đổi tuyến mỗi vòng' },
-}
-
-const environmentCopy = {
-  en: { options: 'Options', night: 'Night mode', lights: 'Headlights', rain: 'Rain', wipers: 'Wipers', music: 'Music', track: 'Track', musicUnavailable: 'Music unavailable', auto: 'Auto', on: 'On', off: 'Off', low: 'Low', high: 'High' },
-  vi: { options: 'Tùy chỉnh', night: 'Chế độ đêm', lights: 'Đèn pha', rain: 'Mưa', wipers: 'Gạt mưa', music: 'Nhạc nền', track: 'Bài nhạc', musicUnavailable: 'Nhạc nền không phát được', auto: 'Tự động', on: 'Bật', off: 'Tắt', low: 'Chậm', high: 'Nhanh' },
-}
-
-interface OverlayActions {
+export interface OverlayActions {
   recover(): void
   cruise(): void
   route(preference: CruisePreference): void
-  night(): void
+  timeOfDay(time: TimeOfDay): void
+  weather(condition: WeatherCondition): void
+  autoWeather(active: boolean): void
   headlights(mode: HeadlightMode): void
-  rain(): void
   wipers(mode: WiperControl): void
   music(): void
   track(track: RadioTrack): void
+  camera(mode: 'miniature' | 'cockpit'): void
+  engine(): void
+  door(side: 'left' | 'right'): void
+  hood(): void
+  trunk(): void
+  signal(side: 'left' | 'right'): void
+  hazards(): void
+  language(lang: Language): void
+  replayIntro(): void
 }
 
+type PopoverId = 'atmosphere' | 'radio' | 'vehicle' | 'help'
+
+const icons = {
+  sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>`,
+  dusk: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v3M5.6 8.6l2.1 2.1M18.4 8.6l-2.1 2.1M3 16h18M7 16a5 5 0 0 1 10 0M6 20h12"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z"/></svg>`,
+  music: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>`,
+  car: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14.5l2-5.5A2.5 2.5 0 0 1 7.3 7.5h9.4A2.5 2.5 0 0 1 19 9l2 5.5"/><path d="M2.5 14.5h19v3a1 1 0 0 1-1 1h-1a1.5 1.5 0 0 1-3 0H7.5a1.5 1.5 0 0 1-3 0h-1a1 1 0 0 1-1-1v-3z"/><circle cx="6.5" cy="14.5" r=".7" fill="currentColor"/><circle cx="17.5" cy="14.5" r=".7" fill="currentColor"/></svg>`,
+  help: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.5a2.7 2.7 0 0 1 5.1 1c0 1.8-2.5 2.1-2.5 3.6"/><circle cx="12" cy="17.3" r=".7" fill="currentColor"/></svg>`,
+  recover: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3.5V8h4.5"/></svg>`,
+  power: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3.5v7.5"/><path d="M7.3 6.6a7.5 7.5 0 1 0 9.4 0"/></svg>`,
+  headlights: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6h2a6 6 0 0 1 0 12h-2a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M3 9l5 1M3 12h5M3 15l5-1"/></svg>`,
+  wipers: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15a10 10 0 0 1 16 0l-2.6 3.2a6.4 6.4 0 0 0-10.8 0z"/><path d="M12 17l4.2-7.5"/></svg>`,
+  hazard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5L20 18.5H4L12 4.5z"/><path d="M12 9.5L15.8 16H8.2L12 9.5z"/></svg>`,
+  arrowLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>`,
+  arrowRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+}
+
+/**
+ * Unified premium automotive HUD designed for wide-open 3D scene framing:
+ * - Top-left: compact brand & route selector
+ * - Top-center: single contextual navigation / Auto Cruise pill + interaction toast
+ * - Top-right: sleek circular icon bar with floating popovers (Atmosphere, Radio, Vehicle, Help)
+ * - Bottom-left: compact digital speedometer, RPM bar, ignition, tell-tale lamps & camera selector
+ */
 export class Overlay {
-  private status: HTMLElement
-  private debug: HTMLElement
-  private recovery: HTMLElement
-  private recoverButton: HTMLButtonElement
-  private recoveryText: typeof recoveryCopy.en
-  private cruiseText: typeof cruiseCopy.en
-  private cruiseHud: HTMLElement
-  private cruiseStatus: HTMLElement
-  private cruiseSpeed: HTMLElement
-  private cruiseToggle: HTMLButtonElement
-  private routeControls: HTMLElement
-  private routeStatus: HTMLElement
-  private drivingOptions: HTMLDetailsElement
-  private nightButton: HTMLButtonElement
-  private headlightsSelect: HTMLSelectElement
-  private automaticOption: HTMLOptionElement
-  private rainButton: HTMLButtonElement
-  private wipersSelect: HTMLSelectElement
-  private musicButton: HTMLButtonElement
-  private trackSelect: HTMLSelectElement
-  private environmentText: typeof environmentCopy.en
-  private recoveryTime = 0
+  private readonly hudRoot: HTMLElement
+  private readonly helpBackdrop: HTMLElement
+  private readonly debug: HTMLElement
+  private readonly toastEl: HTMLElement
+
+  // Top-left
+  private readonly routeSelect: HTMLSelectElement
+  private readonly routeNextEl: HTMLElement
+
+  // Top-center
+  private readonly navPill: HTMLButtonElement
+  private readonly navDot: HTMLElement
+  private readonly navText: HTMLElement
+  private readonly navMetric: HTMLElement
+
+  // Top-right action buttons & popovers
+  private readonly iconButtons: Record<PopoverId, HTMLButtonElement>
+  private readonly popovers: Record<Exclude<PopoverId, 'help'>, HTMLElement>
+  private readonly rainDot: HTMLElement
+  private readonly vehicleDot: HTMLElement
+  private openPopover: PopoverId | null = null
+
+  // Atmosphere controls
+  private readonly timeButtons = new Map<TimeOfDay, HTMLButtonElement>()
+  private readonly weatherButtons = new Map<WeatherCondition, HTMLButtonElement>()
+  private readonly autoWeatherButton: HTMLButtonElement
+  private readonly headlightButtons = new Map<HeadlightMode, HTMLButtonElement>()
+  private readonly wiperButtons = new Map<WiperControl, HTMLButtonElement>()
+
+  // Radio controls
+  private readonly musicButton: HTMLButtonElement
+  private readonly trackButtons = new Map<RadioTrack, HTMLButtonElement>()
+
+  // Vehicle popover buttons
+  private readonly vehButtons: Record<'engine' | 'leftDoor' | 'rightDoor' | 'hood' | 'trunk' | 'leftSignal' | 'rightSignal' | 'hazards', HTMLButtonElement>
+
+  // Bottom-left automotive cluster
+  private readonly speedValue: HTMLElement
+  private readonly gearBadge: HTMLElement
+  private readonly rpmFill: HTMLElement
+  private readonly rpmText: HTMLElement
+  private readonly engineBtn: HTMLButtonElement
+  private readonly cruiseBtn: HTMLButtonElement
+  private readonly recoverBtn: HTMLButtonElement
+  private readonly camMiniatureBtn: HTMLButtonElement
+  private readonly camCockpitBtn: HTMLButtonElement
+  private readonly lampLeft: HTMLElement
+  private readonly lampRight: HTMLElement
+  private readonly lampHazard: HTMLElement
+  private readonly lampLights: HTMLElement
+  private readonly lampWipers: HTMLElement
+
+  private language: Language
+  private readonly actions: OverlayActions
+  private toastTimer = 0
   private elapsed = 0
   private frames = 0
   private details = 'Model: not loaded'
-  constructor(container: HTMLElement, actions: OverlayActions) {
-    const language = [document.documentElement.lang, navigator.language].some(tag => /^vi(?:-|$)/i.test(tag)) ? 'vi' : 'en'
-    this.recoveryText = recoveryCopy[language]
-    this.cruiseText = cruiseCopy[language]
-    this.environmentText = environmentCopy[language]
+  private lastIconTime: TimeOfDay = 'day'
+  private lastUpcoming = ''
+  private lastDistance = ''
+
+  // Track previous state for subtle interaction feedback toasts
+  private snapshotReady = false
+  private prevState = {
+    ignition: 'OFF',
+    headlightMode: 'AUTO' as HeadlightMode,
+    wiperControl: 'AUTO' as WiperControl,
+    hazards: false,
+    leftDoor: false,
+    rightDoor: false,
+    hood: false,
+    trunk: false,
+    camera: 'miniature' as CameraMode,
+    autoWeather: false,
+  }
+
+  constructor(container: HTMLElement, language: Language, actions: OverlayActions) {
+    this.language = language
+    this.actions = actions
+
     container.insertAdjacentHTML('beforeend', `
-      <header><span>SUBURB / 001</span><h1>Mercedes-Benz <strong>SLS AMG</strong></h1><p>2010 · Miniature journey</p><p class="vehicle-hints">W throttle · S brake/reverse · A/D steer · T recover here · L lights · Q/R signals · H hazards · X wipers · Z/V doors · B hood · N trunk</p>
-        <button type="button" class="recover-car" aria-keyshortcuts="T" lang="${language}" hidden>${this.recoveryText.button}</button>
-        <span class="cruise-hud" lang="${language}" hidden><button class="cruise-toggle" type="button" aria-label="${this.cruiseText.toggle}" aria-keyshortcuts="P" aria-pressed="false">P</button> <span class="cruise-status" role="status"></span> <span class="cruise-speed"></span></span>
-        <div class="route-controls" lang="${language}" hidden>
-          <label>${this.cruiseText.route}
-            <select class="cruise-route">
-              <option value="scenic">${this.cruiseText.scenic}</option>
-              ${cruiseItineraries.map(({ id }) => `<option value="${id}">${cruiseItineraryNames[id]}</option>`).join('')}
-            </select>
-          </label>
-          <span class="cruise-route-status" role="status"></span>
+      <div class="hud" data-visible="false" lang="${language}">
+        <div class="hud-top-left">
+          <div class="brand-chip">
+            <span class="brand-mark">SLS <strong>AMG</strong></span>
+            <span class="chip-divider" aria-hidden="true"></span>
+            <label class="route-select-wrap">
+              <span class="sr-only" data-i18n="routeLabel"></span>
+              <select class="cruise-route" aria-label="Cruise route">
+                <option value="scenic" data-i18n="routeScenic"></option>
+                ${cruiseItineraries.map(({ id }) => `<option value="${id}">${cruiseItineraryNames[id]}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <span class="route-next-badge" hidden></span>
         </div>
-        <details class="driving-options" lang="${language}" hidden>
-          <summary>${this.environmentText.options}</summary>
-          <div class="environment-controls">
-            <button class="night-toggle" type="button" aria-pressed="false">${this.environmentText.night}</button>
-            <label>${this.environmentText.lights}
-              <select class="headlights-mode">
-                <option value="AUTO">${this.environmentText.auto}</option>
-                <option value="ON">${this.environmentText.on}</option>
-                <option value="OFF">${this.environmentText.off}</option>
-              </select>
-            </label>
-            <button class="rain-toggle" type="button" aria-pressed="false">${this.environmentText.rain}</button>
-            <label>${this.environmentText.wipers}
-              <select class="wipers-mode">
-                <option value="AUTO">${this.environmentText.auto}</option>
-                <option value="OFF">${this.environmentText.off}</option>
-                <option value="LOW">${this.environmentText.low}</option>
-                <option value="HIGH">${this.environmentText.high}</option>
-              </select>
-            </label>
-            <div class="radio-controls">
-              <button class="music-toggle" type="button" aria-pressed="false">${this.environmentText.music}</button>
-              <select class="radio-track" aria-label="${this.environmentText.track}">
-                ${radioTracks.map(track => `<option value="${track.id}">${track.title}</option>`).join('')}
-              </select>
+
+        <div class="hud-top-center">
+          <button type="button" class="nav-pill" data-mode="off" aria-pressed="false" aria-keyshortcuts="P">
+            <span class="nav-dot" aria-hidden="true"></span>
+            <span class="nav-text" role="status"></span>
+            <span class="nav-metric"></span>
+          </button>
+          <div class="hud-toast" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="icon-bar" role="toolbar" aria-label="Quick controls">
+            <button type="button" class="icon-btn" data-popover="atmosphere" aria-expanded="false">
+              <span class="icon-slot">${icons.sun}</span>
+              <span class="icon-indicator rain-dot" hidden></span>
+            </button>
+            <button type="button" class="icon-btn" data-popover="radio" aria-expanded="false" aria-pressed="false">
+              <span class="icon-slot">${icons.music}</span>
+            </button>
+            <button type="button" class="icon-btn" data-popover="vehicle" aria-expanded="false">
+              <span class="icon-slot">${icons.car}</span>
+              <span class="icon-indicator vehicle-dot" hidden></span>
+            </button>
+            <button type="button" class="icon-btn" data-popover="help" aria-expanded="false">
+              <span class="icon-slot">${icons.help}</span>
+            </button>
+          </div>
+
+          <section class="hud-popover" data-panel="atmosphere" hidden>
+            <header class="popover-head"><h2 data-i18n="atmosphereTitle"></h2></header>
+            <div class="popover-group">
+              <span class="popover-label" data-i18n="timeLabel"></span>
+              <div class="seg-group" role="group">
+                <button type="button" class="seg-btn" data-time="day" aria-pressed="true" data-i18n="timeDay"></button>
+                <button type="button" class="seg-btn" data-time="dusk" aria-pressed="false" data-i18n="timeDusk"></button>
+                <button type="button" class="seg-btn" data-time="night" aria-pressed="false" data-i18n="timeNight"></button>
+              </div>
+            </div>
+            <div class="popover-group">
+              <span class="popover-label" data-i18n="weatherLabel"></span>
+              <div class="seg-group" role="group">
+                <button type="button" class="seg-btn" data-weather="sunny" aria-pressed="true" data-i18n="weatherSunny"></button>
+                <button type="button" class="seg-btn" data-weather="cloudy" aria-pressed="false" data-i18n="weatherCloudy"></button>
+                <button type="button" class="seg-btn" data-weather="rain" aria-pressed="false" data-i18n="weatherRain"></button>
+              </div>
+            </div>
+            <div class="popover-row">
+              <div>
+                <span class="popover-label-inline" data-i18n="autoWeather"></span>
+                <p class="popover-note" data-i18n="autoWeatherNote"></p>
+              </div>
+              <button type="button" class="switch-btn" data-action="auto-weather" aria-pressed="false"><span class="switch-knob"></span></button>
+            </div>
+            <div class="popover-group">
+              <span class="popover-label" data-i18n="headlights"></span>
+              <div class="seg-group" role="group">
+                <button type="button" class="seg-btn" data-lights="AUTO" aria-pressed="true"></button>
+                <button type="button" class="seg-btn" data-lights="ON" aria-pressed="false" data-i18n="on"></button>
+                <button type="button" class="seg-btn" data-lights="OFF" aria-pressed="false" data-i18n="off"></button>
+              </div>
+            </div>
+            <div class="popover-group">
+              <span class="popover-label" data-i18n="wipers"></span>
+              <div class="seg-group" role="group">
+                <button type="button" class="seg-btn" data-wipers="AUTO" aria-pressed="true" data-i18n="auto"></button>
+                <button type="button" class="seg-btn" data-wipers="OFF" aria-pressed="false" data-i18n="off"></button>
+                <button type="button" class="seg-btn" data-wipers="LOW" aria-pressed="false" data-i18n="low"></button>
+                <button type="button" class="seg-btn" data-wipers="HIGH" aria-pressed="false" data-i18n="high"></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="hud-popover" data-panel="radio" hidden>
+            <header class="popover-head">
+              <h2 data-i18n="radioTitle"></h2>
+              <button type="button" class="pill-action music-toggle" aria-pressed="false"></button>
+            </header>
+            <div class="track-list" role="group">
+              ${radioTracks.map(track => `<button type="button" class="track-btn" data-track="${track.id}" aria-pressed="false"><span>${track.title}</span><span class="track-eq" aria-hidden="true"></span></button>`).join('')}
+            </div>
+            <p class="popover-note" data-i18n="radioNote"></p>
+          </section>
+
+          <section class="hud-popover" data-panel="vehicle" hidden>
+            <header class="popover-head"><h2 data-i18n="vehicleTitle"></h2></header>
+            <div class="vehicle-grid">
+              <button type="button" class="veh-chip" data-veh="engine" aria-pressed="false"><span data-i18n="engine"></span><kbd>E</kbd></button>
+              <button type="button" class="veh-chip" data-veh="hazards" aria-pressed="false"><span data-i18n="hazards"></span><kbd>H</kbd></button>
+              <button type="button" class="veh-chip" data-veh="leftSignal" aria-pressed="false"><span data-i18n="leftSignal"></span><kbd>Q</kbd></button>
+              <button type="button" class="veh-chip" data-veh="rightSignal" aria-pressed="false"><span data-i18n="rightSignal"></span><kbd>R</kbd></button>
+              <button type="button" class="veh-chip" data-veh="leftDoor" aria-pressed="false"><span data-i18n="leftDoor"></span><kbd>Z</kbd></button>
+              <button type="button" class="veh-chip" data-veh="rightDoor" aria-pressed="false"><span data-i18n="rightDoor"></span><kbd>V</kbd></button>
+              <button type="button" class="veh-chip" data-veh="hood" aria-pressed="false"><span data-i18n="hood"></span><kbd>B</kbd></button>
+              <button type="button" class="veh-chip" data-veh="trunk" aria-pressed="false"><span data-i18n="trunk"></span><kbd>N</kbd></button>
+            </div>
+            <button type="button" class="veh-recover-btn" data-action="veh-recover"><span class="btn-icon">${icons.recover}</span><span data-i18n="recover"></span><kbd>T</kbd></button>
+          </section>
+        </div>
+
+        <div class="hud-bottom-left">
+          <div class="cluster-actions">
+            <div class="cam-switcher" role="group" aria-label="Camera mode">
+              <button type="button" class="cam-btn" data-cam="miniature" aria-pressed="true" data-i18n="cameraMiniature"></button>
+              <button type="button" class="cam-btn" data-cam="cockpit" aria-pressed="false" data-i18n="cameraCockpit"></button>
+            </div>
+            <button type="button" class="quick-pill cruise-toggle" aria-pressed="false" aria-keyshortcuts="P">
+              <kbd>P</kbd><span data-i18n="cruiseOn"></span>
+            </button>
+            <button type="button" class="quick-icon recover-car" aria-keyshortcuts="T">
+              ${icons.recover}
+            </button>
+          </div>
+
+          <div class="instrument-cluster">
+            <button type="button" class="ignition-btn" data-state="OFF" aria-pressed="false" aria-keyshortcuts="E">
+              ${icons.power}
+            </button>
+            <div class="speed-readout">
+              <div class="speed-row">
+                <span class="speed-value">0</span>
+                <span class="speed-unit">km/h</span>
+                <span class="gear-badge">OFF</span>
+              </div>
+              <div class="rpm-bar" aria-hidden="true"><div class="rpm-fill"></div></div>
+              <div class="cluster-subrow">
+                <span class="rpm-text">0 RPM</span>
+                <div class="telltales" aria-hidden="true">
+                  <span class="lamp lamp-left">${icons.arrowLeft}</span>
+                  <span class="lamp lamp-hazard">${icons.hazard}</span>
+                  <span class="lamp lamp-right">${icons.arrowRight}</span>
+                  <span class="lamp lamp-lights">${icons.headlights}</span>
+                  <span class="lamp lamp-wipers">${icons.wipers}</span>
+                </div>
+              </div>
             </div>
           </div>
-        </details>
-      </header>
-      <div class="loading" role="status" aria-live="polite">Loading SLS AMG…</div>
-      <pre class="debug" aria-label="Development statistics"></pre>
-      <div class="recovery-status" role="status" aria-live="polite" lang="${language}"></div>
-      <footer>C &mdash; Cockpit / Miniature <span>&middot;</span> E &mdash; Engine<br><a class="audio-credit" href="${import.meta.env.BASE_URL}audio/sls/ATTRIBUTION.md" target="_blank" rel="noopener">Engine recording: Edvvc · CC BY-SA 3.0 · edited</a><br><a class="audio-credit" href="${import.meta.env.BASE_URL}audio/radio/ATTRIBUTION.md" target="_blank" rel="noopener">Music · Kevin MacLeod · CC BY 4.0</a></footer>`)
-    this.status = container.querySelector('.loading')!
+        </div>
+
+        <pre class="debug" aria-label="Development statistics"></pre>
+      </div>
+
+      <div class="help-backdrop" hidden>
+        <section class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+          <header class="help-header">
+            <div>
+              <span class="help-eyebrow">MERCEDES-BENZ SLS AMG</span>
+              <h2 id="help-modal-title" data-i18n="helpTitle"></h2>
+            </div>
+            <button type="button" class="icon-btn help-close">${icons.close}</button>
+          </header>
+          <div class="help-grid">
+            <div class="help-col">
+              <h3 data-i18n="helpDriving"></h3>
+              <ul>
+                <li><kbd>W</kbd><span data-i18n="helpThrottle"></span></li>
+                <li><kbd>S</kbd><span data-i18n="helpBrake"></span></li>
+                <li><kbd>A</kbd><kbd>D</kbd><span data-i18n="helpSteer"></span></li>
+                <li><kbd>P</kbd><span data-i18n="helpCruise"></span></li>
+                <li><kbd>T</kbd><span data-i18n="helpRecover"></span></li>
+              </ul>
+            </div>
+            <div class="help-col">
+              <h3 data-i18n="helpVehicle"></h3>
+              <ul>
+                <li><kbd>E</kbd><span data-i18n="helpIgnition"></span></li>
+                <li><kbd>L</kbd><span data-i18n="helpLights"></span></li>
+                <li><kbd>Q</kbd><kbd>R</kbd><span data-i18n="helpSignals"></span></li>
+                <li><kbd>H</kbd><span data-i18n="helpHazards"></span></li>
+                <li><kbd>X</kbd><span data-i18n="helpWipers"></span></li>
+                <li><kbd>Z</kbd><kbd>V</kbd><span data-i18n="helpDoors"></span></li>
+                <li><kbd>B</kbd><kbd>N</kbd><span data-i18n="helpHoodTrunk"></span></li>
+              </ul>
+            </div>
+            <div class="help-col">
+              <h3 data-i18n="helpCamera"></h3>
+              <ul>
+                <li><kbd>C</kbd><span data-i18n="helpCamSwitch"></span></li>
+                <li><kbd>Drag</kbd><span data-i18n="helpCamOrbit"></span></li>
+                <li><kbd>Wheel</kbd><span data-i18n="helpCamZoom"></span></li>
+                <li><kbd>Esc</kbd><span data-i18n="helpCamEsc"></span></li>
+              </ul>
+            </div>
+          </div>
+          <footer class="help-footer">
+            <div class="help-credits">
+              <a href="${import.meta.env.BASE_URL}audio/sls/ATTRIBUTION.md" target="_blank" rel="noopener" data-i18n="creditEngine"></a>
+              <a href="${import.meta.env.BASE_URL}audio/radio/ATTRIBUTION.md" target="_blank" rel="noopener" data-i18n="creditMusic"></a>
+            </div>
+            <div class="help-utility">
+              <button type="button" class="pill-action help-lang-btn"></button>
+              <button type="button" class="pill-action help-replay-btn" data-i18n="replayIntro"></button>
+            </div>
+          </footer>
+        </section>
+      </div>
+    `)
+
+    this.hudRoot = container.querySelector('.hud')!
+    this.helpBackdrop = container.querySelector('.help-backdrop')!
     this.debug = container.querySelector('.debug')!
-    this.recovery = container.querySelector('.recovery-status')!
-    this.recoverButton = container.querySelector('.recover-car')!
-    this.recoverButton.onclick = actions.recover
-    this.drivingOptions = container.querySelector('.driving-options')!
-    this.nightButton = container.querySelector('.night-toggle')!
-    this.nightButton.onclick = actions.night
-    this.headlightsSelect = container.querySelector('.headlights-mode')!
-    this.automaticOption = this.headlightsSelect.options[0]!
-    this.headlightsSelect.onchange = () => actions.headlights(this.headlightsSelect.value as HeadlightMode)
-    this.rainButton = container.querySelector('.rain-toggle')!
-    this.rainButton.onclick = actions.rain
-    this.wipersSelect = container.querySelector('.wipers-mode')!
-    this.wipersSelect.onchange = () => actions.wipers(this.wipersSelect.value as WiperControl)
+    this.toastEl = container.querySelector('.hud-toast')!
+
+    this.routeSelect = container.querySelector('.cruise-route')!
+    this.routeNextEl = container.querySelector('.route-next-badge')!
+    this.routeSelect.onchange = () => this.actions.route(this.routeSelect.value as CruisePreference)
+
+    this.navPill = container.querySelector('.nav-pill')!
+    this.navDot = container.querySelector('.nav-dot')!
+    this.navText = container.querySelector('.nav-text')!
+    this.navMetric = container.querySelector('.nav-metric')!
+    this.navPill.onclick = () => this.actions.cruise()
+
+    this.iconButtons = {
+      atmosphere: container.querySelector('[data-popover="atmosphere"]')!,
+      radio: container.querySelector('[data-popover="radio"]')!,
+      vehicle: container.querySelector('[data-popover="vehicle"]')!,
+      help: container.querySelector('[data-popover="help"]')!,
+    }
+    this.popovers = {
+      atmosphere: container.querySelector('[data-panel="atmosphere"]')!,
+      radio: container.querySelector('[data-panel="radio"]')!,
+      vehicle: container.querySelector('[data-panel="vehicle"]')!,
+    }
+    this.rainDot = container.querySelector('.rain-dot')!
+    this.vehicleDot = container.querySelector('.vehicle-dot')!
+
+    for (const id of ['atmosphere', 'radio', 'vehicle', 'help'] as const) {
+      this.iconButtons[id].onclick = event => {
+        event.stopPropagation()
+        this.togglePopover(id)
+      }
+    }
+
+    for (const time of ['day', 'dusk', 'night'] as const) {
+      const btn = container.querySelector<HTMLButtonElement>(`[data-panel="atmosphere"] [data-time="${time}"]`)!
+      btn.onclick = () => this.actions.timeOfDay(time)
+      this.timeButtons.set(time, btn)
+    }
+    for (const weather of ['sunny', 'cloudy', 'rain'] as const) {
+      const btn = container.querySelector<HTMLButtonElement>(`[data-weather="${weather}"]`)!
+      btn.onclick = () => this.actions.weather(weather)
+      this.weatherButtons.set(weather, btn)
+    }
+    this.autoWeatherButton = container.querySelector('[data-action="auto-weather"]')!
+    this.autoWeatherButton.onclick = () => {
+      const next = this.autoWeatherButton.getAttribute('aria-pressed') !== 'true'
+      this.autoWeatherButton.setAttribute('aria-pressed', String(next))
+      this.actions.autoWeather(next)
+    }
+    for (const mode of ['AUTO', 'ON', 'OFF'] as const) {
+      const btn = container.querySelector<HTMLButtonElement>(`[data-lights="${mode}"]`)!
+      btn.onclick = () => this.actions.headlights(mode)
+      this.headlightButtons.set(mode, btn)
+    }
+    for (const mode of ['AUTO', 'OFF', 'LOW', 'HIGH'] as const) {
+      const btn = container.querySelector<HTMLButtonElement>(`[data-wipers="${mode}"]`)!
+      btn.onclick = () => this.actions.wipers(mode)
+      this.wiperButtons.set(mode, btn)
+    }
+
     this.musicButton = container.querySelector('.music-toggle')!
-    this.musicButton.onclick = actions.music
-    this.trackSelect = container.querySelector('.radio-track')!
-    this.trackSelect.onchange = () => actions.track(this.trackSelect.value as RadioTrack)
-    this.cruiseHud = container.querySelector('.cruise-hud')!
-    this.cruiseStatus = container.querySelector('.cruise-status')!
-    this.cruiseSpeed = container.querySelector('.cruise-speed')!
-    this.cruiseToggle = container.querySelector('.cruise-toggle')!
-    this.cruiseToggle.onclick = actions.cruise
-    this.routeControls = container.querySelector('.route-controls')!
-    this.routeStatus = container.querySelector('.cruise-route-status')!
-    const route = container.querySelector<HTMLSelectElement>('.cruise-route')!
-    route.onchange = () => actions.route(route.value as CruisePreference)
+    this.musicButton.onclick = () => this.actions.music()
+    for (const track of radioTracks) {
+      const btn = container.querySelector<HTMLButtonElement>(`[data-track="${track.id}"]`)!
+      btn.onclick = () => this.actions.track(track.id)
+      this.trackButtons.set(track.id, btn)
+    }
+
+    this.vehButtons = {
+      engine: container.querySelector('[data-veh="engine"]')!,
+      hazards: container.querySelector('[data-veh="hazards"]')!,
+      leftSignal: container.querySelector('[data-veh="leftSignal"]')!,
+      rightSignal: container.querySelector('[data-veh="rightSignal"]')!,
+      leftDoor: container.querySelector('[data-veh="leftDoor"]')!,
+      rightDoor: container.querySelector('[data-veh="rightDoor"]')!,
+      hood: container.querySelector('[data-veh="hood"]')!,
+      trunk: container.querySelector('[data-veh="trunk"]')!,
+    }
+    this.vehButtons.engine.onclick = () => this.actions.engine()
+    this.vehButtons.hazards.onclick = () => this.actions.hazards()
+    this.vehButtons.leftSignal.onclick = () => this.actions.signal('left')
+    this.vehButtons.rightSignal.onclick = () => this.actions.signal('right')
+    this.vehButtons.leftDoor.onclick = () => this.actions.door('left')
+    this.vehButtons.rightDoor.onclick = () => this.actions.door('right')
+    this.vehButtons.hood.onclick = () => this.actions.hood()
+    this.vehButtons.trunk.onclick = () => this.actions.trunk()
+    container.querySelector<HTMLButtonElement>('[data-action="veh-recover"]')!.onclick = () => {
+      this.actions.recover()
+      this.closePopovers()
+    }
+
+    this.speedValue = container.querySelector('.speed-value')!
+    this.gearBadge = container.querySelector('.gear-badge')!
+    this.rpmFill = container.querySelector('.rpm-fill')!
+    this.rpmText = container.querySelector('.rpm-text')!
+    this.engineBtn = container.querySelector('.ignition-btn')!
+    this.cruiseBtn = container.querySelector('.cruise-toggle')!
+    this.recoverBtn = container.querySelector('.recover-car')!
+    this.camMiniatureBtn = container.querySelector('[data-cam="miniature"]')!
+    this.camCockpitBtn = container.querySelector('[data-cam="cockpit"]')!
+    this.lampLeft = container.querySelector('.lamp-left')!
+    this.lampRight = container.querySelector('.lamp-right')!
+    this.lampHazard = container.querySelector('.lamp-hazard')!
+    this.lampLights = container.querySelector('.lamp-lights')!
+    this.lampWipers = container.querySelector('.lamp-wipers')!
+
+    this.engineBtn.onclick = () => this.actions.engine()
+    this.cruiseBtn.onclick = () => this.actions.cruise()
+    this.recoverBtn.onclick = () => this.actions.recover()
+    this.camMiniatureBtn.onclick = () => this.actions.camera('miniature')
+    this.camCockpitBtn.onclick = () => this.actions.camera('cockpit')
+
+    this.helpBackdrop.querySelector<HTMLButtonElement>('.help-close')!.onclick = () => this.closePopovers()
+    this.helpBackdrop.onclick = event => {
+      if (event.target === this.helpBackdrop) this.closePopovers()
+    }
+    this.helpBackdrop.querySelector<HTMLButtonElement>('.help-lang-btn')!.onclick = () => {
+      this.actions.language(this.language === 'en' ? 'vi' : 'en')
+    }
+    this.helpBackdrop.querySelector<HTMLButtonElement>('.help-replay-btn')!.onclick = () => {
+      this.closePopovers()
+      this.actions.replayIntro()
+    }
+
+    window.addEventListener('pointerdown', this.onOutsidePointerDown)
+    window.addEventListener('keydown', this.onKeyDown)
+
+    this.setLanguage(language)
     this.debug.textContent = this.details
   }
-  progress(event: ProgressEvent) {
-    this.status.textContent = event.lengthComputable
-      ? `Loading SLS AMG… ${Math.round(event.loaded / event.total * 100)}%`
-      : `Loading SLS AMG… ${(event.loaded / 1e6).toFixed(1)} MB`
+
+  private onOutsidePointerDown = (event: PointerEvent) => {
+    if (!this.openPopover || this.openPopover === 'help') return
+    const target = event.target as Node | null
+    if (!target) return
+    const rightContainer = this.hudRoot.querySelector('.hud-top-right')
+    if (rightContainer && !rightContainer.contains(target)) this.closePopovers()
   }
+
+  private onKeyDown = (event: KeyboardEvent) => {
+    if (event.code === 'Escape' && this.openPopover) {
+      this.closePopovers()
+    }
+  }
+
+  togglePopover(id: PopoverId) {
+    if (this.openPopover === id) this.closePopovers()
+    else {
+      this.closePopovers()
+      this.openPopover = id
+      this.iconButtons[id].setAttribute('aria-expanded', 'true')
+      if (id === 'help') this.helpBackdrop.hidden = false
+      else this.popovers[id].hidden = false
+    }
+  }
+
+  openHelp() {
+    this.closePopovers()
+    this.openPopover = 'help'
+    this.iconButtons.help.setAttribute('aria-expanded', 'true')
+    this.helpBackdrop.hidden = false
+  }
+
+  closePopovers() {
+    if (!this.openPopover) return
+    this.iconButtons[this.openPopover].setAttribute('aria-expanded', 'false')
+    for (const panel of Object.values(this.popovers)) panel.hidden = true
+    this.helpBackdrop.hidden = true
+    this.openPopover = null
+  }
+
+  setHudVisible(visible: boolean) {
+    this.hudRoot.dataset.visible = String(visible)
+    if (!visible && this.openPopover && this.openPopover !== 'help') this.closePopovers()
+  }
+
+  setLanguage(language: Language) {
+    this.language = language
+    const t = copy[language]
+    this.hudRoot.lang = language
+    this.helpBackdrop.lang = language
+    for (const el of [...this.hudRoot.querySelectorAll<HTMLElement>('[data-i18n]'), ...this.helpBackdrop.querySelectorAll<HTMLElement>('[data-i18n]')]) {
+      const key = el.dataset.i18n as keyof typeof t
+      if (key in t) el.textContent = t[key]
+    }
+    this.iconButtons.atmosphere.title = this.iconButtons.atmosphere.ariaLabel = t.atmosphereTitle
+    this.iconButtons.radio.title = this.iconButtons.radio.ariaLabel = t.radioTitle
+    this.iconButtons.vehicle.title = this.iconButtons.vehicle.ariaLabel = t.vehicleTitle
+    this.iconButtons.help.title = this.iconButtons.help.ariaLabel = t.helpTitle
+    this.recoverBtn.title = this.recoverBtn.ariaLabel = `${t.recover} (T)`
+    this.cruiseBtn.title = this.cruiseBtn.ariaLabel = `${t.cruiseToggle} (P)`
+    this.engineBtn.title = this.engineBtn.ariaLabel = `${t.engine} (E)`
+    this.routeSelect.setAttribute('aria-label', t.routeLabel)
+    this.helpBackdrop.querySelector<HTMLElement>('.help-lang-btn')!.textContent = language === 'en' ? 'Tiếng Việt (VI)' : 'English (EN)'
+  }
+
+  showToast(message: string) {
+    this.toastEl.textContent = message
+    this.toastEl.dataset.active = 'true'
+    this.toastTimer = 2.4
+  }
+
   ready(size: Vector3, nodes: number, meshes: number) {
-    this.status.hidden = true
-    this.recoverButton.hidden = false
-    this.cruiseHud.hidden = false
-    this.routeControls.hidden = false
-    this.drivingOptions.hidden = false
     this.details = `Model: loaded\nX / Y / Z: ${size.toArray().map(n => n.toFixed(3)).join(' / ')} units\nNodes: ${nodes} · Meshes: ${meshes}`
     this.debug.textContent = this.details
   }
-  error() {
-    this.status.hidden = false
-    this.status.classList.add('error')
-    this.status.textContent = 'Could not load the car. Place a valid GLB at public/models/cars/2010_mercedes-benz_sls_amg.glb, then reload. See the browser console for details.'
-    this.details = 'Model: not loaded (error)'
-    this.debug.textContent = this.details
-  }
+
   recovered(nearby: boolean) {
-    this.recovery.textContent = nearby ? this.recoveryText.nearby : this.recoveryText.safeSpawn
-    this.recoveryTime = 2.6
+    const t = copy[this.language]
+    this.showToast(nearby ? t.recoveredNearby : t.recoveredSafe)
   }
+
+  setUpcoming(instruction: string, distance: string) {
+    this.lastUpcoming = instruction
+    this.lastDistance = distance
+  }
+
   cruise({ mode, hint, targetSpeed, yieldingToWildlife, circuitId, pendingRoute }: AutoCruise, speed: number) {
-    const status = this.cruiseText[yieldingToWildlife ? 'wildlife' : mode] + (hint ? ` · ${this.cruiseText[hint]}` : '')
-    const speeds = mode === 'off' ? '' : ` · ${Math.round(Math.abs(speed) * 3.6)} / ${Math.round(targetSpeed * 3.6)} km/h`
-    if (this.cruiseStatus.textContent !== status) {
-      this.cruiseStatus.textContent = status
-      this.cruiseHud.dataset.mode = mode
-      this.cruiseToggle.setAttribute('aria-pressed', String(mode === 'on' || mode === 'obstacle'))
+    const t = copy[this.language]
+    const active = mode !== 'off'
+    const stateKey = yieldingToWildlife ? 'wildlife' : mode
+    if (this.navPill.dataset.mode !== stateKey) {
+      this.navPill.dataset.mode = stateKey
+      this.navPill.setAttribute('aria-pressed', String(mode === 'on' || mode === 'obstacle'))
+      this.cruiseBtn.setAttribute('aria-pressed', String(mode === 'on' || mode === 'obstacle'))
+      this.cruiseBtn.dataset.mode = stateKey
     }
-    if (this.cruiseSpeed.textContent !== speeds) this.cruiseSpeed.textContent = speeds
-    const route = pendingRoute ? this.cruiseText.next + ' ' + cruiseItineraryNames[pendingRoute] : circuitId ? cruiseItineraryNames[circuitId] : ''
-    if (this.routeStatus.textContent !== route) this.routeStatus.textContent = route
+
+    let label: string
+    let metric: string
+    if (active) {
+      const base = yieldingToWildlife ? t.cruiseWildlife : mode === 'on' ? t.cruiseOn : mode === 'obstacle' ? t.cruiseObstacle : t.cruiseLost
+      const hintLabel = hint === 'engine' ? ` · ${t.cruiseHintEngine}` : hint === 'recover' ? ` · ${t.cruiseHintRecover}` : ''
+      label = base + hintLabel
+      metric = `${Math.round(Math.abs(speed) * 3.6)} / ${Math.round(targetSpeed * 3.6)} km/h`
+    } else {
+      label = this.lastUpcoming || (circuitId ? cruiseItineraryNames[circuitId] : t.cruiseOff)
+      metric = this.lastDistance
+    }
+    if (this.navText.textContent !== label) this.navText.textContent = label
+    if (this.navMetric.textContent !== metric) this.navMetric.textContent = metric
+    this.navDot.dataset.active = String(active)
+
+    if (pendingRoute) {
+      const nextText = `${t.routeNext} ${cruiseItineraryNames[pendingRoute]}`
+      if (this.routeNextEl.textContent !== nextText) this.routeNextEl.textContent = nextText
+      this.routeNextEl.hidden = false
+    } else {
+      this.routeNextEl.hidden = true
+    }
   }
-  environment(night: boolean, rain: boolean, state: CarState) {
-    if (this.nightButton.getAttribute('aria-pressed') !== String(night)) this.nightButton.setAttribute('aria-pressed', String(night))
-    if (this.rainButton.getAttribute('aria-pressed') !== String(rain)) this.rainButton.setAttribute('aria-pressed', String(rain))
-    if (this.headlightsSelect.value !== state.headlightMode) this.headlightsSelect.value = state.headlightMode
-    if (this.wipersSelect.value !== state.wiperControl) this.wipersSelect.value = state.wiperControl
-    const text = this.environmentText
-    const autoLabel = state.headlightMode === 'AUTO' ? `${text.auto} · ${state.headlights ? text.on : text.off}` : text.auto
-    if (this.automaticOption.textContent !== autoLabel) this.automaticOption.textContent = autoLabel
+
+  environment(time: TimeOfDay, weather: WeatherCondition, autoWeather: boolean, state: CarState) {
+    const t = copy[this.language]
+    if (this.lastIconTime !== time) {
+      this.lastIconTime = time
+      this.iconButtons.atmosphere.querySelector('.icon-slot')!.innerHTML = time === 'night' ? icons.moon : time === 'dusk' ? icons.dusk : icons.sun
+    }
+    this.rainDot.hidden = weather !== 'rain'
+    for (const [key, btn] of this.timeButtons) {
+      const pressed = String(key === time)
+      if (btn.getAttribute('aria-pressed') !== pressed) btn.setAttribute('aria-pressed', pressed)
+    }
+    for (const [key, btn] of this.weatherButtons) {
+      const pressed = String(key === weather)
+      if (btn.getAttribute('aria-pressed') !== pressed) btn.setAttribute('aria-pressed', pressed)
+    }
+    const autoPressed = String(autoWeather)
+    if (this.autoWeatherButton.getAttribute('aria-pressed') !== autoPressed) this.autoWeatherButton.setAttribute('aria-pressed', autoPressed)
+
+    for (const [mode, btn] of this.headlightButtons) {
+      const pressed = String(state.headlightMode === mode)
+      if (btn.getAttribute('aria-pressed') !== pressed) btn.setAttribute('aria-pressed', pressed)
+    }
+    const autoLabel = state.headlightMode === 'AUTO' ? `${t.auto} · ${state.headlights ? t.on : t.off}` : t.auto
+    const autoLightBtn = this.headlightButtons.get('AUTO')!
+    if (autoLightBtn.textContent !== autoLabel) autoLightBtn.textContent = autoLabel
+
+    for (const [mode, btn] of this.wiperButtons) {
+      const pressed = String(state.wiperControl === mode)
+      if (btn.getAttribute('aria-pressed') !== pressed) btn.setAttribute('aria-pressed', pressed)
+    }
   }
+
+  vehicle(state: CarState, cameraMode: CameraMode, autoWeather: boolean) {
+    const t = copy[this.language]
+    const kmh = Math.round(Math.abs(state.speed) * 3.6)
+    const speedStr = String(kmh)
+    if (this.speedValue.textContent !== speedStr) this.speedValue.textContent = speedStr
+
+    const gear = !state.engineRunning
+      ? (state.ignition === 'STARTING' ? '…' : 'OFF')
+      : kmh < 1 ? 'P' : state.direction === 'REVERSE' ? 'R' : 'D'
+    if (this.gearBadge.textContent !== gear) this.gearBadge.textContent = gear
+    this.gearBadge.dataset.state = state.ignition
+
+    const rpmRatio = Math.min(1, Math.max(0, state.rpm / state.options.maxRpm))
+    this.rpmFill.style.transform = `scaleX(${rpmRatio.toFixed(3)})`
+    this.rpmFill.dataset.redline = String(state.rpm > 5400)
+    const rpmStr = `${Math.round(state.rpm)} RPM`
+    if (this.rpmText.textContent !== rpmStr) this.rpmText.textContent = rpmStr
+
+    if (this.engineBtn.dataset.state !== state.ignition) {
+      this.engineBtn.dataset.state = state.ignition
+      this.engineBtn.setAttribute('aria-pressed', String(state.engineRunning || state.ignition === 'STARTING'))
+    }
+
+    // Tell-tale lamps
+    const leftBlink = (state.leftIndicator || state.hazardLights) && state.blinkOn
+    const rightBlink = (state.rightIndicator || state.hazardLights) && state.blinkOn
+    this.lampLeft.dataset.on = String(leftBlink)
+    this.lampRight.dataset.on = String(rightBlink)
+    this.lampHazard.dataset.on = String(state.hazardLights && state.blinkOn)
+    this.lampLights.dataset.on = String(state.headlights)
+    this.lampLights.dataset.auto = String(state.headlightMode === 'AUTO')
+    this.lampWipers.dataset.on = String(state.wiperMode !== 'OFF')
+    this.lampWipers.dataset.auto = String(state.wiperControl === 'AUTO')
+
+    // Camera selector
+    this.hudRoot.dataset.camera = cameraMode
+    this.camMiniatureBtn.setAttribute('aria-pressed', String(cameraMode !== 'cockpit'))
+    this.camCockpitBtn.setAttribute('aria-pressed', String(cameraMode === 'cockpit'))
+
+    // Vehicle popover chips
+    this.vehButtons.engine.setAttribute('aria-pressed', String(state.engineRunning || state.ignition === 'STARTING'))
+    this.vehButtons.hazards.setAttribute('aria-pressed', String(state.hazardLights))
+    this.vehButtons.leftSignal.setAttribute('aria-pressed', String(state.leftIndicator))
+    this.vehButtons.rightSignal.setAttribute('aria-pressed', String(state.rightIndicator))
+    this.vehButtons.leftDoor.setAttribute('aria-pressed', String(state.leftDoor.targetOpen))
+    this.vehButtons.rightDoor.setAttribute('aria-pressed', String(state.rightDoor.targetOpen))
+    this.vehButtons.hood.setAttribute('aria-pressed', String(state.hood.targetOpen))
+    this.vehButtons.trunk.setAttribute('aria-pressed', String(state.trunk.targetOpen))
+    const anyPanelOpen = state.leftDoor.targetOpen || state.rightDoor.targetOpen || state.hood.targetOpen || state.trunk.targetOpen || state.hazardLights
+    this.vehicleDot.hidden = !anyPanelOpen
+
+    // Interaction feedback toasts on state transitions
+    if (this.snapshotReady && this.hudRoot.dataset.visible === 'true') {
+      if (state.ignition !== this.prevState.ignition) {
+        if (state.ignition === 'STARTING') this.showToast(t.toastEngineStart)
+        else if (state.ignition === 'STOPPING') this.showToast(t.toastEngineStop)
+      }
+      if (state.headlightMode !== this.prevState.headlightMode) {
+        this.showToast(state.headlightMode === 'ON' ? t.toastLightsOn : state.headlightMode === 'OFF' ? t.toastLightsOff : t.toastLightsAuto)
+      }
+      if (state.wiperControl !== this.prevState.wiperControl) {
+        const wMap = { AUTO: t.auto, OFF: t.off, LOW: t.low, HIGH: t.high }
+        this.showToast(`${t.toastWipers} · ${wMap[state.wiperControl]}`)
+      }
+      if (state.hazardLights !== this.prevState.hazards) {
+        this.showToast(state.hazardLights ? t.toastHazardsOn : t.toastHazardsOff)
+      }
+      if (state.leftDoor.targetOpen !== this.prevState.leftDoor) {
+        this.showToast(state.leftDoor.targetOpen ? t.toastLeftDoorOpen : t.toastLeftDoorClose)
+      }
+      if (state.rightDoor.targetOpen !== this.prevState.rightDoor) {
+        this.showToast(state.rightDoor.targetOpen ? t.toastRightDoorOpen : t.toastRightDoorClose)
+      }
+      if (state.hood.targetOpen !== this.prevState.hood) {
+        this.showToast(state.hood.targetOpen ? t.toastHoodOpen : t.toastHoodClose)
+      }
+      if (state.trunk.targetOpen !== this.prevState.trunk) {
+        this.showToast(state.trunk.targetOpen ? t.toastTrunkOpen : t.toastTrunkClose)
+      }
+      if (cameraMode !== this.prevState.camera && cameraMode !== 'orbit') {
+        this.showToast(cameraMode === 'cockpit' ? t.toastCameraCockpit : t.toastCameraMiniature)
+      }
+      if (autoWeather !== this.prevState.autoWeather) {
+        this.showToast(autoWeather ? t.toastAutoWeatherOn : t.toastAutoWeatherOff)
+      }
+    }
+    this.snapshotReady = true
+    this.prevState = {
+      ignition: state.ignition,
+      headlightMode: state.headlightMode,
+      wiperControl: state.wiperControl,
+      hazards: state.hazardLights,
+      leftDoor: state.leftDoor.targetOpen,
+      rightDoor: state.rightDoor.targetOpen,
+      hood: state.hood.targetOpen,
+      trunk: state.trunk.targetOpen,
+      camera: cameraMode,
+      autoWeather,
+    }
+  }
+
   music(playing: boolean, unavailable: boolean, track: RadioTrack) {
-    if (this.trackSelect.value !== track) this.trackSelect.value = track
+    const t = copy[this.language]
     const pressed = String(playing)
     if (this.musicButton.getAttribute('aria-pressed') !== pressed) this.musicButton.setAttribute('aria-pressed', pressed)
-    const label = unavailable ? this.environmentText.musicUnavailable : this.environmentText.music
+    if (this.iconButtons.radio.getAttribute('aria-pressed') !== pressed) this.iconButtons.radio.setAttribute('aria-pressed', pressed)
+    const label = unavailable ? t.musicUnavailable : playing ? t.musicPause : t.musicPlay
     if (this.musicButton.textContent !== label) this.musicButton.textContent = label
+    for (const [id, btn] of this.trackButtons) {
+      const active = String(id === track)
+      if (btn.getAttribute('aria-pressed') !== active) btn.setAttribute('aria-pressed', active)
+      btn.dataset.playing = String(playing && id === track)
+    }
   }
+
   update(delta: number) {
-    if (this.recoveryTime > 0 && (this.recoveryTime -= delta) <= 0) this.recovery.textContent = ''
+    if (this.toastTimer > 0 && (this.toastTimer -= delta) <= 0) {
+      this.toastEl.dataset.active = 'false'
+    }
     this.elapsed += delta
     this.frames++
     if (this.elapsed >= 0.5) {
       this.debug.textContent = `${this.details}\n${Math.round(this.frames / this.elapsed)} FPS · ${(this.elapsed / this.frames * 1000).toFixed(1)} ms`
       this.elapsed = this.frames = 0
     }
+  }
+
+  dispose() {
+    window.removeEventListener('pointerdown', this.onOutsidePointerDown)
+    window.removeEventListener('keydown', this.onKeyDown)
+    this.hudRoot.remove()
+    this.helpBackdrop.remove()
   }
 }

@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, Raycaster, Sphere, SphereGeometry, Vector2, Vector3, type Camera, type Object3D } from 'three'
 import type { CockpitHotspot } from './CockpitControls.ts'
+import { copy, detectLanguage, type Language } from '../ui/i18n.ts'
 
 export class CockpitInteraction {
   readonly hotspots: CockpitHotspot[]
@@ -11,6 +12,8 @@ export class CockpitInteraction {
   private isCockpit: () => boolean
   private changeMode: (enabled: boolean) => void
   private inspecting = false
+  private hudVisible = false
+  private language: Language = detectLanguage()
   private button = document.createElement('button')
   private label = document.createElement('div')
   private pointer = new Vector2(10, 10)
@@ -37,9 +40,18 @@ export class CockpitInteraction {
     this.gesture = undefined; this.hovered = undefined; this.changeMode(this.active)
     this.refresh()
   }
+  setLanguage(language: Language) {
+    this.language = language
+    this.refresh()
+  }
+  setHudVisible(visible: boolean) {
+    this.hudVisible = visible
+    this.refresh()
+  }
   private refresh() {
-    this.button.hidden = !this.isCockpit(); this.button.disabled = this.inspecting
-    const buttonText = this.active ? 'Controls ON · Return to look' : 'Interact with cockpit controls'
+    const t = copy[this.language]
+    this.button.hidden = !this.hudVisible || !this.isCockpit(); this.button.disabled = this.inspecting
+    const buttonText = this.active ? t.cockpitControlsOn : t.cockpitControlsOff
     if (this.button.textContent !== buttonText) this.button.textContent = buttonText
     this.button.setAttribute('aria-pressed', String(this.active))
     const control = this.hovered

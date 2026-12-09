@@ -3,14 +3,9 @@ import type { AutoCruise } from '../car/AutoCruise'
 import { riverPoints, type RoadRoute } from '../world/RoadLoop'
 import type { RoadNetwork } from '../world/RoadNetwork'
 import { cruiseItineraryNames, type CruisePath } from '../world/CruiseRoutes'
+import { copy, detectLanguage, type Language } from '../ui/i18n'
 
 const width = 226, height = 144, padding = 12
-const mapCopy = {
-  en: { title: 'Route map', offRoad: 'Off road', forward: 'Next junction', straight: 'Straight',
-    left: 'Left', right: 'Right', noJunction: 'No junction ahead', unknownRoad: 'Road' },
-  vi: { title: 'Bản đồ tuyến', offRoad: 'Ngoài đường', forward: 'Giao lộ tới', straight: 'Đi thẳng',
-    left: 'Rẽ trái', right: 'Rẽ phải', noJunction: 'Không có giao lộ phía trước', unknownRoad: 'Đường' },
-}
 const roadNames: Record<string, string> = {
   main: cruiseItineraryNames['main-loop'], 'east-bypass': cruiseItineraryNames['east-loop'],
   'market-lane': cruiseItineraryNames['market-loop'], hillside: cruiseItineraryNames['hill-loop'],
@@ -32,7 +27,7 @@ export class RouteMap {
   private readonly instruction = document.createElement('span')
   private readonly distance = document.createElement('span')
   private readonly pen: CanvasRenderingContext2D
-  private readonly copy: typeof mapCopy.en
+  private language: Language
   private readonly roads = new Map<RoadRoute, Path2D>()
   private readonly itineraries = new WeakMap<CruisePath, Path2D>()
   private readonly junctions = new Map<string, [number, number]>()
@@ -42,11 +37,12 @@ export class RouteMap {
   private readonly network: RoadNetwork
   private lastDraw = -Infinity
   private lastRevision = -1
+  upcomingLabel = ''
+  upcomingDistance = ''
 
-  constructor(container: HTMLElement, network: RoadNetwork) {
+  constructor(container: HTMLElement, network: RoadNetwork, language: Language = detectLanguage()) {
     this.network = network
-    const language = [document.documentElement.lang, navigator.language].some(tag => /^vi(?:-|$)/i.test(tag)) ? 'vi' : 'en'
-    this.copy = mapCopy[language]
+    this.language = language
     const ratio = Math.min(window.devicePixelRatio || 1, 2)
     for (const canvas of [this.canvas, this.base]) {
       canvas.width = Math.round(width * ratio)
@@ -69,8 +65,9 @@ export class RouteMap {
     this.drawBase()
 
     this.root.className = 'route-map'
+    this.root.dataset.visible = 'false'
     this.root.lang = language
-    this.root.setAttribute('aria-label', this.copy.title)
+    this.root.setAttribute('aria-label', copy[language].mapTitle)
     this.name.className = 'route-map-name'
     this.canvas.setAttribute('aria-hidden', 'true')
     const details = document.createElement('div')
@@ -80,6 +77,17 @@ export class RouteMap {
     details.append(this.instruction, this.distance)
     this.root.append(this.name, this.canvas, details)
     container.append(this.root)
+  }
+
+  setVisible(visible: boolean) {
+    this.root.dataset.visible = String(visible)
+  }
+
+  setLanguage(language: Language) {
+    this.language = language
+    this.root.lang = language
+    this.root.setAttribute('aria-label', copy[language].mapTitle)
+    this.lastDraw = -Infinity
   }
 
   private project(point: Horizontal): [number, number] {
@@ -100,16 +108,16 @@ export class RouteMap {
   private drawBase() {
     const pen = this.base.getContext('2d')!
     pen.scale(this.base.width / width, this.base.height / height)
-    pen.fillStyle = '#142431'
+    pen.fillStyle = '#0d141d'
     pen.fillRect(0, 0, width, height)
     pen.lineCap = pen.lineJoin = 'round'
-    pen.strokeStyle = '#244b62'
+    pen.strokeStyle = '#1b3b4f'
     pen.lineWidth = 8 * this.frame.scale
     pen.stroke(this.line(riverPoints.map(([x, z]) => ({ x, z }))))
-    pen.strokeStyle = '#526878'
+    pen.strokeStyle = '#475969'
     pen.lineWidth = 2.6
     for (const path of this.roads.values()) pen.stroke(path)
-    pen.fillStyle = '#90a6b3'
+    pen.fillStyle = '#8b9dac'
     for (const [x, y] of this.junctions.values()) {
       pen.beginPath()
       pen.arc(x, y, 1.65, 0, Math.PI * 2)
@@ -118,10 +126,10 @@ export class RouteMap {
   }
 
   update(time: number, position: Vector3, rotation: Quaternion, speed: number, revision: number, cruise?: AutoCruise) {
-    // The map is a passive HUD, independent of WebGL and the driving timestep.
     if (revision === this.lastRevision && time - this.lastDraw < 65) return
     this.lastDraw = time
     this.lastRevision = revision
+    const t = copy[this.language]
     this.forward.set(0, 0, 1).applyQuaternion(rotation)
     const path = cruise?.navigationPath
     const turn = cruise?.nextManeuver
@@ -138,7 +146,7 @@ export class RouteMap {
         this.itineraries.set(path, highlight)
       }
     } else {
-      label = this.copy.offRoad
+      label = t.offRoad
     }
     if (turn) {
       upcoming = { junction: turn.junction, distance: turn.distance, move: turn.side }
@@ -147,7 +155,7 @@ export class RouteMap {
       const distanceFromRoad = Math.hypot(position.x - road.position.x, position.z - road.position.z)
       if (distanceFromRoad <= road.width / 2 + 2) {
         if (!path) {
-          label = roadNames[road.route.id] ?? this.copy.unknownRoad
+          label = roadNames[road.route.id] ?? t.unknownRoad
           highlight = this.roads.get(road.route)
         }
         this.travel.copy(this.forward).multiplyScalar(speed < -.25 ? -1 : 1)
@@ -156,11 +164,14 @@ export class RouteMap {
       }
     }
 
-    const instruction = upcoming ? this.copy[upcoming.move] + ' · ' + (junctionNames[upcoming.junction] ?? upcoming.junction)
-      : this.copy.noJunction
+    const moveWord = upcoming ? (upcoming.move === 'forward' ? t.nextJunction : t[upcoming.move]) : ''
+    const instruction = upcoming ? moveWord + ' · ' + (junctionNames[upcoming.junction] ?? upcoming.junction) : t.noJunction
+    const distStr = upcoming ? Math.round(upcoming.distance) + ' m' : ''
+    this.upcomingLabel = instruction
+    this.upcomingDistance = distStr
     this.setText(this.name, label)
     this.setText(this.instruction, instruction)
-    this.setText(this.distance, upcoming ? Math.round(upcoming.distance) + ' m' : '')
+    this.setText(this.distance, distStr)
     this.draw(position, highlight, upcoming)
   }
 
@@ -173,7 +184,7 @@ export class RouteMap {
     pen.drawImage(this.base, 0, 0, width, height)
     if (highlight) {
       pen.lineCap = pen.lineJoin = 'round'
-      pen.lineWidth = 3.3
+      pen.lineWidth = 3.2
       pen.strokeStyle = '#71d5e5'
       pen.stroke(highlight)
     }
@@ -185,7 +196,7 @@ export class RouteMap {
       pen.fillStyle = '#ffcf85'
       pen.fill()
       pen.lineWidth = 1.35
-      pen.strokeStyle = '#263441'
+      pen.strokeStyle = '#1b2733'
       pen.stroke()
     }
     const [x, y] = this.project(position)

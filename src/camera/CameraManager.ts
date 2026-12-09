@@ -2,6 +2,7 @@ import { MiniatureCamera } from './MiniatureCamera.ts'
 import { Euler, PerspectiveCamera, Vector3, MathUtils, type Mesh, type Object3D } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { SteeringAssembly } from '../car/SteeringAssembly'
+import { copy, detectLanguage, type Language } from '../ui/i18n.ts'
 
 export type CameraMode = 'orbit' | 'cockpit' | 'miniature'
 export class CameraManager {
@@ -34,6 +35,9 @@ export class CameraManager {
   private fade = document.createElement('div')
   private pendingMode?: 'cockpit' | 'miniature'
   private fadeOpacity = 0
+  private language: Language = detectLanguage()
+  private hudVisible = false
+  inputBlocked = () => false
 
   constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly, vehicle: Object3D, miniature = new MiniatureCamera()) {
     this.miniature = miniature
@@ -80,6 +84,19 @@ export class CameraManager {
     this.releaseLook()
     this.pendingMode = this.playerMode === 'cockpit' ? 'miniature' : 'cockpit'
   }
+  setPlayerMode(mode: 'cockpit' | 'miniature') {
+    if (this.mode === mode && !this.pendingMode) return
+    this.releaseLook()
+    this.pendingMode = mode
+  }
+  setLanguage(language: Language) {
+    this.language = language
+    this.refreshUI()
+  }
+  setHudVisible(visible: boolean) {
+    this.hudVisible = visible
+    this.refreshUI()
+  }
   setDevelopmentOrbit(active: boolean) {
     if (import.meta.env.DEV) {
       this.pendingMode = undefined
@@ -107,18 +124,22 @@ export class CameraManager {
   }
   setInteractionMode(active: boolean) { this.interacting = active; this.releaseLook(); this.refreshUI() }
   private refreshUI() {
-    this.toggle.textContent = `C — ${this.playerMode === 'miniature' ? 'Enter cockpit' : 'Miniature view'}`
+    const t = copy[this.language]
+    this.toggle.hidden = true
+    this.toggle.textContent = `C — ${this.playerMode === 'miniature' ? t.cameraCockpit : t.cameraMiniature}`
     this.toggle.setAttribute('aria-pressed', String(this.mode === 'cockpit'))
-    this.hint.hidden = this.mode === 'orbit'
-    this.hint.textContent = this.mode === 'miniature' ? 'Left-drag to orbit · Scroll to zoom' : this.interacting && !this.inspecting ? 'Click controls · Right-drag to look · Controls button to return' : this.inspecting ? 'Inspection active · Mouse look paused · C to exit cockpit' : document.pointerLockElement === this.canvas ? 'Mouse to look · Esc then Controls to interact · C to exit · A/D to steer · E engine · W throttle · S brake/reverse' : 'Click or drag to look · Esc to release · C to exit · A/D to steer · E engine · W throttle · S brake/reverse'
+    this.hint.hidden = !this.hudVisible || this.mode === 'orbit'
+    this.hint.textContent = this.mode === 'miniature' ? t.hintMiniature : this.interacting && !this.inspecting ? t.hintCockpitInteract : this.inspecting ? t.hintCockpitInspect : document.pointerLockElement === this.canvas ? t.hintCockpitLocked : t.hintCockpitLook
   }
   private keyDown = (event: KeyboardEvent) => {
     if (event.code === 'Escape') { this.releaseLook(); return }
+    if (this.inputBlocked()) return
     const target = event.target
     if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName))) return
     if (event.code === 'KeyC' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); this.switchMode() }
   }
   private requestLook = () => {
+    if (this.inputBlocked()) return
     if (this.dragged) { this.dragged = false; return }
     if (this.mode !== 'cockpit' || this.pendingMode || this.inspecting || this.interacting || document.pointerLockElement === this.canvas) return
     if (!this.canvas.requestPointerLock) { this.lockError(); return }
@@ -126,7 +147,7 @@ export class CameraManager {
     request?.catch(this.lockError)
   }
   private lockChange = () => this.refreshUI()
-  private lockError = () => { this.hint.textContent = 'Drag to look (pointer lock unavailable) · C for Miniature' }
+  private lockError = () => { this.hint.textContent = copy[this.language].hintPointerFallback }
   private releaseLook() {
     this.endDrag()
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
@@ -141,6 +162,7 @@ export class CameraManager {
     this.look(event.movementX, event.movementY)
   }
   private pointerDown = (event: PointerEvent) => {
+    if (this.inputBlocked()) return
     if (this.mode === 'orbit' || this.pendingMode || this.inspecting || this.drag || document.pointerLockElement) return
     const miniature = this.mode === 'miniature'
     if (event.button !== (!miniature && this.interacting ? 2 : 0) || (miniature && event.pointerType !== 'mouse')) return
@@ -172,6 +194,7 @@ export class CameraManager {
   }
   private blur = () => this.releaseLook()
   private wheel = (event: WheelEvent) => {
+    if (this.inputBlocked()) return
     if (this.mode !== 'miniature' || this.inspecting || this.pendingMode || event.ctrlKey) return
     event.preventDefault()
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.canvas.clientHeight : 1

@@ -387,11 +387,75 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 .hud[data-camera="cockpit"] .hud-top-left:hover { opacity: 1; }
 
-/* TOP-LEFT: Compact Brand & Route Chip */
+/* TOP-LEFT: Quarter-Sun Exit Corner Button (above COROLLA B1/B2) */
+.corner-exit-sun {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 12;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-right: 1.5px solid rgba(253, 224, 150, 0.72);
+  border-bottom: 1.5px solid rgba(253, 224, 150, 0.72);
+  border-radius: 0 0 46px 0;
+  background: radial-gradient(circle at 0% 0%, rgba(252, 211, 77, 0.96) 0%, rgba(234, 152, 52, 0.86) 52%, rgba(28, 30, 38, 0.92) 100%);
+  color: #16181f;
+  box-shadow: 0 4px 20px rgba(245, 166, 62, 0.38);
+  cursor: pointer;
+  pointer-events: auto;
+  transform-origin: 0 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.corner-exit-sun::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 56px;
+  height: 56px;
+  border-right: 1.5px dashed rgba(252, 211, 77, 0.45);
+  border-bottom: 1.5px dashed rgba(252, 211, 77, 0.45);
+  border-radius: 0 0 56px 0;
+  pointer-events: none;
+  transition: transform 0.24s ease, opacity 0.24s ease;
+  opacity: 0.72;
+}
+.corner-exit-sun:hover,
+.corner-exit-sun:focus-visible {
+  transform: scale(1.07);
+  box-shadow: 0 6px 26px rgba(252, 211, 77, 0.56);
+  filter: brightness(1.06);
+  outline: none;
+}
+.corner-exit-sun:hover::after {
+  transform: scale(1.08);
+  opacity: 1;
+}
+.corner-exit-sun:active {
+  transform: scale(0.97);
+}
+.corner-exit-icon {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.corner-exit-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* TOP-LEFT: Compact Brand & Route Chip (sits neatly below Quarter-Sun Exit) */
 .hud-top-left {
   position: absolute;
-  top: 20px;
-  left: 22px;
+  top: 52px;
+  left: 20px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1549,7 +1613,7 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 /* Top-Left Vietnam B1/B2 100-Point Exam Scoreboard Card */
 .exam-score-card {
   position: absolute;
-  top: 64px;
+  top: 98px;
   left: 20px;
   width: 236px;
   padding: 9px 11px;
@@ -2477,6 +2541,11 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 
 @media (max-width: 760px) {
+  .corner-exit-sun { width: 38px; height: 38px; border-radius: 0 0 38px 0; }
+  .corner-exit-sun::after { width: 46px; height: 46px; border-radius: 0 0 46px 0; }
+  .corner-exit-icon { top: 6px; left: 6px; width: 15px; height: 15px; }
+  .corner-exit-icon svg { width: 15px; height: 15px; }
+  .hud-top-left { top: 10px; left: 48px; }
   .exam-score-card { top: 56px; left: 14px; right: 14px; width: auto; padding: 7px 10px; gap: 4px; }
   .exam-score-event, .exam-deductions { display: none; }
   .training-top-bar { top: 130px; left: 14px; right: 14px; }

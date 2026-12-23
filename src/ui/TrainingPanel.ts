@@ -235,7 +235,6 @@ export class TrainingPanel {
           <button type="button" class="training-chip traffic-toggle-btn" aria-pressed="true"></button>
           <button type="button" class="training-chip wheel-toggle-btn" aria-pressed="${this.virtualOpen}"></button>
           <button type="button" class="training-chip seat-adjust-btn" aria-pressed="false"></button>
-          <button type="button" class="training-chip switch-scenic-btn"></button>
         </div>
         <div class="seat-popover" hidden>
           <button type="button" class="seat-step-btn" data-seat="forward:1">W Tiến</button>
@@ -406,7 +405,6 @@ export class TrainingPanel {
       this.virtualDeck.hidden = !this.virtualOpen
       this.wheelToggleBtn.setAttribute('aria-pressed', String(this.virtualOpen))
     }
-    this.root.querySelector<HTMLButtonElement>('.switch-scenic-btn')!.onclick = () => this.actions.switchExperienceMode()
     this.root.querySelector<HTMLButtonElement>('[data-lock="left"]')!.onclick = () => this.actions.fullLock('left')
     this.root.querySelector<HTMLButtonElement>('[data-lock="right"]')!.onclick = () => this.actions.fullLock('right')
     this.root.querySelector<HTMLButtonElement>('[data-straighten]')!.onclick = () => this.actions.straightenWheel()
@@ -511,7 +509,6 @@ export class TrainingPanel {
     this.unstickBtn.title = t.unstickTitle
     this.unstickBtn.setAttribute('aria-label', t.unstickTitle)
     this.wheelToggleBtn.textContent = t.virtualWheel
-    this.root.querySelector<HTMLElement>('.switch-scenic-btn')!.textContent = t.switchScenic
     this.root.querySelector<HTMLElement>('[data-lock="left"]')!.textContent = `⟲ ${t.lockLeft}`
     this.root.querySelector<HTMLElement>('[data-lock="right"]')!.textContent = `${t.lockRight} ⟳`
     this.root.querySelector<HTMLElement>('[data-straighten]')!.textContent = `${t.straighten} (F)`

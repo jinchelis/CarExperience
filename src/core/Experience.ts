@@ -157,6 +157,7 @@ export class Experience {
       hazards: () => { this.carState.toggleHazards() },
       language: lang => this.setLanguage(lang),
       replayIntro: () => {
+        if (this.examDemo?.active) this.examDemo.stop(this.carState)
         this.cameras?.setPlayerMode(this.mode === 'exam' ? 'chase' : 'miniature')
         this.preStart.replay()
       },

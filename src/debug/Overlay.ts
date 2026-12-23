@@ -52,6 +52,7 @@ const icons = {
   arrowLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>`,
   arrowRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  exit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l-5-5 5-5"/><path d="M5 12h10"/><path d="M15 5h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/></svg>`,
 }
 
 /**
@@ -148,6 +149,10 @@ export class Overlay {
 
     container.insertAdjacentHTML('beforeend', `
       <div class="hud" data-visible="false" lang="${language}">
+        <button type="button" class="corner-exit-sun" aria-label="Thoát về màn hình chính" title="Thoát về màn hình chính">
+          <span class="corner-exit-icon">${icons.exit}</span>
+        </button>
+
         <div class="hud-top-left">
           <div class="brand-chip">
             <span class="brand-mark">SLS <strong>AMG</strong></span>
@@ -464,6 +469,10 @@ export class Overlay {
     `)
 
     this.hudRoot = container.querySelector('.hud')!
+    this.hudRoot.querySelector<HTMLButtonElement>('.corner-exit-sun')!.onclick = () => {
+      this.closePopovers()
+      this.actions.replayIntro()
+    }
     this.helpBackdrop = container.querySelector('.help-backdrop')!
     this.helpModal = container.querySelector('.help-modal')!
     this.helpDeviceSelect = container.querySelector('.help-device-select')!
@@ -696,6 +705,11 @@ export class Overlay {
     this.engineBtn.title = this.engineBtn.ariaLabel = `${t.engine} (E)`
     this.routeSelect.setAttribute('aria-label', t.routeLabel)
     this.helpBackdrop.querySelector<HTMLElement>('.help-lang-btn')!.textContent = language === 'en' ? 'Tiếng Việt (VI)' : 'English (EN)'
+    const exitSun = this.hudRoot.querySelector<HTMLButtonElement>('.corner-exit-sun')
+    if (exitSun) {
+      const label = language === 'vi' ? 'Thoát về màn hình chính' : 'Exit to menu'
+      exitSun.title = exitSun.ariaLabel = label
+    }
     const vi = language === 'vi'
     const opts = this.helpDeviceSelect.options
     if (opts.length >= 3) {

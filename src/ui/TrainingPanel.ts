@@ -598,6 +598,14 @@ export class TrainingPanel {
       }
     }
 
+    // Live PHANH / GA bold visual highlight + analog pressure fill for BOTH keyboard (W/S), touch, gamepad & real pedals!
+    const gasLevel = Math.max(this.gasPressed ? 1 : 0, state.driveDemand)
+    const brakeLevel = Math.max(this.brakePressed ? 1 : 0, state.brake)
+    this.gasBtn.setAttribute('aria-pressed', String(gasLevel > 0.05))
+    this.brakeBtn.setAttribute('aria-pressed', String(brakeLevel > 0.05))
+    this.gasBtn.style.setProperty('--pedal-pct', `${Math.round(gasLevel * 100)}%`)
+    this.brakeBtn.style.setProperty('--pedal-pct', `${Math.round(brakeLevel * 100)}%`)
+
     // Steering bar & virtual wheel angle (±540° = ±1.5 full turns)
     const text = formatSteeringTurns(state.steering, 540, this.language)
     if (this.steerLabel.textContent !== text) this.steerLabel.textContent = text

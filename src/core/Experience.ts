@@ -9,6 +9,7 @@ import { slsSpec, viosSpec } from '../car/DrivingConfig'
 import { DrivingInput } from '../car/DrivingInput'
 import { EngineAudioController } from '../car/EngineAudioController'
 import { EngineInput } from '../car/EngineInput'
+import { GamepadInput } from '../car/GamepadInput'
 import { getVehicleActions } from '../car/VehicleActions'
 import { VehicleInput } from '../car/VehicleInput'
 import { VehiclePhysics } from '../car/VehiclePhysics'
@@ -77,6 +78,7 @@ export class Experience {
   private physics?: VehiclePhysics
   private poseRevision = 0
   private drivingInput?: DrivingInput
+  private gamepadInput?: GamepadInput
   private cruise?: AutoCruise
   private roadWheels?: ReturnType<typeof import('../car/RoadWheelAssembly').createRoadWheels>
   private bodyAssembly?: BodyPanelAssembly
@@ -288,6 +290,29 @@ export class Experience {
     this.drivingInput.onQuickLook = preset => this.cameras?.setCockpitLook(preset)
     this.drivingInput.onSeatAdjust = (axis, delta) => this.adjustExamSeat(axis, delta)
     this.drivingInput.onExitSeatAdjust = () => this.setExamSeatAdjustMode(false)
+    this.gamepadInput = new GamepadInput(this.carState, {
+      onConnect: (kind, name) => {
+        const short = name.split('(')[0]?.trim() || name
+        this.overlay.showToast(
+          this.language === 'vi'
+            ? (kind === 'wheel' ? `🛞 Đã kết nối vô lăng & bàn đạp: ${short}` : `🎮 Đã kết nối tay cầm: ${short}`)
+            : (kind === 'wheel' ? `🛞 Steering Wheel connected: ${short}` : `🎮 Gamepad connected: ${short}`),
+        )
+      },
+      onDisconnect: () => {
+        this.overlay.showToast(this.language === 'vi' ? 'Đã ngắt kết nối tay cầm / vô lăng' : 'Controller disconnected')
+      },
+      onShiftGear: delta => this.drivingInput?.shiftGear(delta),
+      onQuickLook: preset => this.cameras?.setCockpitLook(preset),
+      onSwitchCamera: () => this.cameras?.switchMode(),
+      onToggleMirrorDip: () => this.toggleExamMirrorDip(),
+      onManualOverride: () => {
+        if (this.examDemo?.active) {
+          this.examDemo.stop(this.carState)
+          this.overlay.showToast(this.language === 'vi' ? 'Đã tắt Mô Phỏng — bạn đang lái bằng tay cầm/vô lăng' : 'Auto Demo paused — controller active')
+        }
+      },
+    })
 
     const miniature = new MiniatureCamera()
     miniature.settings.distance = 22
@@ -695,6 +720,7 @@ export class Experience {
       }
       const beforeStep = this.mode === 'exam'
         ? (dt: number) => {
+            const controllerActive = this.gamepadInput?.poll(dt, this.preStart.blocksDrivingInput) ?? false
             if (this.examDemo?.active && this.physics && this.examGrounds) {
               const t = this.physics.body.translation()
               const r = this.physics.body.rotation()
@@ -714,7 +740,8 @@ export class Experience {
               )
               if (this.practiceRig) this.practiceRig.mirrors.parkingDip = this.examDemo.mirrorDipRequested
             } else {
-              this.drivingInput?.stepTraining(dt)
+              if (!controllerActive) this.drivingInput?.stepTraining(dt)
+              else this.drivingInput?.trainingSteering.setDirect(this.carState.steeringInput)
             }
           }
         : this.cruise?.update
@@ -847,6 +874,7 @@ export class Experience {
     this.controls.dispose()
     this.inspector?.dispose()
     this.drivingInput?.dispose()
+    this.gamepadInput?.dispose()
     this.cruise?.stop()
     this.roadWheels?.dispose()
     this.practiceRig?.dispose()

@@ -100,7 +100,7 @@ physics.dispose()
 // 3. Exam Course Data, B-pillar lead, S-curve, full-width stop lines & Bay Helper
 assert.equal(examStations.length, 11)
 assert.equal(examParkingBays.length, 4)
-assert.equal(B_PILLAR_STOP_LEAD, 2.55)
+assert.equal(B_PILLAR_STOP_LEAD, 2.45)
 assert.ok(sCurveControlPoints.length >= 10, 'wide S-curve spline points should be defined')
 assert.ok(examStopLines.every(sl => sl.width >= 7.0), 'all yellow stop lines must span full 2 lanes')
 assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10 exit traffic signal stop line must exist')
@@ -146,21 +146,21 @@ scorer.update(0.1, new Vector3(-45.2, 0, 45.8), Math.PI / 2, car, 'G')
 assert.equal(scorer.score, 95, 'missing left signal at Start should deduct 5 pts')
 assert.equal(scorer.currentStation, 'pedestrian')
 
-// Bài 2: Aligning B-pillar with STOP pole (x = -29.0 - 2.55 = -31.55) -> clean 0-deduction stop!
+// Bài 2: Aligning B-pillar directly over YELLOW line (x = -30.5) -> clean 0-deduction stop!
 car.speed = 0
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(-31.55, 0, 45.8), Math.PI / 2, car, 'G')
+  scorer.update(0.1, new Vector3(-30.45, 0, 45.8), Math.PI / 2, car, 'G')
 }
-assert.equal(scorer.score, 95, 'B-pillar stop at -31.55 must pass Bài 2 with 0 deduction')
+assert.equal(scorer.score, 95, 'B-pillar stop over yellow line -30.5 must pass Bài 2 with 0 deduction')
 assert.equal(scorer.currentStation, 'hill-start')
 
-// Bài 3: Clean stop at hill B-pillar pole (x = 1.0 - 2.55 = -1.55) then climb over crest
+// Bài 3: Clean stop with B-pillar directly over hill YELLOW line (x = 0.0) then climb over crest
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(-1.55, smoothHillY(-1.55), 45.8), Math.PI / 2, car, 'G')
+  scorer.update(0.1, new Vector3(0.05, smoothHillY(0.05), 45.8), Math.PI / 2, car, 'G')
 }
 car.speed = 1.2
 scorer.update(0.1, new Vector3(8.0, 1.6, 45.8), Math.PI / 2, car, 'G')
-assert.equal(scorer.score, 95, 'clean hill stop and climb should keep 95 pts')
+assert.equal(scorer.score, 95, 'clean hill stop over yellow line 0.0 and climb should keep 95 pts')
 assert.equal(scorer.currentStation, 'wheel-track-z')
 
 // Bài 5 / Bài 10 exit: Running red light at Bài 10 exit (-14.2, 14.0) -> -10 pts
@@ -175,11 +175,11 @@ for (let i = 0; i < 7; i++) {
 }
 assert.ok(events.includes('bay:vertical'), 'centered vertical bay stop should trigger bay acceptance')
 
-// Bài 8: Aligning B-pillar at railway STOP pole (z = -12.5 + 2.55 = -9.95) -> clean 0-deduction stop!
+// Bài 8: Aligning B-pillar directly over railway YELLOW line (z = -10.5) -> clean 0-deduction stop!
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(59.8, 0, -9.95), Math.PI, car, 'G')
+  scorer.update(0.1, new Vector3(59.8, 0, -10.55), Math.PI, car, 'G')
 }
-assert.equal(scorer.score, 85, 'clean railway stop at -9.95 should keep 85 pts')
+assert.equal(scorer.score, 85, 'clean railway stop over yellow line -10.5 should keep 85 pts')
 
 // Bài 9: Accelerating to 25 km/h then slowing to 14 km/h before x = -34 -> clean!
 car.speed = 25 / 3.6

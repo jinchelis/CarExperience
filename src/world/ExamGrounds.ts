@@ -383,9 +383,12 @@ export class ExamGrounds {
     for (let i = -2; i <= 2; i++) {
       this.addBox([-25.8, 0.013, 44 + i * 1.25], [3.0, 0.012, 0.56], this.materials.white)
     }
-    // B-pillar reference STOP pole placed 2.55m BEFORE the yellow line (x = -29.0 - 2.55 = -31.55)!
-    this.addPole(-29.0 - B_PILLAR_STOP_LEAD, 0, 48.6, 1.45, true)
-    this.makeSignBoard('STOP', 'CANH CỘT B NGANG CỘT', '#c83228', '#ffffff', 2.2, 1.1, [-29.0 - B_PILLAR_STOP_LEAD, 2.25, 49.4], 0)
+    // Authentic VN dual stop lines:
+    // - YELLOW line + STOP pole at x = -30.5 (align Cột B / vai directly over this yellow line!)
+    // - WHITE front-bumper line 2.45m ahead at x = -28.05 (front bumper stops cleanly right before this white line!)
+    this.addBox([-30.5 + B_PILLAR_STOP_LEAD, 0.015, 44.0], [7.4, 0.014, 0.28], this.materials.white, Math.PI / 2)
+    this.addPole(-30.5, 0, 48.6, 1.45, true)
+    this.makeSignBoard('STOP', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.4, 1.1, [-30.5, 2.25, 49.4], 0)
 
     // All official FULL-WIDTH (7.4m across both lanes!) yellow stop lines
     for (const sl of examStopLines) {
@@ -451,17 +454,20 @@ export class ExamGrounds {
       }
     }
 
-    // Full-width yellow STOP line at x = +1.0, and B-pillar STOP reference pole 2.55m BEFORE it (x = -1.55)!
-    const stopX = 1.0
-    const stopY = smoothHillY(stopX)
-    const poleX = stopX - B_PILLAR_STOP_LEAD
-    const poleY = smoothHillY(poleX)
-    this.addBox([stopX, stopY + 0.026, zCenter], [0.36, 0.02, 7.4], this.materials.yellow)
-    this.addPole(poleX, poleY, zCenter + 4.15, 1.5, true)
-    this.makeSignBoard('STOP · DỐC 10%', 'CỘT B NGANG CỘT', '#c83228', '#ffffff', 2.4, 1.1, [poleX, poleY + 2.3, zCenter + 4.85], 0)
+    // Authentic VN Đề-pa dual lines on the 10% climb:
+    // - YELLOW B-pillar line + STOP pole at x = 0.0 (align Cột B / vai directly over this yellow line!)
+    // - WHITE front-bumper sensor line 2.45m ahead at x = +2.45 (front bumper stops cleanly before this white line!)
+    const yellowX = 0.0
+    const yellowY = smoothHillY(yellowX)
+    const whiteX = yellowX + B_PILLAR_STOP_LEAD
+    const whiteY = smoothHillY(whiteX)
+    this.addBox([yellowX, yellowY + 0.026, zCenter], [0.34, 0.02, 7.4], this.materials.yellow)
+    this.addBox([whiteX, whiteY + 0.026, zCenter], [0.30, 0.02, 7.4], this.materials.white)
+    this.addPole(yellowX, yellowY, zCenter + 4.15, 1.5, true)
+    this.makeSignBoard('STOP · DỐC 10%', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.6, 1.1, [yellowX, yellowY + 2.3, zCenter + 4.85], 0)
   }
 
-  /** Bài 4: Light-gray concrete Vệt bánh xe & Đường hẹp vuông góc (Chữ Z Hạng B). */
+  /** Bài 4: Authentic Vietnam "Đôi đũa" (Vệt bánh xe sát lề phải + vạch vàng vào bài + điểm canh chuẩn tâm người lái) & Chữ Z. */
   private buildWheelTrackAndZ() {
     this.addConcretePad(35, 25, 34, 4.4)
     this.addConcretePad(20, 29.5, 4.4, 13)
@@ -474,15 +480,28 @@ export class ExamGrounds {
     this.addRedWhiteCurb(17.8, 31.8, 2.0, 31.8)
     this.addRedWhiteCurb(22.2, 36.2, 2.0, 36.2)
 
-    this.addBox([36, 0.024, 24.32], [14, 0.04, 0.09], this.materials.sensorBlack)
-    this.addBox([36, 0.024, 23.84], [14, 0.04, 0.09], this.materials.sensorBlack)
-    this.addLine(29, 24.32, 43, 24.32, 0.05, this.materials.yellow, 0.018)
-    this.addLine(29, 23.84, 43, 23.84, 0.05, this.materials.yellow, 0.018)
+    // Transverse YELLOW entry line right before the "đôi đũa" channel (matches real VN exam grounds!)
+    this.addBox([44.2, 0.019, 25.0], [0.22, 0.014, 4.25], this.materials.yellow)
 
-    this.addBox([17.9, 0.45, 24.85], [0.14, 0.72, 0.14], this.materials.white)
+    // Authentic "Đôi đũa" (two parallel raised rubber/concrete channel rails close to the right curb z = 22.8!)
+    // Center z = 23.45 (0.65m from right curb), outer rail z = 23.22, inner rail z = 23.68 (0.46m wheel channel!)
+    this.addBox([36, 0.024, 23.22], [14, 0.036, 0.08], this.materials.sensorBlack)
+    this.addBox([36, 0.024, 23.68], [14, 0.036, 0.08], this.materials.sensorBlack)
+    this.addLine(29, 23.22, 43, 23.22, 0.04, this.materials.white, 0.020)
+    this.addLine(29, 23.68, 43, 23.68, 0.04, this.materials.white, 0.020)
+
+    // Exact real-world driver-eye / steering-wheel sightline marker:
+    // Right tire centered at z = 23.45 -> car center at 23.45 + 0.74 = 24.19 -> Corolla driver eye (+0.345 left) at z = 24.535!
+    const eyeTargetZ = 24.535
+    // Crisp white sightline target stripe + slim target post on the opposite curb at x = 17.85, z = 24.535!
+    this.addBox([17.92, 0.24, eyeTargetZ], [0.16, 0.42, 0.16], this.materials.white)
+    this.addPole(17.75, 0, eyeTargetZ, 1.35, true)
+    // Subtle entry reference tick on the concrete floor right on the driver's eye line (x = 44.2, z = 24.535)
+    this.addBox([44.2, 0.022, eyeTargetZ], [0.42, 0.014, 0.12], this.materials.white)
+
     this.addPole(22.2, 0, 27.2, 1.15, true)
     this.addPole(17.8, 0, 31.8, 1.15, true)
-    this.makeSignBoard('BÀI 4 · HẠNG B', 'VỆT BÁNH XE & CHỮ Z', '#1652a8', '#ffffff', 2.4, 1.0, [47, 2.2, 22.0], Math.PI / 2)
+    this.makeSignBoard('BÀI 4 · HẠNG B', 'ĐÔI ĐŨA & CHỮ Z', '#1652a8', '#ffffff', 2.4, 1.0, [47, 2.2, 22.0], Math.PI / 2)
   }
 
   /**
@@ -616,17 +635,18 @@ export class ExamGrounds {
     }
   }
 
-  /** Bài 8: Railway crossing on East straight (tracks at z = -18, yellow stop line 5.5m before at z = -12.5, STOP pole at z = -9.95!). */
+  /** Bài 8: Railway crossing on East straight (tracks at z = -18; yellow B-pillar line & STOP pole at z = -10.5; white bumper line 2.45m ahead at z = -12.95, >5m clear of rails!). */
   private buildRailwayCrossing() {
     for (let x = 53; x <= 63; x += 0.9) {
       this.addBox([x, 0.012, -18], [0.22, 0.02, 2.4], this.materials.wood)
     }
     this.addBox([58, 0.025, -17.3], [10.4, 0.035, 0.10], this.materials.metal)
     this.addBox([58, 0.025, -18.7], [10.4, 0.035, 0.10], this.materials.metal)
-    // B-pillar STOP pole placed 2.55m BEFORE yellow stop line (-12.5 + 2.55 = -9.95, heading -Z!)
-    const poleZ = -12.5 + B_PILLAR_STOP_LEAD
-    this.addPole(63.4, 0, poleZ, 1.45, true)
-    this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'CỘT B NGANG CỘT', '#c83228', '#ffffff', 2.4, 1.1, [64.4, 2.3, poleZ], Math.PI)
+    const yellowZ = -10.5
+    const whiteZ = yellowZ - B_PILLAR_STOP_LEAD // -12.95 (>5m before tracks!)
+    this.addBox([58.0, 0.015, whiteZ], [7.4, 0.014, 0.28], this.materials.white, Math.PI)
+    this.addPole(63.4, 0, yellowZ, 1.45, true)
+    this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.6, 1.1, [64.4, 2.3, yellowZ], Math.PI)
   }
 
   /** Bài 5 Crossroads + dedicated Bài 10 Exit Right-Turn Traffic Light with live countdown! */

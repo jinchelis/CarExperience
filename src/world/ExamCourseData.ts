@@ -50,8 +50,12 @@ export interface StopLineSensor {
 
 export const examBounds = { minX: -76, maxX: 76, minZ: -56, maxZ: 60 }
 
-/** Distance from Toyota Corolla / Vios B-pillar (shoulder) to front bumper + ~25cm safety gap before yellow line. */
-export const B_PILLAR_STOP_LEAD = 2.55
+/**
+ * Official Vietnam exam stop-line geometry:
+ * - YELLOW line + roadside STOP pole sit at the B-PILLAR sightline ("canh cột B / vai ngang vạch vàng là dừng!").
+ * - WHITE front-bumper sensor line sits 2.45m AHEAD of the yellow line (Corolla front bumper is +2.17m ahead of B-pillar -> stops ~28cm cleanly before the white line!).
+ */
+export const B_PILLAR_STOP_LEAD = 2.45
 
 /**
  * Smooth C1 elevation profile of Bài 3 (Dốc Đề-pa 10%) along bottom straight z = +44, x ∈ [-10, +30]:
@@ -105,8 +109,8 @@ export const examStations: readonly ExamStation[] = [
     number: 2,
     nameVi: '2. Nhường người đi bộ',
     nameEn: '2. Pedestrian Yield',
-    tipVi: 'Giữ Z canh cột B ngang cột STOP bên phải → cản trước sẽ dừng đẹp cách vạch vàng ~25 cm!',
-    tipEn: 'Hold Z to align B-pillar with the right STOP post — your front bumper will stop cleanly ~25 cm before the yellow line!',
+    tipVi: 'Giữ Z canh cột B (vai) NGANG VẠCH VÀNG & cột STOP → cản trước sẽ dừng đẹp ngay trước vạch trắng!',
+    tipEn: 'Hold Z to align your B-pillar directly over the YELLOW line & STOP pole — front bumper stops cleanly before the white line!',
     spawn: { x: -38, y: 0.05, z: 45.8, yaw: Math.PI / 2 },
   },
   {
@@ -114,19 +118,19 @@ export const examStations: readonly ExamStation[] = [
     number: 3,
     nameVi: '3. Dốc Đề-pa (10%)',
     nameEn: '3. Hill Start (10%)',
-    tipVi: 'Lên dốc, giữ Z canh cột B ngang cột STOP giữa dốc → kéo phanh tay (Space), giữ nửa côn/mớm ga nhẹ rồi hạ phanh tay vượt dốc!',
-    tipEn: 'Climb ramp, align B-pillar with mid-slope STOP post → pull handbrake (Space), apply half-clutch/light gas, release handbrake!',
+    tipVi: 'Lên dốc, giữ Z canh cột B (vai) NGANG VẠCH VÀNG & cột STOP giữa dốc → kéo phanh tay (Space), mớm côn/ga rồi hạ phanh tay vượt dốc!',
+    tipEn: 'Climb ramp, align B-pillar directly over the YELLOW line & STOP pole → pull handbrake (Space), apply half-clutch/gas, release handbrake!',
     spawn: { x: -16, y: 0.05, z: 45.8, yaw: Math.PI / 2 },
     featured: true,
   },
   {
     id: 'wheel-track-z',
     number: 4,
-    nameVi: '4. Vệt bánh xe & Chữ Z',
+    nameVi: '4. Đôi đũa & Chữ Z',
     nameEn: '4. Wheel Track & Z-Turn',
-    tipVi: 'Canh tim vô lăng thẳng hàng chấm trắng phía trước để bánh phải lọt giữa 2 thanh cảm biến, rồi cua 2 góc 90° chữ Z.',
-    tipEn: 'Align steering center with the front white target so right tires pass between the two sensor bars, then take two 90° turns.',
-    spawn: { x: 52, y: 0.05, z: 25.0, yaw: -Math.PI / 2 },
+    tipVi: 'Canh tâm người lái / tâm vô lăng thẳng hàng vạch trắng trên vỉa đối diện → 2 bánh phải lọt gọn giữa đôi đũa sát lề phải!',
+    tipEn: 'Align steering/driver center straight with the white target stripe on the opposite curb so your right tires pass cleanly inside the rails!',
+    spawn: { x: 52, y: 0.05, z: 24.2, yaw: -Math.PI / 2 },
     featured: true,
   },
   {
@@ -163,8 +167,8 @@ export const examStations: readonly ExamStation[] = [
     number: 8,
     nameVi: '8. Tạm dừng đường sắt',
     nameEn: '8. Railway Crossing',
-    tipVi: 'Giữ Z canh cột B ngang cột STOP trước đường sắt → cản trước dừng đẹp trước vạch vàng, cách đường ray an toàn 5m!',
-    tipEn: 'Hold Z to align B-pillar with the railway STOP post — stops cleanly before the yellow line, 5m clear of the rails!',
+    tipVi: 'Giữ Z canh cột B (vai) NGANG VẠCH VÀNG & cột STOP trước đường sắt → cản trước dừng đẹp trước vạch trắng, cách ray 5m!',
+    tipEn: 'Hold Z to align B-pillar directly over the YELLOW line & railway STOP pole — front bumper stops cleanly 5m clear of the rails!',
     spawn: { x: 59.8, y: 0.05, z: 0.0, yaw: Math.PI },
   },
   {
@@ -204,20 +208,25 @@ export const examParkingBays: readonly ParkingBayZone[] = [
   { id: 'parallel-2', kind: 'parallel', cx: -26.5, cz: 17.65, width: 2.25, depth: 6.45, yaw: Math.PI / 2 },
 ]
 
-/** All yellow stop lines span the FULL 2-lane width (7.4m) so both left and right lanes clearly see the stop line! */
+/**
+ * Official FULL-WIDTH (7.4m across both lanes!) yellow stop lines.
+ * For Bài 2 (Pedestrian), Bài 3 (Hill) and Bài 8 (Railway):
+ * - YELLOW line + STOP pole sit at the B-pillar sightline (`x`/`z` below).
+ * - WHITE front-bumper sensor line sits `B_PILLAR_STOP_LEAD` (2.45m) ahead!
+ */
 export const examStopLines: readonly StopLineSensor[] = [
-  { id: 'stop-start', station: 'start', x: -46.0, y: 0, z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  { id: 'stop-pedestrian', station: 'pedestrian', x: -29.0, y: 0, z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  { id: 'stop-hill', station: 'hill-start', x: 1.0, y: smoothHillY(1.0), z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  { id: 'stop-int-s', station: 'intersection', x: -6.0, y: 0, z: 9.2, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  { id: 'stop-int-n', station: 'intersection', x: -6.0, y: 0, z: -5.2, width: 7.4, yaw: 0, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  { id: 'stop-int-e', station: 'intersection', x: 1.2, y: 0, z: 2.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  { id: 'stop-int-w', station: 'intersection', x: -13.2, y: 0, z: 2.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-start', station: 'start', x: -46.0, y: 0, z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: 0 },
+  { id: 'stop-pedestrian', station: 'pedestrian', x: -30.5, y: 0, z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-hill', station: 'hill-start', x: 0.0, y: smoothHillY(0.0), z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-int-s', station: 'intersection', x: -6.0, y: 0, z: 9.2, width: 7.4, yaw: Math.PI, poleOffsetBack: 0 },
+  { id: 'stop-int-n', station: 'intersection', x: -6.0, y: 0, z: -5.2, width: 7.4, yaw: 0, poleOffsetBack: 0 },
+  { id: 'stop-int-e', station: 'intersection', x: 1.2, y: 0, z: 2.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: 0 },
+  { id: 'stop-int-w', station: 'intersection', x: -13.2, y: 0, z: 2.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: 0 },
   // Bài 10 exit right-turn signal stop line (facing Eastbound traffic leaving Parallel Parking!)
-  { id: 'stop-parallel-exit', station: 'parallel-parking', x: -14.2, y: 0, z: 14.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  // Bài 8 Railway crossing: yellow stop line sits 5.5m BEFORE the tracks (-18.0 -> -12.5)
-  { id: 'stop-rail', station: 'rail-crossing', x: 58.0, y: 0, z: -12.5, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  { id: 'stop-finish', station: 'finish', x: -45.5, y: 0, z: 26.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-parallel-exit', station: 'parallel-parking', x: -14.2, y: 0, z: 14.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: 0 },
+  // Bài 8 Railway crossing: yellow B-pillar line at z = -10.5, white bumper line at z = -12.95 (5.05m before rails at z = -18!)
+  { id: 'stop-rail', station: 'rail-crossing', x: 58.0, y: 0, z: -10.5, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-finish', station: 'finish', x: -45.5, y: 0, z: 26.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: 0 },
 ]
 
 /** Returns true when car is inside Bài 9 Speed-Change straight (allows >20 km/h acceleration up to 32 km/h). */

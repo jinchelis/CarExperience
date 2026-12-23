@@ -1744,8 +1744,11 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 .training-station-select {
   height: 32px;
   line-height: 30px;
-  max-width: 196px;
+  max-width: 210px;
   padding: 0 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border-radius: var(--radius-pill);
   border: 1px solid var(--accent-border);
   background: var(--surface-obsidian-strong);

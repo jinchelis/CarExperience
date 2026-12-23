@@ -69,10 +69,10 @@ Tài liệu hướng dẫn nhanh toàn bộ phím điều khiển, cách chuyể
 Bạn có thể chạy liên tục cả 11 bài hoặc chọn nhanh bất kỳ bài nào ở menu **chọn bài phía trên cùng**:
 
 1. **Bài 1 — Xuất phát**: Bật xi-nhan trái (`Q`), hạ phanh tay (`Space`), vào `D` (`4`) từ từ xuất phát qua vạch `XUẤT PHÁT`.
-2. **Bài 2 — Dừng nhường người đi bộ**: Giữ làn phải (dưới vạch đứt trắng), giữ **`Z`** canh cột B/vai ngang cột `STOP` bên phải rồi phanh dừng trước vạch vàng.
-3. **Bài 3 — Dừng và khởi hành ngang dốc (Đề-pa 10%)**: Lên dốc giữ làn phải, dừng trước vạch vàng giữa dốc, kéo phanh tay (`Space`), đỡ côn/ga nhẹ rồi hạ phanh tay vượt dốc.
-4. **Bài 4 — Qua vệt bánh xe & đường hẹp vuông góc (Chữ Z)**:
-   - Cua trái lên vào nền bê tông xám: canh tâm vô lăng thẳng hàng **chấm sơn trắng** trên vỉa đối diện để 2 bánh bên phải lọt giữa 2 thanh cảm biến đen.
+2. **Bài 2 — Dừng nhường người đi bộ**: Giữ làn phải, giữ **`Z`** canh **cột B / vai NGANG VẠCH VÀNG** (ngay cạnh cột `STOP`) rồi phanh dừng → cản trước dừng đẹp ngay trước **vạch trắng**!
+3. **Bài 3 — Dừng và khởi hành ngang dốc (Đề-pa 10%)**: Lên dốc giữ **`Z`** canh **cột B / vai NGANG VẠCH VÀNG** (cột `STOP · DỐC 10%`) → cản trước dừng đẹp trước vạch trắng, kéo phanh tay (`Space`), đỡ côn/ga nhẹ rồi hạ phanh tay vượt dốc.
+4. **Bài 4 — Qua vệt bánh xe (Đôi đũa) & đường hẹp vuông góc (Chữ Z)**:
+   - Cua trái lên vào nền bê tông xám trước vạch vàng ngang: canh **tâm người ngồi lái / tâm vô lăng** thẳng hàng với **vạch trắng trên vỉa đối diện** → 2 bánh phải lọt chính giữa **đôi đũa** sát lề phải!
    - Tiến chậm, vai ngang góc vỉa đỏ-trắng thì đánh hết lái trái/phải (`Shift + A/D`) đi hết chữ Z.
 5. **Bài 5 — Qua ngã tư có tín hiệu giao thông**: Quan sát đồng hồ đếm giây (14s xanh · 3s vàng · 13s đỏ), dừng trước vạch vàng khi đèn đỏ. *(Sân thật bạn sẽ đi qua ngã tư này 4 lượt theo đúng mũi tên sa hình).*
 6. **Bài 6 — Đường vòng quanh co (Chữ S)**: Đi chậm `~5 km/h` (*"tiến bám lưng, lùi bám bụng"*), nhìn gương trái và giữ **`V`** xem gương phải để bánh sau không đè vỉa đỏ-trắng.

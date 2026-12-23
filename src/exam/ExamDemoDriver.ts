@@ -48,23 +48,23 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     // 1. Bài 1 — Xuất phát (left signal ON across x = -46.0!)
     { x: -42.5, z: 45.8, speedKmh: 9.5, signal: 'left', radius: 1.6 },
 
-    // 2. Bài 2 — Nhường người đi bộ (stop cleanly at B-pillar STOP pole x = -31.55 -> bumper ~38cm before -29.0!)
-    { x: -31.55, z: 45.8, speedKmh: 7.0, signal: 'none', holdSec: 0.65, radius: 0.35 },
+    // 2. Bài 2 — Nhường người đi bộ (align Cột B directly over YELLOW line x = -30.5 -> bumper ~23cm before WHITE line -28.05!)
+    { x: -30.45, z: 45.8, speedKmh: 7.0, signal: 'none', holdSec: 0.65, radius: 0.35 },
 
-    // 3. Bài 3 — Dốc Đề-pa 10% (stop cleanly at mid-slope pole x = -1.55 -> handbrake 0.9s -> climb crest!)
+    // 3. Bài 3 — Dốc Đề-pa 10% (align Cột B directly over YELLOW line x = 0.0 -> handbrake 0.9s -> climb crest!)
     { x: -12.0, z: 45.8, speedKmh: 19.0, radius: 1.8 },
-    { x: -1.55, z: 45.8, speedKmh: 8.0, holdSec: 0.9, handbrakeHold: true, radius: 0.38 },
+    { x: 0.05, z: 45.8, speedKmh: 8.0, holdSec: 0.9, handbrakeHold: true, radius: 0.38 },
     { x: 12.0, z: 45.8, speedKmh: 16.0, radius: 2.0 },
     { x: 52.0, z: 45.8, speedKmh: 23.0, radius: 2.2 },
 
-    // Corner SE -> Bài 4 (Vệt bánh xe & Chữ Z)
+    // Corner SE -> Bài 4 (Đôi đũa & Chữ Z)
     { x: 57.6, z: 43.2, speedKmh: 10.0, radius: 1.8 },
     { x: 58.2, z: 32.0, speedKmh: 15.0, radius: 1.8 },
-    { x: 56.5, z: 26.4, speedKmh: 8.5, radius: 1.6 },
-    { x: 51.0, z: 24.82, speedKmh: 8.0, radius: 1.2 },
-    // Straight along z = 24.82 -> right tire rides at z = 24.08 (dead center between 23.84 & 24.32 sensor bars!)
-    { x: 43.0, z: 24.82, speedKmh: 7.5, radius: 0.9 },
-    { x: 29.0, z: 24.82, speedKmh: 7.5, radius: 0.9 },
+    { x: 56.5, z: 26.2, speedKmh: 8.5, radius: 1.6 },
+    { x: 51.0, z: 24.19, speedKmh: 8.0, radius: 1.2 },
+    // Straight along z = 24.19 -> right tire rides dead-center at z = 23.45 inside đôi đũa (23.22..23.68), driver eye aims straight at white curb target z = 24.535!
+    { x: 43.0, z: 24.19, speedKmh: 7.5, radius: 0.9 },
+    { x: 29.0, z: 24.19, speedKmh: 7.5, radius: 0.9 },
     // Two 90° Z-turns inside concrete alley
     { x: 21.8, z: 25.0, speedKmh: 6.5, radius: 1.1 },
     { x: 19.9, z: 27.6, speedKmh: 6.5, radius: 1.1 },
@@ -104,9 +104,9 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -16.8, z: 3.8, speedKmh: 20.0, waitRedLight: true, radius: 1.2 },
     { x: 55.0, z: 3.8, speedKmh: 23.5, radius: 2.2 },
 
-    // 8. Bài 8 — Tạm dừng đường sắt (stop cleanly at z = -9.95, bumper ~38cm before -12.5, 5.5m clear of rails!)
+    // 8. Bài 8 — Tạm dừng đường sắt (align Cột B directly over YELLOW line z = -10.5 -> bumper ~23cm before WHITE line -12.95, >5m clear of rails!)
     { x: 59.8, z: -1.5, speedKmh: 10.5, radius: 1.6 },
-    { x: 59.8, z: -9.95, speedKmh: 8.0, holdSec: 0.65, radius: 0.35 },
+    { x: 59.8, z: -10.55, speedKmh: 8.0, holdSec: 0.65, radius: 0.35 },
     { x: 59.8, z: -41.5, speedKmh: 23.0, radius: 2.0 },
 
     // 9. Bài 9 — Tăng tốc đường bằng (accelerate briskly past 20 km/h up to ~27 km/h, then brake < 20 km/h before x = -34!)

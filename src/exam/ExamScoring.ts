@@ -28,7 +28,7 @@ export interface ExamSnapshot {
 
 const PASS_THRESHOLD = 80
 const MAX_EXAM_SECONDS = 18 * 60 // Standard 18 minutes for Vietnam B1/B2 practical exam
-const CAR_HALF_LENGTH = 2.17     // Toyota Corolla E180 half-length (4.343m / 2)
+const CAR_BPILLAR_OFFSET = -0.05 // Corolla E180 driver B-pillar / cockpitEye local Z
 const CAR_HALF_TRACK = 0.74      // Wheel track half-width
 
 interface RedLightGate {
@@ -201,17 +201,17 @@ export class ExamScoring {
       }
     }
 
-    // 2. Bài 2 — Dừng xe nhường đường cho người đi bộ (yellow line x = -29.0, z ∈ [39, 49])
+    // 2. Bài 2 — Dừng xe nhường đường cho người đi bộ (YELLOW B-pillar line at x = -30.5, WHITE front line at -28.05)
     if (!this.completed.has('pedestrian') && z > 39 && z < 49) {
-      if (x > -35.0 && x < -27.2 && absSpeed < 0.20) {
+      if (x > -34.5 && x < -27.5 && absSpeed < 0.20) {
         this.pedStopHold += dt
         if (this.pedStopHold >= 0.25) {
-          const bumperX = x + CAR_HALF_LENGTH
-          const diff = bumperX - (-29.0)
-          if (diff < -0.95) {
-            this.deduct(5, 'pedestrian', 'Dừng chưa đến vạch người đi bộ', 'Stopped too early before pedestrian line')
-          } else if (diff > 0.25) {
-            this.deduct(5, 'pedestrian', 'Dừng quá vạch người đi bộ', 'Stopped past pedestrian line')
+          const bPillarX = x + CAR_BPILLAR_OFFSET
+          const diff = bPillarX - (-30.5)
+          if (diff < -0.68) {
+            this.deduct(5, 'pedestrian', 'Dừng chưa đến vạch vàng người đi bộ', 'Stopped too early before yellow line')
+          } else if (diff > 0.68) {
+            this.deduct(5, 'pedestrian', 'Dừng quá vạch người đi bộ', 'Stopped past pedestrian stop line')
           }
           if (this.status === 'running') {
             this.completeStation('pedestrian', 'hill-start', 'Hoàn thành Bài 2! Tiếp theo: Dốc Đề-pa 10%', 'Passed Pedestrian! Next: 10% Hill Start')
@@ -219,7 +219,7 @@ export class ExamScoring {
         }
       } else {
         this.pedStopHold = 0
-        if (x >= -26.5 && x < -14) {
+        if (x >= -27.0 && x < -14) {
           this.deduct(5, 'pedestrian', 'Không dừng xe nhường người đi bộ', 'Skipped pedestrian stop')
           if (this.status === 'running') {
             this.completeStation('pedestrian', 'hill-start', 'Tiếp theo: Dốc Đề-pa 10%', 'Next: 10% Hill Start')
@@ -228,7 +228,7 @@ export class ExamScoring {
       }
     }
 
-    // 3. Bài 3 — Dừng & khởi hành ngang dốc 10% (x ∈ [-10, +30], yellow line x = +1.0)
+    // 3. Bài 3 — Dừng & khởi hành ngang dốc 10% (YELLOW B-pillar line at x = 0.0, WHITE front line at +2.45)
     if (!this.completed.has('hill-start') && z > 39 && z < 49) {
       if (x > -8.5 && x < 5.5) {
         if (x > this.hillPeakX) this.hillPeakX = x
@@ -239,15 +239,15 @@ export class ExamScoring {
           return
         }
       }
-      if (!this.hillStopped && x > -5.5 && x < 3.2 && absSpeed < 0.20) {
+      if (!this.hillStopped && x > -4.5 && x < 3.2 && absSpeed < 0.20) {
         this.hillStopHold += dt
         if (this.hillStopHold >= 0.25) {
           this.hillStopped = true
-          const bumperX = x + CAR_HALF_LENGTH
-          const diff = bumperX - 1.0
-          if (diff < -0.95) {
-            this.deduct(5, 'hill-start', 'Dừng ngang dốc chưa tới vạch', 'Stopped too early on hill')
-          } else if (diff > 0.25) {
+          const bPillarX = x + CAR_BPILLAR_OFFSET
+          const diff = bPillarX - 0.0
+          if (diff < -0.68) {
+            this.deduct(5, 'hill-start', 'Dừng ngang dốc chưa tới vạch vàng', 'Stopped too early on hill')
+          } else if (diff > 0.68) {
             this.deduct(5, 'hill-start', 'Dừng ngang dốc quá vạch', 'Stopped past hill line')
           } else {
             this.lastEventVi = 'Dừng dốc đẹp! Nhả phanh tay khởi hành vượt dốc'
@@ -264,19 +264,19 @@ export class ExamScoring {
           this.deduct(5, 'hill-start', 'Không dừng xe ngang dốc', 'Skipped hill stop')
         }
         if (this.status === 'running') {
-          this.completeStation('hill-start', 'wheel-track-z', 'Vượt dốc thành công! Tiếp theo: Vệt bánh xe & Chữ Z', 'Hill cleared! Next: Wheel Track & Z-Turn')
+          this.completeStation('hill-start', 'wheel-track-z', 'Vượt dốc thành công! Tiếp theo: Đôi đũa & Chữ Z', 'Hill cleared! Next: Wheel Track & Z-Turn')
         }
       }
     }
 
-    // 4. Bài 4 — Vệt bánh xe & Đường vuông góc chữ Z (sensor bars z = 23.84 & 24.32, x ∈ [30, 42])
+    // 4. Bài 4 — Đôi đũa (Vệt bánh xe) & Đường vuông góc chữ Z (rails at z = 23.22 & 23.68, center 23.45, x ∈ [30, 42])
     if (!this.completed.has('wheel-track-z')) {
       if (x > 30 && x < 42 && z > 22.4 && z < 27.5 && !this.wheelTrackPenalized) {
         // Right wheel world Z for local (-CAR_HALF_TRACK, 0, 0) rotated by yaw
         const rightWheelZ = z + CAR_HALF_TRACK * Math.sin(yaw)
-        if (rightWheelZ < 23.58 || rightWheelZ > 24.58) {
+        if (rightWheelZ < 23.02 || rightWheelZ > 23.88) {
           this.wheelTrackPenalized = true
-          this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch hàng đinh (vệt bánh xe)', 'Right wheel missed wheel-track sensor bars')
+          this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track sensor rails')
         }
       }
       if (x <= 4.0 && x > -2.0 && z > 31.2 && z < 36.8) {
@@ -333,16 +333,16 @@ export class ExamScoring {
       }
     }
 
-    // 8. Bài 8 — Tạm dừng ở chỗ có đường sắt chạy qua (East straight x ∈ [54, 63], stop z = -12.5, heading -Z)
+    // 8. Bài 8 — Tạm dừng ở chỗ có đường sắt chạy qua (YELLOW B-pillar line at z = -10.5, WHITE front line at -12.95, heading -Z)
     if (!this.completed.has('rail-crossing') && x > 53.5 && x < 63.5) {
-      if (z > -14.2 && z < -6.5 && absSpeed < 0.20) {
+      if (z > -13.5 && z < -6.5 && absSpeed < 0.20) {
         this.railStopHold += dt
         if (this.railStopHold >= 0.25) {
-          const bumperZ = z - CAR_HALF_LENGTH
-          const overshoot = -12.5 - bumperZ // positive if bumper crossed past -12.5 toward rails (-18)
-          if (overshoot < -0.95) {
-            this.deduct(5, 'rail-crossing', 'Dừng quá xa vạch đường sắt', 'Stopped too far from railway stop line')
-          } else if (overshoot > 0.25) {
+          const bPillarZ = z - CAR_BPILLAR_OFFSET // heading -Z: local z=-0.05 sits at +0.05 in world Z
+          const overshoot = -10.5 - bPillarZ      // positive if B-pillar passed past -10.5 toward rails (-18)
+          if (overshoot < -0.68) {
+            this.deduct(5, 'rail-crossing', 'Dừng quá xa vạch vàng đường sắt', 'Stopped too far from railway yellow line')
+          } else if (overshoot > 0.68) {
             this.deduct(5, 'rail-crossing', 'Dừng quá vạch đường sắt', 'Stopped past railway stop line')
           }
           if (this.status === 'running') {
@@ -351,7 +351,7 @@ export class ExamScoring {
         }
       } else {
         this.railStopHold = 0
-        if (z <= -15.0 && z > -24) {
+        if (z <= -14.2 && z > -24) {
           this.deduct(5, 'rail-crossing', 'Không dừng xe trước đường sắt', 'Skipped railway stop')
           if (this.status === 'running') {
             this.completeStation('rail-crossing', 'speed-change', 'Tiếp theo: Tăng tốc đường bằng', 'Next: Straight Speed Change')

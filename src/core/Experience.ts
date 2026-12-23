@@ -43,6 +43,7 @@ import type { RouteMap } from '../debug/RouteMap'
 import type { VisualMeshInspector } from '../debug/VisualMeshInspector'
 import type { ExamDemoDriver } from '../exam/ExamDemoDriver'
 import type { ExamScoring } from '../exam/ExamScoring'
+import type { ExamTrafficCars } from '../exam/ExamTrafficCars'
 import type { ExamVoice } from '../exam/ExamVoice'
 import type { TrainingPanel } from '../ui/TrainingPanel'
 import type { ExamStationId } from '../world/ExamCourseData'
@@ -67,6 +68,7 @@ export class Experience {
   private examVoice?: ExamVoice
   private examScoring?: ExamScoring
   private examDemo?: ExamDemoDriver
+  private examTraffic?: ExamTrafficCars
   private evaluateBay?: typeof import('../world/ExamCourseData').evaluateNearestBay
   private inSpeedZone?: typeof import('../world/ExamCourseData').isInSpeedChangeZone
 
@@ -230,7 +232,7 @@ export class Experience {
 
   /** Lightweight Vietnam B-Class Driving Exam Grounds + Toyota Corolla E180 (zero SLS / Japanese suburb loaded!). */
   private async startExamMode() {
-    const [gltf, { PracticeSedanRig }, { ExamGrounds }, examData, { TrainingPanel }, { ExamVoice }, { ExamScoring }, { ExamDemoDriver }] = await Promise.all([
+    const [gltf, { PracticeSedanRig }, { ExamGrounds }, examData, { TrainingPanel }, { ExamVoice }, { ExamScoring }, { ExamDemoDriver }, { ExamTrafficCars }] = await Promise.all([
       new AssetManager().loadPracticeSedan(event => this.preStart.setProgress(event)),
       import('../car/PracticeSedanRig'),
       import('../world/ExamGrounds'),
@@ -239,6 +241,7 @@ export class Experience {
       import('../exam/ExamVoice'),
       import('../exam/ExamScoring'),
       import('../exam/ExamDemoDriver'),
+      import('../exam/ExamTrafficCars'),
     ])
     if (this.disposed) { this.studio.dispose(); return }
 
@@ -249,6 +252,8 @@ export class Experience {
     this.examDemo = new ExamDemoDriver()
     window.addEventListener('keydown', this.cancelDemoOnManualKey)
     const summary = inspectModel(gltf.scene)
+    // Clone untouched Corolla model BEFORE PracticeSedanRig hides its combined wheel node!
+    const trafficSource = gltf.scene.clone(true)
     this.practiceRig = new PracticeSedanRig(gltf.scene)
     this.studio.vehicle.add(this.practiceRig.root)
 
@@ -268,6 +273,9 @@ export class Experience {
     this.examGrounds = new ExamGrounds()
     this.studio.scene.add(this.examGrounds.root)
     this.examGrounds.installPhysics(this.physics)
+
+    this.examTraffic = new ExamTrafficCars(trafficSource)
+    this.studio.scene.add(this.examTraffic.root)
 
     this.physics.reset(this.carState, this.examGrounds.getStationPose('start'))
     this.carState.driving = true
@@ -303,11 +311,23 @@ export class Experience {
       selectStation: id => this.teleportToStation(id),
       startExam: () => this.startScoredExamRun(),
       toggleDemo: () => this.toggleExamDemo(),
+      unstickInPlace: () => this.unstickExamInPlace(),
       resetExam: () => { this.examDemo?.stop(this.carState); this.examScoring?.resetToPractice() },
       toggleExamVoice: () => {
         if (!this.examVoice) return true
         this.examVoice.muted = !this.examVoice.muted
         return this.examVoice.muted
+      },
+      toggleTrafficCars: () => {
+        if (!this.examTraffic) return false
+        const next = !this.examTraffic.isEnabled
+        this.examTraffic.setEnabled(next)
+        this.overlay.showToast(
+          this.language === 'vi'
+            ? (next ? 'Đã bật 3 xe tập lái khác trên sân' : 'Đã tắt các xe tập lái khác')
+            : (next ? 'AI training cars enabled' : 'AI training cars hidden'),
+        )
+        return next
       },
       setTransmission: mode => {
         this.carState.transmission = mode
@@ -489,16 +509,30 @@ export class Experience {
       this.examDemo.stop(this.carState)
       this.overlay.showToast(
         this.language === 'vi'
-          ? 'Đã dừng Mô Phỏng'
-          : 'Auto Demo stopped',
+          ? 'Đã tạm dừng Mô Phỏng · Bấm "Tiếp MP" để chạy tiếp tại chỗ'
+          : 'Auto Demo paused · Click "Resume" to continue in place',
       )
       return
     }
     this.examVoice?.unlock()
+    if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
+
+    // If an exam run is already in progress, RESUME RIGHT AT THE CAR'S CURRENT POSITION instead of teleporting back to Bài 1!
+    if (this.examScoring.status === 'running') {
+      const t = this.physics.body.translation()
+      this.examDemo.resumeInPlace(new Vector3(t.x, t.y, t.z), this.carState)
+      this.overlay.showToast(
+        this.language === 'vi'
+          ? 'Tiếp tục Mô Phỏng ngay tại vị trí hiện tại!'
+          : 'Resuming Auto Demo right from current position!',
+      )
+      return
+    }
+
+    // Starting a brand-new full 11-station demonstration from Bài 1
     this.currentStation = 'start'
     this.drivingInput?.trainingSteering.reset()
     this.physics.reset(this.carState, this.examGrounds.getStationPose('start'))
-    if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
     if (this.practiceRig) this.practiceRig.mirrors.parkingDip = false
     this.examScoring.startExam()
     this.examDemo.start(this.carState)
@@ -506,6 +540,28 @@ export class Experience {
       this.language === 'vi'
         ? 'Đang chạy Mô Phỏng 11 bài (100/100) · Nhấn W/A/S/D để tự lái'
         : 'Running 11-station Auto Demo · Press W/A/S/D to take over',
+    )
+  }
+
+  /** Unstick & respawn cleanly on the nearest road lane right where the car is, WITHOUT resetting exam progress back to Bài 1! */
+  private unstickExamInPlace() {
+    if (!this.physics || !this.examDemo) return
+    const wasDemo = this.examDemo.active
+    const t = this.physics.body.translation()
+    const currentPos = new Vector3(t.x, t.y, t.z)
+    const pose = this.examDemo.getInPlaceRecoveryPose(currentPos)
+    this.drivingInput?.trainingSteering.reset()
+    this.physics.reset(this.carState, pose)
+    this.carState.handbrake = false
+    this.carState.setGear('D')
+    if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
+    if (wasDemo) {
+      this.examDemo.resumeInPlace(pose.position, this.carState)
+    }
+    this.overlay.showToast(
+      this.language === 'vi'
+        ? 'Đã gỡ kẹt · Đặt lại xe gọn trên làn ngay tại chỗ!'
+        : 'Unstuck · Respawned cleanly in place!',
     )
   }
 
@@ -617,6 +673,9 @@ export class Experience {
 
     this.world?.update(delta)
     this.examGrounds?.update(delta)
+    if (this.examTraffic && this.examGrounds) {
+      this.examTraffic.update(delta, this.studio.vehicle.position, this.examGrounds.signalPhase)
+    }
 
     if (this.cameras) this.cameras.update(delta)
     else this.controls.update(Math.min(delta, 0.1))
@@ -705,8 +764,9 @@ export class Experience {
     if (this.cruise) this.overlay.cruise(this.cruise, this.carState.speed)
     this.overlay.update(delta)
 
-    // Render real live mirrors ONLY in Cockpit view of Exam Mode (zero cost in Miniature / Scenic!)
+    // Render real live mirrors ONLY in Cockpit view & show 3D seated driver in Follow/Overview (hidden in Cockpit!)
     if (this.practiceRig) {
+      this.practiceRig.setDriverVisible(!cockpit)
       this.practiceRig.mirrors.render(this.renderer, this.studio.scene, cockpit, this.studio.vehicle)
     }
     this.renderer.render(this.studio.scene, activeCamera)
@@ -747,6 +807,7 @@ export class Experience {
     this.steering?.dispose()
     this.steeringAssembly?.dispose()
     this.world?.dispose()
+    this.examTraffic?.dispose()
     this.examGrounds?.dispose()
     this.studio.dispose()
     this.renderer.dispose()

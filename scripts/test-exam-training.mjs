@@ -96,8 +96,8 @@ assert.ok(sCurveControlPoints.length >= 6, 'clean 2-bend S-curve spline points s
 assert.ok(examStopLines.every(sl => sl.width >= 7.0), 'all yellow stop lines must span full 2 lanes')
 assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10B exit traffic signal stop line must exist')
 assert.equal(smoothHillY(10), 0)
-assert.equal(smoothHillY(-9), 1.35)
-assert.equal(smoothHillY(-28), 0)
+assert.equal(smoothHillY(-10), 2.15)
+assert.equal(smoothHillY(-30), 0)
 assert.equal(isInSpeedChangeZone(-58, 0), true)
 assert.equal(isInSpeedChangeZone(58, 0), false)
 
@@ -145,12 +145,12 @@ for (let i = 0; i < 4; i++) {
 assert.equal(scorer.score, 95, 'B-pillar stop over yellow line +22.0 must pass Bài 2 with 0 deduction')
 assert.equal(scorer.currentStation, 'hill-start')
 
-// Bài 3: Clean stop with B-pillar directly over hill YELLOW line (z = +1.0) then climb over crest (-6.5)
+// Bài 3: Clean stop with B-pillar directly over hill YELLOW line (z = +1.0) then climb over crest (-8.5)
 for (let i = 0; i < 4; i++) {
   scorer.update(0.1, new Vector3(59.8, smoothHillY(0.95), 0.95), Math.PI, car, 'G')
 }
 car.speed = 1.2
-scorer.update(0.1, new Vector3(59.8, 1.35, -7.5), Math.PI, car, 'G')
+scorer.update(0.1, new Vector3(59.8, 2.15, -8.5), Math.PI, car, 'G')
 assert.equal(scorer.score, 95, 'clean hill stop over yellow line +1.0 and climb should keep 95 pts')
 assert.equal(scorer.currentStation, 'wheel-track-z')
 
@@ -165,6 +165,14 @@ for (let i = 0; i < 7; i++) {
   scorer.update(0.1, new Vector3(vBay.cx, 0, vBay.cz), vBay.yaw, car, 'G', centered)
 }
 assert.ok(events.includes('bay:vertical'), 'centered vertical bay stop should trigger bay acceptance')
+
+// Post-Bài 7B Crossroads 5 Northbound WITH left indicator -> 0 deduction!
+car.setCruiseIndicator('left')
+car.speed = 1.5
+scorer.update(0.1, new Vector3(2.2, 0, 9.0), Math.PI, car, 'G')
+scorer.update(0.1, new Vector3(2.2, 0, 7.0), Math.PI, car, 'G')
+car.setCruiseIndicator(undefined)
+assert.equal(scorer.score, 85, 'crossing Crossroads 5 Northbound with left signal after Bài 7B must keep 85 pts')
 
 // Bài 8: Aligning B-pillar directly over railway YELLOW line (x = -16.0) -> clean 0-deduction stop!
 for (let i = 0; i < 4; i++) {
@@ -196,12 +204,13 @@ rollbackScorer.update(0.1, new Vector3(59.8, smoothHillY(2.7), 2.7), Math.PI, ca
 assert.equal(rollbackScorer.status, 'failed', 'rolling back > 50cm on hill must immediately fail exam')
 
 // 5. Full 11-Station Autonomous Exam Demo ("Mô Phỏng") in Real Rapier 3D Physics -> 100/100 PASS!
+// Includes the steeper 2.15m hill trimesh, 20s signal cycle (7s G / 3s Y / 10s R), enclosed QCVN T-box curbs & S-curve islands!
 const demoPhysics = await VehiclePhysics.create(viosSpec)
-const hillSteps = 40
+const hillSteps = 44
 const hillVerts = []
 const hillIdx = []
 for (let i = 0; i <= hillSteps; i++) {
-  const z = 10 - (38 * i) / hillSteps
+  const z = 10 - (40 * i) / hillSteps
   const y = smoothHillY(z)
   hillVerts.push(58 - 3.8, y, z, 58 + 3.8, y, z)
   if (i < hillSteps) {
@@ -210,6 +219,37 @@ for (let i = 0; i <= hillSteps; i++) {
   }
 }
 demoPhysics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(hillVerts), new Uint32Array(hillIdx)).setFriction(0.95))
+
+// Add enclosed QCVN T-box curbs & Hậu Giang S-curve inner/flank island colliders to verify zero curb snags!
+const addCurbCollider = (x1, z1, x2, z2) => {
+  const dx = x2 - x1, dz = z2 - z1
+  const len = Math.hypot(dx, dz)
+  const yaw = Math.atan2(dx, dz)
+  const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw)
+  demoPhysics.world.createCollider(
+    RAPIER.ColliderDesc.cuboid(0.12, 0.14, len / 2)
+      .setTranslation((x1 + x2) / 2, 0.10, (z1 + z2) / 2)
+      .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
+      .setCollisionGroups((2 << 16) | 0xffff)
+      .setFriction(0.4),
+  )
+}
+const addIslandBox = (cx, cz, w, d) => {
+  addCurbCollider(cx - w / 2, cz - d / 2, cx + w / 2, cz - d / 2)
+  addCurbCollider(cx + w / 2, cz - d / 2, cx + w / 2, cz + d / 2)
+  addCurbCollider(cx + w / 2, cz + d / 2, cx - w / 2, cz + d / 2)
+  addCurbCollider(cx - w / 2, cz + d / 2, cx - w / 2, cz - d / 2)
+}
+// QCVN T-box walls around vertical-1 (-32, 37.6)
+addCurbCollider(-39.68, 28.0, -24.32, 28.0)
+addCurbCollider(-39.68, 28.0, -39.68, 34.82)
+addCurbCollider(-39.68, 34.82, -33.48, 34.82)
+addCurbCollider(-30.52, 34.82, -24.32, 34.82)
+// Hậu Giang S-curve inner/flank grass islands
+addIslandBox(-23.5, -16.8, 8.4, 7.6)
+addIslandBox(-41.0, -25.6, 9.0, 7.6)
+addIslandBox(-8.8, -26.0, 5.4, 7.0)
+addIslandBox(-26.8, -9.2, 24.4, 6.0)
 
 const demoCar = new CarState()
 demoCar.trainingMode = true
@@ -228,13 +268,15 @@ const euler = new Euler(0, 0, 0, 'YXZ')
 const quat = new Quaternion()
 const pos = new Vector3()
 let demoSec = 0
-for (let step = 0; step < 60 * 480; step++) {
+let peakHillY = 0
+for (let step = 0; step < 60 * 500; step++) {
   demoSec = step / 60
-  const sigT = demoSec % 30
-  const signalPhase = sigT < 14 ? 'G' : sigT < 17 ? 'Y' : 'R'
+  const sigT = demoSec % 20
+  const signalPhase = sigT < 7 ? 'G' : sigT < 10 ? 'Y' : 'R'
   const t = demoPhysics.body.translation()
   const r = demoPhysics.body.rotation()
   pos.set(t.x, t.y, t.z)
+  if (pos.x > 53 && pos.y > peakHillY) peakHillY = pos.y
   quat.set(r.x, r.y, r.z, r.w)
   euler.setFromQuaternion(quat, 'YXZ')
   const bay = evaluateNearestBay(pos, euler.y)
@@ -243,10 +285,19 @@ for (let step = 0; step < 60 * 480; step++) {
   demoScorer.update(1 / 60, pos, euler.y, demoCar, signalPhase, bay)
   if (!demoDriver.active) break
 }
-assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoScorer.status} (${demoScorer.score})`)
-assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score}`)
+assert.ok(peakHillY >= 2.0, `Corolla must climb the 2.15m hill cleanly from a dead stop, peak y=${peakHillY.toFixed(2)}m`)
+assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoScorer.status} (${demoScorer.score}, deductions=${JSON.stringify(demoScorer.deductions)})`)
+assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score} (${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.completed.size, 11, `Auto-Demo must complete all 11 stations, got ${demoScorer.completed.size}`)
-assert.ok(demoSec < 420, `Auto-Demo should finish briskly well under 18 min, took ${Math.round(demoSec)}s`)
+assert.ok(demoSec < 450, `Auto-Demo should finish briskly well under 18 min, took ${Math.round(demoSec)}s`)
+
+// 5b. In-Place Demo Resume & Unstick Recovery Pose checks
+const resumeTestDriver = new ExamDemoDriver()
+resumeTestDriver.resumeInPlace(new Vector3(-25.0, 0, 33.2), demoCar)
+assert.equal(resumeTestDriver.active, true, 'resumeInPlace must reactivate Auto-Demo in place')
+assert.ok(resumeTestDriver.hasProgress, 'resumeInPlace mid-course must NOT reset back to Bài 1 index 0')
+const recovery = resumeTestDriver.getInPlaceRecoveryPose(new Vector3(-25.0, 0, 33.2))
+assert.ok(recovery.position.distanceTo(new Vector3(-25.0, 0, 33.2)) < 6.0, 'in-place recovery must respawn near current location, not Bài 1')
 
 // 6. Human-like Adaptive Bay Self-Correction Test (deliberately crooked & tight on left side of vertical-1!)
 demoPhysics.reset(demoCar, {

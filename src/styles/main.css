@@ -1668,6 +1668,7 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   background: rgba(242, 190, 114, 0.2);
   color: var(--amber);
 }
+.exam-unstick-btn,
 .exam-voice-btn {
   width: 28px;
   height: 28px;
@@ -1680,8 +1681,14 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   border: 1px solid var(--border-hairline);
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.exam-unstick-btn:hover {
+  border-color: rgba(242, 190, 114, 0.55);
+  background: rgba(242, 190, 114, 0.16);
+  color: var(--amber);
 }
 .exam-voice-btn[aria-pressed="true"] {
   border-color: rgba(111, 217, 178, 0.5);

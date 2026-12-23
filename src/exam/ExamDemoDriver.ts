@@ -1,6 +1,6 @@
-import type { Vector3 } from 'three'
+import { Quaternion, Vector3 } from 'three'
 import type { CarState, IndicatorSide } from '../car/CarState.ts'
-import { sCurveControlPoints, type BayHelperReading } from '../world/ExamCourseData.ts'
+import { sCurveControlPoints, smoothHillY, type BayHelperReading } from '../world/ExamCourseData.ts'
 import type { TrafficSignalPhase } from '../world/ExamGrounds.ts'
 
 interface DemoWaypoint {
@@ -49,10 +49,10 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     // 2. Bài 2 — Nhường người đi bộ (align Cột B over YELLOW line z = +22.0 -> bumper ~23cm before WHITE line +19.55!)
     { x: 59.8, z: 21.95, speedKmh: 7.5, signal: 'none', holdSec: 0.65, radius: 0.35 },
 
-    // 3. Bài 3 — Dốc Đề-pa (align Cột B over YELLOW line z = +1.0 -> handbrake 0.9s -> climb smooth crest!)
+    // 3. Bài 3 — Dốc Đề-pa cao 2.15m (~13.4%, align Cột B over YELLOW line z = +1.0 -> handbrake 0.9s -> strong climb!)
     { x: 59.8, z: 10.5, speedKmh: 16.0, radius: 1.8 },
     { x: 59.8, z: 0.95, speedKmh: 7.5, holdSec: 0.9, handbrakeHold: true, radius: 0.38 },
-    { x: 59.8, z: -12.0, speedKmh: 16.0, radius: 2.0 },
+    { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
     // North-East corner -> Bài 4B (Wide 5.2m Đôi đũa & Z-turn!)
@@ -75,35 +75,35 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 0.0, z: 0.2, speedKmh: 14.0, radius: 2.0 },
     { x: -24.0, z: -2.0, speedKmh: 16.0, radius: 2.0 },
 
-    // 6. Bài 6B — Open-asphalt approach over the GIANT "B" marker (-46.8, -16.2) -> turn RIGHT into S-curve mouth -> turn RIGHT straight into Crossroads 5!
+    // 6. Bài 6B — Open-asphalt approach over GIANT "B" marker (-46.8, -16.2) -> Hậu Giang S-curve -> turn RIGHT straight into Crossroads 5!
     { x: -44.0, z: -3.2, speedKmh: 11.0, radius: 1.8 },
-    { x: -48.2, z: -9.5, speedKmh: 8.5, radius: 1.6 },
-    { x: -46.8, z: -16.2, speedKmh: 8.0, radius: 1.5 },
+    { x: -48.0, z: -9.5, speedKmh: 8.5, radius: 1.6 },
+    { x: -46.8, z: -16.0, speedKmh: 7.8, radius: 1.5 },
     ...sCurvePoints,
-    // Turn RIGHT out of S-curve onto Southbound x = -2.2 straight through Crossroads 5 (stop line z = -3.8!)
-    { x: -4.5, z: -12.0, speedKmh: 8.5, radius: 1.5 },
+    // Turn RIGHT out of S-curve (-9.5, -16.0) onto Southbound x = -2.2 straight through Crossroads 5 (stop line z = -3.8!)
+    { x: -4.2, z: -14.0, speedKmh: 8.2, radius: 1.5 },
     { x: -2.2, z: -6.8, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
     { x: -2.2, z: 14.5, speedKmh: 14.0, radius: 1.8 },
 
-    // 7. Bài 7B — Textbook Vietnamese Vertical Bay Parking into vertical-1 (-32.0, 37.6, yaw = PI):
-    // Pull parallel along bay mouth (z = 33.3) to (-33.8) -> 45° full right pull-up -> R full left (straighten if tight left!) -> parallel straight back!
+    // 7. Bài 7B — QCVN 40:2015 Enclosed T-Box Vertical Parking into vertical-1 (-32.0, 37.6, yaw = PI):
+    // Enter through the ONE East entrance (x = -24.3) -> hug bay mouth (z = 33.3) -> 45° full right -> R full left -> parallel straight back!
     { x: -6.5, z: 16.2, speedKmh: 9.0, radius: 1.6 },
-    { x: -20.5, z: 16.2, speedKmh: 12.0, radius: 1.8 },
-    { x: -22.2, z: 29.8, speedKmh: 9.0, radius: 1.6 },
-    { x: -25.8, z: 33.2, speedKmh: 7.5, mirrorDip: true, radius: 1.3 },
-    { x: -33.8, z: 33.3, speedKmh: 5.5, mirrorDip: true, radius: 0.7 },
+    { x: -19.5, z: 16.2, speedKmh: 12.0, radius: 1.8 },
+    { x: -20.8, z: 30.8, speedKmh: 8.5, radius: 1.6 },
+    { x: -25.8, z: 33.2, speedKmh: 7.0, mirrorDip: true, radius: 1.3 },
+    { x: -33.8, z: 33.3, speedKmh: 5.2, mirrorDip: true, radius: 0.7 },
     { x: -32.0, z: 37.6, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.45 },
 
-    // Exit vertical-1 -> shift D pull straight out -> drive East out of 7B courtyard -> Northbound through Crossroads 5 (stop line z = +7.8) to Bài 8!
+    // Exit vertical-1 -> pull straight out -> exit East through ONE T-box mouth -> Crossroads 5 with LEFT SIGNAL (Q) -> straight North -> turn LEFT to Bài 8 Railway!
     { x: -32.0, z: 31.2, speedKmh: 7.5, gear: 'D', mirrorDip: false, radius: 1.4 },
-    { x: -25.0, z: 30.2, speedKmh: 9.5, radius: 1.6 },
-    { x: -4.0, z: 29.8, speedKmh: 15.0, radius: 1.8 },
-    { x: 2.2, z: 26.5, speedKmh: 9.0, radius: 1.6 },
-    { x: 2.2, z: 11.2, speedKmh: 12.0, waitRedLight: true, radius: 1.3 },
-    { x: 2.2, z: -40.5, speedKmh: 22.0, radius: 2.2 },
+    { x: -24.0, z: 31.0, speedKmh: 9.0, radius: 1.6 },
+    { x: -4.0, z: 30.2, speedKmh: 14.5, radius: 1.8 },
+    { x: 2.2, z: 26.5, speedKmh: 9.0, signal: 'left', radius: 1.6 },
+    { x: 2.2, z: 11.0, speedKmh: 11.5, signal: 'left', waitRedLight: true, radius: 1.3 },
+    { x: 2.2, z: -40.5, speedKmh: 22.0, signal: 'left', radius: 2.2 },
 
-    // 8. Bài 8 — Tạm dừng đường sắt (North straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
-    { x: -3.0, z: -45.5, speedKmh: 10.0, radius: 1.6 },
+    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto North straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
+    { x: -3.0, z: -45.5, speedKmh: 10.0, signal: 'none', radius: 1.6 },
     { x: -15.95, z: -45.5, speedKmh: 7.5, holdSec: 0.65, radius: 0.35 },
     { x: -53.5, z: -45.5, speedKmh: 22.0, radius: 2.2 },
 
@@ -183,6 +183,10 @@ export class ExamDemoDriver {
     return this.adjustTimer > 0
   }
 
+  get hasProgress(): boolean {
+    return this.index > 0 && this.index < this.route.length
+  }
+
   start(state: CarState) {
     this.active = true
     this.index = 0
@@ -205,6 +209,79 @@ export class ExamDemoDriver {
     state.handbrake = false
     state.setGear('D')
     state.setCruiseIndicator('left')
+  }
+
+  /**
+   * Resume Auto-Demo cleanly right from the car's current position (without teleporting back to Bài 1!).
+   * Picks the nearest sensible route waypoint near `pos` so pausing or taking over manually never loses progress.
+   */
+  resumeInPlace(pos: Vector3, state: CarState) {
+    let bestIdx = this.index
+    let bestDist = Number.POSITIVE_INFINITY
+    const searchStart = this.hasProgress ? Math.max(0, this.index - 3) : 0
+    const searchEnd = this.hasProgress ? Math.min(this.route.length - 1, this.index + 8) : this.route.length - 1
+    for (let i = searchStart; i <= searchEnd; i++) {
+      const wp = this.route[i]!
+      const d = Math.hypot(wp.x - pos.x, wp.z - pos.z)
+      if (d < bestDist) {
+        bestDist = d
+        bestIdx = i
+      }
+    }
+    // If very close to a plain waypoint, step straight to the next waypoint ahead so it drives forward smoothly
+    const picked = this.route[bestIdx]
+    if (picked && bestDist < 2.2 && !picked.holdSec && !picked.parkBay && bestIdx + 1 < this.route.length) {
+      bestIdx++
+    }
+    this.index = bestIdx
+    this.active = true
+    this.holdElapsed = 0
+    this.bayInsideHold = 0
+    this.adjustTimer = 0
+    this.adjustCountForWp = 0
+    this.stallTimer = 0
+    this.lastProgressX = pos.x
+    this.lastProgressZ = pos.z
+    this.overrideStatusVi = ''
+    this.overrideStatusEn = ''
+    state.transmission = 'B1'
+    state.clutch = 0
+    state.steeringHoldMode = true
+    state.handbrake = false
+    const wp = this.route[this.index]
+    if (wp?.gear === 'R' && !wp.verticalManeuver) state.setGear('R')
+    else state.setGear('D')
+  }
+
+  /**
+   * Computes a clean on-road respawn pose right where the car currently is ("Gỡ kẹt tại chỗ"),
+   * aligned along the nearest exam route segment without resetting the exam score or teleporting to Bài 1!
+   */
+  getInPlaceRecoveryPose(pos: Vector3): { position: Vector3; rotation: Quaternion } {
+    let bestIdx = 0
+    let bestDist = Number.POSITIVE_INFINITY
+    const searchStart = this.hasProgress ? Math.max(0, this.index - 4) : 0
+    const searchEnd = this.hasProgress ? Math.min(this.route.length - 1, this.index + 6) : this.route.length - 1
+    for (let i = searchStart; i <= searchEnd; i++) {
+      const wp = this.route[i]!
+      if (wp.parkBay) continue // Respawn on the drivable approach lane rather than buried inside a curb pocket
+      const d = Math.hypot(wp.x - pos.x, wp.z - pos.z)
+      if (d < bestDist) {
+        bestDist = d
+        bestIdx = i
+      }
+    }
+    const wp = this.route[bestIdx] ?? this.route[0]!
+    const next = this.route[Math.min(bestIdx + 1, this.route.length - 1)] ?? wp
+    const prev = this.route[Math.max(0, bestIdx - 1)] ?? wp
+    const dx = next !== wp ? next.x - wp.x : wp.x - prev.x
+    const dz = next !== wp ? next.z - wp.z : wp.z - prev.z
+    const yaw = Math.hypot(dx, dz) > 0.1 ? Math.atan2(dx, dz) : Math.PI
+    const y = wp.x > 53 && wp.x < 63 ? smoothHillY(wp.z) + 0.08 : 0.08
+    return {
+      position: new Vector3(wp.x, y, wp.z),
+      rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw),
+    }
   }
 
   /** Jump the demo directly to a specific bay parking maneuver (useful for testing human self-correction!). */
@@ -421,8 +498,8 @@ export class ExamDemoDriver {
       const yawErrFromBay = wrapAngle(Math.PI - yaw) // 0 when facing straight North (PI); when facing West (-PI/2), yawErrFromBay = -PI/2 (-90°)
       if (this.verticalStage === 0) {
         steerCmd = -1 // Full RIGHT lock forward -> turns from West (-PI/2) clockwise toward North (-PI)!
-        // As car turns right from -PI/2 toward -PI, yaw decreases from -1.57 toward -3.14; 45° pull-up is around yaw = -2.36 (|yawErrFromBay| <= 0.82)!
-        if (Math.abs(yawErrFromBay) <= 0.82 || pos.z <= 29.8) {
+        // Stay safely clear of the enclosed QCVN North T-box wall (z = 28.0) while hitting ~45° NW!
+        if (Math.abs(yawErrFromBay) <= 0.80 || pos.z <= 30.2) {
           this.verticalStage = 1
         }
       } else if (this.verticalStage === 1) {
@@ -501,7 +578,11 @@ export class ExamDemoDriver {
 
     if (errKmh > 0.4) {
       state.brake = 0
-      state.driveDemand = Math.min(1, Math.max(0.12, errKmh / 10))
+      // Extra confident throttle when climbing the steeper 2.15m (~13.4%) Đề-pa hill from a dead stop!
+      const climbingHill = desiredGear === 'D' && pos.x > 53.5 && pos.x < 63.0 && pos.z < 10.2 && pos.z > -6.5
+      state.driveDemand = climbingHill
+        ? Math.min(1, Math.max(0.75, errKmh / 6))
+        : Math.min(1, Math.max(0.12, errKmh / 10))
     } else if (errKmh < -1.2) {
       state.driveDemand = 0
       state.brake = Math.min(0.85, (-errKmh - 0.8) / 8)

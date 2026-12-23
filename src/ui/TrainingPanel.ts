@@ -8,8 +8,10 @@ export interface TrainingPanelActions {
   selectStation(id: ExamStationId): void
   startExam(): void
   toggleDemo(): void
+  unstickInPlace(): void
   resetExam(): void
   toggleExamVoice(): boolean
+  toggleTrafficCars(): boolean
   setTransmission(mode: TransmissionMode): void
   setGear(gear: GearPosition): void
   toggleHandbrake(): void
@@ -54,7 +56,10 @@ const labels = {
     examStart: 'Thi Thật',
     examRetry: 'Thi Lại',
     demoStart: 'Mô Phỏng',
+    demoResume: 'Tiếp MP',
     demoStop: 'Dừng MP',
+    unstickTitle: 'Gỡ kẹt · Đặt lại xe tại chỗ (không về Bài 1)',
+    trafficCars: 'Xe khác',
     voiceOn: 'Loa',
     voiceOff: 'Tắt loa',
     statusIdle: 'TẬP TỰ DO',
@@ -92,7 +97,10 @@ const labels = {
     examStart: 'Start Exam',
     examRetry: 'Retry',
     demoStart: 'Auto Demo',
-    demoStop: 'Stop Demo',
+    demoResume: 'Resume',
+    demoStop: 'Pause',
+    unstickTitle: 'Unstick · Respawn cleanly in place (keep progress)',
+    trafficCars: 'Traffic',
     voiceOn: 'PA',
     voiceOff: 'Muted',
     statusIdle: 'PRACTICE',
@@ -141,13 +149,16 @@ export class TrainingPanel {
   private readonly scoreEvent: HTMLElement
   private readonly examStartBtn: HTMLButtonElement
   private readonly demoBtn: HTMLButtonElement
+  private readonly unstickBtn: HTMLButtonElement
   private readonly voiceBtn: HTMLButtonElement
+  private readonly trafficBtn: HTMLButtonElement
   private readonly deductionList: HTMLUListElement
   private readonly actions: TrainingPanelActions
 
   private language: Language
   private activeStation: ExamStationId = 'start'
   private voiceMuted = false
+  private trafficEnabled = true
   private lastDeductionCount = -1
   private virtualOpen = false
   private draggingWheel = false
@@ -179,6 +190,7 @@ export class TrainingPanel {
         <div class="exam-score-actions">
           <button type="button" class="exam-action-btn"></button>
           <button type="button" class="exam-demo-btn" aria-pressed="false"></button>
+          <button type="button" class="exam-unstick-btn" aria-label="Unstick in place">↺</button>
           <button type="button" class="exam-voice-btn" aria-pressed="true"></button>
         </div>
         <ul class="exam-deductions" hidden></ul>
@@ -190,6 +202,7 @@ export class TrainingPanel {
           <button type="button" class="training-chip mirror-dip-btn" aria-pressed="false"></button>
           <button type="button" class="training-chip look-bpillar-btn"></button>
           <button type="button" class="training-chip look-right-btn"></button>
+          <button type="button" class="training-chip traffic-toggle-btn" aria-pressed="true"></button>
           <button type="button" class="training-chip wheel-toggle-btn" aria-pressed="${this.virtualOpen}"></button>
           <button type="button" class="training-chip switch-scenic-btn"></button>
         </div>
@@ -285,14 +298,21 @@ export class TrainingPanel {
     this.scoreEvent = this.root.querySelector('.exam-score-event')!
     this.examStartBtn = this.root.querySelector('.exam-action-btn')!
     this.demoBtn = this.root.querySelector('.exam-demo-btn')!
+    this.unstickBtn = this.root.querySelector('.exam-unstick-btn')!
     this.voiceBtn = this.root.querySelector('.exam-voice-btn')!
+    this.trafficBtn = this.root.querySelector('.traffic-toggle-btn')!
     this.deductionList = this.root.querySelector('.exam-deductions')!
 
     this.examStartBtn.onclick = () => this.actions.startExam()
     this.demoBtn.onclick = () => this.actions.toggleDemo()
+    this.unstickBtn.onclick = () => this.actions.unstickInPlace()
     this.voiceBtn.onclick = () => {
       this.voiceMuted = this.actions.toggleExamVoice()
       this.refreshVoiceLabel()
+    }
+    this.trafficBtn.onclick = () => {
+      this.trafficEnabled = this.actions.toggleTrafficCars()
+      this.trafficBtn.setAttribute('aria-pressed', String(this.trafficEnabled))
     }
 
     for (const g of ['P', 'R', 'N', 'D'] as const) {
@@ -416,6 +436,10 @@ export class TrainingPanel {
     this.mirrorBtn.textContent = t.mirrorDip
     this.root.querySelector<HTMLElement>('.look-bpillar-btn')!.textContent = t.lookBPillar
     this.root.querySelector<HTMLElement>('.look-right-btn')!.textContent = t.lookRightMirror
+    this.trafficBtn.textContent = t.trafficCars
+    this.trafficBtn.setAttribute('aria-pressed', String(this.trafficEnabled))
+    this.unstickBtn.title = t.unstickTitle
+    this.unstickBtn.setAttribute('aria-label', t.unstickTitle)
     this.wheelToggleBtn.textContent = t.virtualWheel
     this.root.querySelector<HTMLElement>('.switch-scenic-btn')!.textContent = t.switchScenic
     this.root.querySelector<HTMLElement>('[data-lock="left"]')!.textContent = `⟲ ${t.lockLeft}`
@@ -476,7 +500,7 @@ export class TrainingPanel {
       if (this.scoreEvent.textContent !== eventText) this.scoreEvent.textContent = eventText
       const btnText = exam.status === 'idle' ? t.examStart : t.examRetry
       if (this.examStartBtn.textContent !== btnText) this.examStartBtn.textContent = btnText
-      const demoText = demoActive ? t.demoStop : t.demoStart
+      const demoText = demoActive ? t.demoStop : (exam.status === 'running' ? t.demoResume : t.demoStart)
       if (this.demoBtn.textContent !== demoText) this.demoBtn.textContent = demoText
       this.demoBtn.setAttribute('aria-pressed', String(demoActive))
 

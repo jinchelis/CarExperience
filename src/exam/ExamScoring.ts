@@ -77,6 +77,7 @@ export class ExamScoring {
   private wheelTrackPenalized = false
   private sCurveEntered = false
   private verticalBayHold = 0
+  private postBayLeftSignalChecked = false
   private parallelBayHold = 0
   private railStopHold = 0
   private speedZoneEntered = false
@@ -119,6 +120,7 @@ export class ExamScoring {
     this.wheelTrackPenalized = false
     this.sCurveEntered = false
     this.verticalBayHold = 0
+    this.postBayLeftSignalChecked = false
     this.parallelBayHold = 0
     this.railStopHold = 0
     this.speedZoneEntered = false
@@ -259,7 +261,7 @@ export class ExamScoring {
         this.hillStopHold = 0
       }
 
-      if (z <= -6.5 && z > -32) {
+      if (z <= -7.5 && z > -34) {
         if (!this.hillStopped) {
           this.deduct(5, 'hill-start', 'Không dừng xe ngang dốc', 'Skipped hill stop')
         }
@@ -309,27 +311,36 @@ export class ExamScoring {
       this.completeStation('intersection', 's-curve', 'Qua ngã tư an toàn! Tiếp theo: Đường vòng 6B (Bo phải 180°)', 'Junction cleared! Next: S-Curve 6B')
     }
 
-    // 6. Bài 6B — Đường vòng quanh co (enter S-curve mouth x ∈ [-42, -32], z ∈ [-22, -14], exit onto Southbound x ∈ [-10, 0], z ∈ [-16, -6])
+    // 6. Bài 6B — Đường vòng quanh co (Hậu Giang S-curve: enter x ∈ [-43, -30], z ∈ [-26, -14], exit onto Southbound x ∈ [-11, 2], z ∈ [-19, -5])
     if (!this.completed.has('s-curve')) {
-      if (x > -43 && x < -31 && z < -14 && z > -22) this.sCurveEntered = true
-      if (this.sCurveEntered && x > -10 && x < 2 && z > -16 && z < -4) {
+      if (x > -43 && x < -30 && z < -14 && z > -26) this.sCurveEntered = true
+      if (this.sCurveEntered && x > -11 && x < 2 && z > -19 && z < -5) {
         this.completeStation('s-curve', 'vertical-parking', 'Qua vòng Chữ S 6B! Bo phải đi thẳng đèn đỏ vào Ghép dọc 7B', 'S-Curve 6B cleared! Turn right straight through signal to Vertical Parking 7B')
       }
     }
 
-    // 7. Bài 7B — Ghép xe dọc vào nơi đỗ (Image 2 T-shaped bays!)
+    // 7. Bài 7B — Ghép xe dọc vào nơi đỗ (QCVN 40:2015 enclosed T-box!)
     if (!this.completed.has('vertical-parking')) {
       if (bayReading?.kind === 'vertical' && bayReading.fullyInside && absSpeed < 0.25) {
         this.verticalBayHold += dt
         if (this.verticalBayHold >= 0.5) {
           this.completed.add('vertical-parking')
           this.currentStation = 'rail-crossing'
-          this.lastEventVi = 'Bính boong! Đã nhận bài ghép dọc 7B — Tiếp theo: Đường sắt'
-          this.lastEventEn = 'Vertical bay accepted! Next: Railway Crossing'
+          this.lastEventVi = 'Bính boong! Đã nhận bài ghép dọc 7B — Ra ngã tư bật xi-nhan trái (Q) đi thẳng rồi rẽ trái qua Đường sắt'
+          this.lastEventEn = 'Vertical bay accepted! Signal LEFT (Q) through Crossroads 5 then left to Railway'
           this.voice?.announceBayAccepted('vertical')
         }
       } else {
         this.verticalBayHold = 0
+      }
+    } else if (!this.postBayLeftSignalChecked && hasPrev && x > -4.2 && x < 4.2 && this.prevZ > 7.8 && z <= 7.8) {
+      // Authentic Vietnam route after Bài 7B: approach Crossroads 5 Northbound with LEFT indicator (Q), go straight then turn left to Bài 8!
+      this.postBayLeftSignalChecked = true
+      if (!state.leftIndicator) {
+        this.deduct(5, 'vertical-parking', 'Không bật xi-nhan trái khi qua ngã tư sau ghép dọc', 'No left turn signal at junction after vertical parking')
+      } else {
+        this.lastEventVi = 'Bật xi-nhan trái chuẩn! Đi thẳng qua ngã tư rồi rẽ trái qua Đường sắt'
+        this.lastEventEn = 'Left signal verified! Go straight through junction then turn left to Railway'
       }
     }
 

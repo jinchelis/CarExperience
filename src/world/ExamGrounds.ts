@@ -42,7 +42,7 @@ export class ExamGrounds {
   private lastSignalKey = ''
   private lightMats!: { red: MeshStandardMaterial; yellow: MeshStandardMaterial; green: MeshStandardMaterial }
   signalPhase: TrafficSignalPhase = 'G'
-  signalRemaining = 14
+  signalRemaining = 7
 
   readonly materials: {
     road: MeshStandardMaterial
@@ -427,18 +427,20 @@ export class ExamGrounds {
     addIsland(48.9, -4.2, 8.2, 33.4)   // East median between 4B Leg 3 & East Straight (Bài 3 Hill)!
     addIsland(37.8, 8.4, 12.4, 8.4)    // Median between 4B Exit & Bãi đỗ xe!
 
-    // 2. Top-Left islands tightly framing Bài 6B S-curve & B1 approach (eliminates open tarmac voids!)
-    addIsland(-28.8, -34.6, 47.2, 8.8) // North lawn between Bài 8 Railway & Bài 6B S-curve
-    addIsland(-26.8, -9.4, 24.4, 6.4)  // Median between B1 lane and Bài 6B S-curve!
-    addIsland(-47.5, -25.8, 10.0, 6.4) // North-West corner lawn above giant "B" apron
+    // 2. Top-Left islands tightly framing Bài 6B Hậu Giang S-curve & B1 approach (lush grass hugging both bends!)
+    addIsland(-28.8, -35.0, 47.2, 8.4) // North lawn between Bài 8 Railway & Bài 6B S-curve
+    addIsland(-26.8, -9.2, 24.4, 6.0)  // Median between B1 lane and Bài 6B S-curve!
+    addIsland(-23.5, -16.8, 8.4, 7.6)  // Inner S-curve belly grass island (Hậu Giang Image 1!)
+    addIsland(-41.0, -25.6, 9.0, 7.6)  // North-West S-curve flank lawn + shade trees
+    addIsland(-8.8, -26.0, 5.4, 7.0)   // North-East S-curve flank lawn + shade trees
 
-    // 3. Bottom-Left islands tightly framing Bài 7B Image 2 T-shaped courtyards & Crossroads 5 SW corner!
+    // 3. Bottom-Left islands tightly framing Bài 7B QCVN 40:2015 enclosed T-box (An Thái Image 2) & Crossroads 5 SW corner!
     addIsland(-28.8, 9.9, 47.2, 5.4)   // Crisp green median south of Crossroads 5 & B1 lane!
-    addIsland(-47.5, 26.5, 10.0, 25.0) // West lawn between Bài 9 West straight & Bài 7B courtyard!
-    addIsland(-34.6, 19.9, 13.6, 11.8) // Inner T-corner lawn above 7B horizontal courtyard!
-    addIsland(-37.8, 37.3, 7.2, 3.8)   // Pocket lawn west of vertical-1 bay
-    addIsland(-17.4, 36.8, 24.4, 4.8)  // Pocket lawn east of vertical-1 bay along South straight
-    addIsland(-8.0, 23.0, 5.6, 6.8)    // Pocket lawn east of vertical-2 bay next to Center NS!
+    addIsland(-46.8, 26.6, 13.6, 25.2) // West lawn flush against vertical-1 QCVN T-box dead-end wall (x = -39.68)!
+    addIsland(-32.2, 23.0, 15.0, 9.6)  // North lawn flush against vertical-1 QCVN T-box top wall (z = 28.0)!
+    addIsland(-36.7, 37.3, 5.8, 4.4)   // Pocket lawn west of vertical-1 bay (flush with SW wing!)
+    addIsland(-17.8, 37.3, 24.6, 4.4)  // Pocket lawn east of vertical-1 bay along South straight
+    addIsland(-8.0, 22.8, 5.6, 6.4)    // Pocket lawn east of vertical-2 bay next to Center NS!
 
     // 4. South-Center medians framing Bài 10B (Parallel Bays) & Bài 11 (KẾT THÚC)!
     addIsland(5.7, 24.9, 2.2, 28.2)    // Slim green median separating Center NS from 10B Parallel lane!
@@ -473,11 +475,11 @@ export class ExamGrounds {
     this.addLine(62.5, 48.2, -62.5, 48.2, 0.16, this.materials.yellow)
     this.addLine(-62.5, 48.2, -62.5, -48.2, 0.16, this.materials.yellow)
 
-    // East 2-lane straight (x = +58: Bài 1 -> Bài 2 -> Bài 3 Gentle Hill -> Corner)
+    // East 2-lane straight (x = +58: Bài 1 -> Bài 2 -> Bài 3 Taller 2.15m Hill -> Corner)
     this.addDashedLaneDivider(58, 42, 58, 10)
-    this.addDashedLaneDivider(58, -28, 58, -42)
+    this.addDashedLaneDivider(58, -30, 58, -42)
     this.addLine(54.1, 42, 54.1, 10, 0.12, this.materials.yellow)
-    this.addLine(54.1, -28, 54.1, -42, 0.12, this.materials.yellow)
+    this.addLine(54.1, -30, 54.1, -42, 0.12, this.materials.yellow)
 
     // North 2-lane straight (z = -44: top-right entry & Bài 8 Railway!)
     this.addDashedLaneDivider(56, -44, -56, -44)
@@ -519,9 +521,9 @@ export class ExamGrounds {
     }
   }
 
-  /** Bài 3: Smooth, gentle concrete Đề-pa ramp along East straight x = +58, z ∈ [+10, -28] (15m climb, heading -Z). */
+  /** Bài 3: Authentic steeper 2.15m (~13.4%) Đề-pa ramp along East straight x = +58, z ∈ [+10, -30] (16m climb, heading -Z). */
   private buildHillRamp() {
-    const steps = 40
+    const steps = 44
     const halfW = 3.8
     const xCenter = 58
     const positions: number[] = []
@@ -529,7 +531,7 @@ export class ExamGrounds {
     const indices: number[] = []
 
     for (let i = 0; i <= steps; i++) {
-      const z = 10 - (38 * i) / steps // +10 -> -28
+      const z = 10 - (40 * i) / steps // +10 -> -30
       const y = smoothHillY(z)
       positions.push(xCenter - halfW, y, z, xCenter + halfW, y, z)
       uvs.push(0, i / 4, 1, i / 4)
@@ -547,20 +549,20 @@ export class ExamGrounds {
     this.ownedGeometries.push(geo)
 
     const mesh = new Mesh(geo, this.materials.road)
-    mesh.name = 'De-pa Gentle Hill Ramp'
+    mesh.name = 'De-pa Hill Ramp'
     mesh.receiveShadow = true
     mesh.castShadow = true
     this.root.add(mesh)
 
     for (let i = 0; i < steps; i++) {
-      const z0 = 10 - (38 * i) / steps
-      const z1 = 10 - (38 * (i + 1)) / steps
+      const z0 = 10 - (40 * i) / steps
+      const z1 = 10 - (40 * (i + 1)) / steps
       const zm = (z0 + z1) / 2
       const ym = smoothHillY(zm)
       const slope = Math.atan2(smoothHillY(z1) - smoothHillY(z0), z0 - z1)
       if (i % 4 < 2) {
-        this.dummy.position.set(xCenter, ym + 0.02, zm)
-        this.dummy.scale.set(0.13, 0.015, 0.95)
+        this.dummy.position.set(xCenter, ym + 0.025, zm)
+        this.dummy.scale.set(0.13, 0.015, 0.92)
         this.dummy.rotation.set(slope, 0, 0)
         this.dummy.updateMatrix()
         const key = this.boxGeo.uuid + this.materials.white.uuid + false
@@ -570,9 +572,9 @@ export class ExamGrounds {
       }
       for (const side of [-1, 1]) {
         const xWall = xCenter + side * (halfW + 0.14)
-        if (ym > 0.04) this.addBox([xWall, ym / 2, zm], [0.28, ym + 0.14, 0.98], this.materials.concreteWall, 0, true)
+        if (ym > 0.04) this.addBox([xWall, ym / 2, zm], [0.28, ym + 0.14, 0.94], this.materials.concreteWall, 0, true)
         const curbMat = i % 2 === 0 ? this.materials.curbRed : this.materials.white
-        this.addBox([xWall, ym + 0.14, zm], [0.24, 0.16, 0.96], curbMat, 0, true)
+        this.addBox([xWall, ym + 0.14, zm], [0.24, 0.16, 0.92], curbMat, 0, true)
       }
     }
 
@@ -581,8 +583,8 @@ export class ExamGrounds {
     const yellowY = smoothHillY(yellowZ)
     const whiteZ = yellowZ - B_PILLAR_STOP_LEAD
     const whiteY = smoothHillY(whiteZ)
-    this.addBox([xCenter, yellowY + 0.026, yellowZ], [7.4, 0.02, 0.34], this.materials.yellow)
-    this.addBox([xCenter, whiteY + 0.026, whiteZ], [7.4, 0.02, 0.30], this.materials.white)
+    this.addBox([xCenter, yellowY + 0.04, yellowZ], [7.4, 0.03, 0.34], this.materials.yellow)
+    this.addBox([xCenter, whiteY + 0.04, whiteZ], [7.4, 0.03, 0.30], this.materials.white)
     this.addPole(xCenter + 4.15, yellowY, yellowZ, 1.5, true)
     this.makeSignBoard('STOP · DỐC ĐỀ-PA', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.6, 1.1, [xCenter + 4.95, yellowY + 2.3, yellowZ], Math.PI)
   }
@@ -633,10 +635,9 @@ export class ExamGrounds {
   }
 
   /**
-   * Bài 6B (Top-Left): Clean 2-bend wide (4.6m) S-curve with open asphalt entrance/exit aprons!
-   * Outside the entrance mouth (-41.5, -17.5) sits a GIANT painted white "B" marker on the open asphalt
-   * so learners align on the wide road and turn right cleanly into the S-curve, then turn right out of
-   * the exit (-9.5, -14.8) onto Southbound x = -2.2 heading straight through Crossroads 5!
+   * Bài 6B (Top-Left — Trường Lái Hậu Giang style, Image 1):
+   * Crisp 4.04m dark-asphalt S-curve with yellow inner edge lines, red-white curbs, yellow entry/exit lines,
+   * painted white curved arrows, giant "B" ground marker, and lush grass + trees hugging both bends!
    */
   private buildSCurve() {
     const curve = new CatmullRomCurve3(
@@ -644,20 +645,22 @@ export class ExamGrounds {
       false,
       'centripetal',
     )
-    const steps = 28
-    const halfW = 2.30 // Wide 4.6m lane inside the S-curve!
+    const steps = 32
+    const halfW = 2.02 // Authentic Hậu Giang ~4.04m B-class S-curve!
     const leftPts: Vector3[] = []
     const rightPts: Vector3[] = []
-    const centerPts: Vector3[] = []
+    const innerLeftPts: Vector3[] = []
+    const innerRightPts: Vector3[] = []
 
     for (let i = 0; i <= steps; i++) {
       const u = i / steps
       const p = curve.getPointAt(u)
       const t = curve.getTangentAt(u).normalize()
       const n = new Vector3(-t.z, 0, t.x)
-      centerPts.push(p)
       leftPts.push(p.clone().addScaledVector(n, halfW))
       rightPts.push(p.clone().addScaledVector(n, -halfW))
+      innerLeftPts.push(p.clone().addScaledVector(n, halfW - 0.24))
+      innerRightPts.push(p.clone().addScaledVector(n, -(halfW - 0.24)))
     }
 
     const pos: number[] = []
@@ -678,47 +681,69 @@ export class ExamGrounds {
     sGeo.setIndex(indices)
     sGeo.computeVertexNormals()
     this.ownedGeometries.push(sGeo)
-    const sMesh = new Mesh(sGeo, this.materials.concretePad)
-    sMesh.name = 'S-Curve 6B Concrete Surface'
+    const sMesh = new Mesh(sGeo, this.materials.road)
+    sMesh.name = 'S-Curve 6B Asphalt Surface (Hau Giang)'
     sMesh.receiveShadow = true
     this.root.add(sMesh)
 
     for (let i = 0; i < steps; i++) {
       const l0 = leftPts[i]!, l1 = leftPts[i + 1]!
       const r0 = rightPts[i]!, r1 = rightPts[i + 1]!
-      const c0 = centerPts[i]!, c1 = centerPts[i + 1]!
+      const il0 = innerLeftPts[i]!, il1 = innerLeftPts[i + 1]!
+      const ir0 = innerRightPts[i]!, ir1 = innerRightPts[i + 1]!
       this.addRedWhiteCurb(l0.x, l0.z, l1.x, l1.z, 0.14, 0.22, true)
       this.addRedWhiteCurb(r0.x, r0.z, r1.x, r1.z, 0.14, 0.22, true)
-      this.addLine(c0.x, c0.z, c1.x, c1.z, 0.07, this.materials.yellow, 0.02)
+      // Crisp Hậu Giang bright yellow inner boundary lines hugging both red-white curbs!
+      this.addLine(il0.x, il0.z, il1.x, il1.z, 0.11, this.materials.yellow, 0.020)
+      this.addLine(ir0.x, ir0.z, ir1.x, ir1.z, 0.11, this.materials.yellow, 0.020)
     }
 
     // Yellow entry & exit threshold lines across both open mouths of 6B!
-    this.addLine(leftPts[0]!.x, leftPts[0]!.z, rightPts[0]!.x, rightPts[0]!.z, 0.20, this.materials.yellow, 0.021)
-    this.addLine(leftPts[steps]!.x, leftPts[steps]!.z, rightPts[steps]!.x, rightPts[steps]!.z, 0.20, this.materials.yellow, 0.021)
+    this.addLine(leftPts[0]!.x, leftPts[0]!.z, rightPts[0]!.x, rightPts[0]!.z, 0.22, this.materials.yellow, 0.022)
+    this.addLine(leftPts[steps]!.x, leftPts[steps]!.z, rightPts[steps]!.x, rightPts[steps]!.z, 0.22, this.materials.yellow, 0.022)
 
-    // GIANT painted white "B" sightline markers on the open asphalt outside the S-curve mouth (and other B-class bays!)
+    // GIANT painted white "B" & directional arrows matching Hậu Giang Image 1!
     this.addGroundLetter('B', -46.8, -16.2, 4.2, Math.PI / 2)
-    this.addGroundLetter('↑', -46.8, -9.5, 3.0, Math.PI)
+    this.addGroundLetter('↱', -45.2, -16.0, 2.8, Math.PI)
+    this.addGroundLetter('↱', -6.8, -16.0, 2.8, -Math.PI / 2)
     this.addGroundLetter('B1', -34.0, -2.5, 3.2, -Math.PI / 2)
     this.addRoadStencil('ĐI THẲNG', -2.2, -9.2, 4.6, 1.6, Math.PI)
     this.addGroundLetter('B', 26.0, -41.5, 3.8, 0)
-    this.addGroundLetter('B', -24.0, 14.8, 3.8, -Math.PI / 2)
+    this.addGroundLetter('B', -20.5, 31.4, 3.6, -Math.PI / 2)
     this.addGroundLetter('B', 10.8, 37.5, 3.8, Math.PI)
 
-    this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -13.0], Math.PI / 2)
+    this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -12.6], Math.PI / 2)
   }
 
-  /** Bài 7B (Image 2 T-shaped spacious vertical courtyards with 45° sightline marker!) & Bài 10B (Parallel Bays). */
+  /**
+   * Bài 7B (QCVN 40:2015/BGTVT Enclosed T-Box matching An Thái Image 2 & Image 3!) & Bài 10B (Parallel Bays).
+   * vertical-1 (-32.0, 37.6, yaw = PI): Rd = 2.35m, Ld = 5.55m, Ed = 6.5m concrete T-box with ONE single East
+   * entrance (x = -24.32, yellow threshold line) and enclosed red-white curbed dead-end walls surrounded by grass!
+   */
   private buildParkingBays() {
-    // Spacious Image 2 concrete courtyards for Bài 7B!
-    this.addConcretePad(-32.0, 31.0, 26.0, 7.6)  // Wide East-West yard in front of vertical-1 (-32, 37.6)
-    this.addConcretePad(-22.5, 22.0, 10.5, 14.0) // Wide North-South yard in front of vertical-2 (-14.6, 22.0)
+    // 1. QCVN 40:2015/BGTVT Enclosed Concrete T-Box in front of vertical-1 (-32.0, 37.6):
+    //    x ∈ [-39.68, -24.32] (15.36m = Ed + Rd + Ed), z ∈ [28.0, 34.82] (6.82m >= Ed!)
+    this.addConcretePad(-32.0, 31.41, 15.36, 6.82)
+    // Concrete expansion joint lines matching An Thái Image 2 slabs
+    this.addLine(-35.8, 28.1, -35.8, 34.7, 0.04, this.materials.curbBlack, 0.017)
+    this.addLine(-28.2, 28.1, -28.2, 34.7, 0.04, this.materials.curbBlack, 0.017)
+    this.addLine(-39.5, 31.4, -24.4, 31.4, 0.04, this.materials.curbBlack, 0.017)
 
-    // Textbook Vietnamese vertical-1 sightline markers (canh vai qua điểm đánh lái phải + điểm canh góc 45° bên phải!):
-    // White turn-in reference stripe at x = -33.8, and 45° opposite-curb sightline post at (-36.2, 27.0)!
+    // Enclosed red-white curbs forming the authentic dead-end QCVN T-box (ONLY East x = -24.32 is open!):
+    this.addRedWhiteCurb(-39.68, 28.0, -24.32, 28.0, 0.15, 0.24, true)   // North T-box wall
+    this.addRedWhiteCurb(-39.68, 28.0, -39.68, 34.82, 0.15, 0.24, true)  // West dead-end T-box wall
+    this.addRedWhiteCurb(-39.68, 34.82, -33.48, 34.82, 0.15, 0.24, true) // South-West wing wall
+    this.addRedWhiteCurb(-30.52, 34.82, -24.32, 34.82, 0.15, 0.24, true) // South-East wing wall
+    // Yellow threshold line across the SINGLE open East entrance of the T-box (Image 2!)
+    this.addLine(-24.32, 28.0, -24.32, 34.82, 0.20, this.materials.yellow, 0.021)
+
+    // Secondary concrete apron for vertical-2 (-14.6, 22.0) off the N-S lane (x = -20.5)
+    this.addConcretePad(-20.8, 22.0, 6.8, 12.0)
+
+    // Textbook Vietnamese vertical-1 sightline markers (vai ngang vạch trắng x = -33.8 + điểm canh 45° đối diện!):
     this.addLine(-33.8, 33.0, -33.8, 34.7, 0.14, this.materials.white, 0.020)
-    this.addPole(-36.2, 0, 27.0, 1.35, true)
-    this.addBox([-36.2, 0.28, 27.2], [0.22, 0.45, 0.16], this.materials.white)
+    this.addPole(-36.2, 0, 27.85, 1.35, true)
+    this.addBox([-36.2, 0.28, 28.05], [0.22, 0.45, 0.16], this.materials.white)
 
     for (const bay of examParkingBays) {
       const cos = Math.cos(bay.yaw), sin = Math.sin(bay.yaw)
@@ -798,15 +823,23 @@ export class ExamGrounds {
     this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.6, 1.1, [yellowX, 2.3, -49.6], -Math.PI / 2)
   }
 
-  /** Bài 5 Compact Center Crossroads (0, +2) + Bài 10B exit right-turn countdown signal! */
+  /** Bài 5 Authentic Vietnam Crossroads (0, +2): 7s GREEN, YELLOW-ONLY stop lines (no white crosswalks), roadside directional signs! */
   private buildTrafficSignals() {
-    // 4 snug crosswalks tightly framing Crossroads (0, +2)
-    for (let i = -2; i <= 2; i++) {
-      this.addBox([i * 1.25, 0.013, 6.6], [0.52, 0.012, 1.85], this.materials.white)
-      this.addBox([i * 1.25, 0.013, -2.6], [0.52, 0.012, 1.85], this.materials.white)
-      this.addBox([4.6, 0.013, 2 + i * 1.25], [1.85, 0.012, 0.52], this.materials.white)
-      this.addBox([-4.6, 0.013, 2 + i * 1.25], [1.85, 0.012, 0.52], this.materials.white)
+    // Roadside directional & stop-line sightline signs beside each yellow stop line of Crossroads 5!
+    const addJunctionStopSign = (px: number, pz: number, yaw: number, title: string, sub: string) => {
+      this.addPole(px, 0, pz, 1.55, true)
+      this.makeSignBoard(title, sub, '#1652a8', '#ffffff', 1.65, 0.92, [px, 2.05, pz], yaw)
     }
+    // East approach (Westbound from Bài 4B -> stop line x = +5.8): sign on right roadside (+5.8, -2.5)
+    addJunctionStopSign(5.8, -2.5, Math.PI / 2, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH VÀNG')
+    // North approach (Southbound from Bài 6B -> stop line z = -3.8): sign on right roadside (-4.6, -3.8)
+    addJunctionStopSign(-4.6, -3.8, Math.PI, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH VÀNG')
+    // South approach (Northbound from Bài 7B -> stop line z = +7.8): LEFT signal required to Bài 8 Railway!
+    addJunctionStopSign(4.6, 7.8, 0, '↖ XI-NHAN TRÁI', 'ĐI THẲNG -> RẼ TRÁI')
+    // West approach (Eastbound -> stop line x = -5.8): sign on right roadside (-5.8, 6.4)
+    addJunctionStopSign(-5.8, 6.4, -Math.PI / 2, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH VÀNG')
+    // Bài 10B exit signal roadside sign (z = +9.8): right turn toward Finish!
+    addJunctionStopSign(15.2, 9.8, 0, '↗ XI-NHAN PHẢI', 'VỀ VẠCH KẾT THÚC')
 
     const red = new MeshStandardMaterial({ color: 0x3b1111, emissive: 0xff2b20, emissiveIntensity: 0 })
     const yellow = new MeshStandardMaterial({ color: 0x3b3111, emissive: 0xffc820, emissiveIntensity: 0 })
@@ -932,12 +965,13 @@ export class ExamGrounds {
   }
 
   private updateSignals(delta: number) {
-    this.signalTimer = (this.signalTimer + delta) % 30
+    // Authentic Vietnam exam cycle: 7s GREEN · 3s YELLOW · 10s RED (20s total)
+    this.signalTimer = (this.signalTimer + delta) % 20
     let phase: TrafficSignalPhase = 'G'
-    let rem = 14
-    if (this.signalTimer < 14) { phase = 'G'; rem = Math.ceil(14 - this.signalTimer) }
-    else if (this.signalTimer < 17) { phase = 'Y'; rem = Math.ceil(17 - this.signalTimer) }
-    else { phase = 'R'; rem = Math.ceil(30 - this.signalTimer) }
+    let rem = 7
+    if (this.signalTimer < 7) { phase = 'G'; rem = Math.ceil(7 - this.signalTimer) }
+    else if (this.signalTimer < 10) { phase = 'Y'; rem = Math.ceil(10 - this.signalTimer) }
+    else { phase = 'R'; rem = Math.ceil(20 - this.signalTimer) }
 
     this.signalPhase = phase
     this.signalRemaining = rem

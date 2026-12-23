@@ -58,33 +58,34 @@ export const examBounds = { minX: -74, maxX: 74, minZ: -58, maxZ: 64 }
 export const B_PILLAR_STOP_LEAD = 2.45
 
 /**
- * Smooth, gentle elevation profile of Bài 3 (Dốc Đề-pa) along East straight x = +58, heading NORTH (-Z), z ∈ [-28, +10]:
- * 15m gentle climb (z = +10 -> -5, crest 1.35m = ~9% smooth grade), 8m flat top (-5 -> -13), 15m gentle descent (-13 -> -28).
+ * Authentic steeper elevation profile of Bài 3 (Dốc Đề-pa cao 2.15m ~13.4%) along East straight x = +58, z ∈ [-30, +10]:
+ * 16m climb (z = +10 -> -6, crest 2.15m), 8m flat crest (-6 -> -14), 16m descent (-14 -> -30).
  */
 export function smoothHillY(z: number): number {
-  if (z >= 10 || z <= -28) return 0
-  if (z > -5) {
-    const u = (10 - z) / 15
-    return 1.35 * (u * u * (3 - 2 * u) * 0.35 + u * 0.65)
+  if (z >= 10 || z <= -30) return 0
+  if (z > -6) {
+    const u = (10 - z) / 16
+    return 2.15 * (u * u * (3 - 2 * u) * 0.40 + u * 0.60)
   }
-  if (z >= -13) return 1.35
-  const u = (z + 28) / 15
-  return 1.35 * (u * u * (3 - 2 * u) * 0.35 + u * 0.65)
+  if (z >= -14) return 2.15
+  const u = (z + 30) / 16
+  return 2.15 * (u * u * (3 - 2 * u) * 0.40 + u * 0.60)
 }
 
 /**
- * Bài 6B (Đường vòng quanh co Hạng B1, B2) clean 2-bend S-curve centerline:
- * - Wide open asphalt approach outside the entrance mouth (-41.5, -17.5) with a GIANT painted "B" marker on the asphalt!
- * - Clean non-intersecting 4.6m-wide S-curve (NO narrow curbed 180° hairpin inside!).
- * - Open exit mouth (-9.5, -14.8) opening onto wide asphalt so the driver turns RIGHT onto Southbound x = -2.2 straight through Crossroads 5!
+ * Bài 6B (Đường vòng quanh co — chuẩn Trường Lái Hậu Giang):
+ * Clean straight entry stem (-42.0, -16.0) -> crisp left-then-right S-curve -> straight exit stem (-9.5, -16.0)
+ * with yellow entry/exit lines and dark asphalt surface tightly enclosed by lush green grass & trees!
  */
 export const sCurveControlPoints: readonly [number, number][] = [
-  [-41.5, -17.5],
-  [-34.5, -17.5],
-  [-27.5, -25.5],
-  [-18.5, -25.8],
-  [-12.5, -18.5],
-  [-9.5, -14.8],
+  [-42.0, -16.0],
+  [-36.5, -16.5],
+  [-31.0, -21.0],
+  [-26.5, -26.8],
+  [-20.5, -27.2],
+  [-15.5, -22.5],
+  [-12.0, -17.5],
+  [-9.5, -16.0],
 ]
 
 /**
@@ -137,10 +138,10 @@ export const examStations: readonly ExamStation[] = [
   {
     id: 'intersection',
     number: 5,
-    nameVi: '5. Ngã tư đèn tín hiệu',
-    nameEn: '5. Traffic Light Junction',
-    tipVi: 'Quan sát đèn đếm giây; dừng trước vạch vàng khi đèn đỏ và đi thẳng khi đèn xanh.',
-    tipEn: 'Watch the countdown signal; stop before the yellow line on red and proceed on green.',
+    nameVi: '5. Ngã tư đèn tín hiệu (7s xanh)',
+    nameEn: '5. Traffic Light Junction (7s Green)',
+    tipVi: 'Đèn xanh chỉ 7 giây! Canh dừng trước biển báo bên cạnh & vạch vàng khi đèn đỏ/cuối vàng, đi thẳng khi xanh.',
+    tipEn: 'Green lasts 7s! Stop before the roadside sign & yellow line on red, proceed smoothly on green.',
     spawn: { x: 9.8, y: 0.05, z: 0.2, yaw: -Math.PI / 2 },
   },
   {
@@ -148,18 +149,18 @@ export const examStations: readonly ExamStation[] = [
     number: 6,
     nameVi: '6. Đường vòng quanh co (6B)',
     nameEn: '6. S-Curve Alley (6B)',
-    tipVi: 'Đi trên đường nhựa ngoài tới chữ B to dưới đất rồi bo phải vào cửa chuồng S (6B), ra khỏi S bo phải đi thẳng qua đèn đỏ!',
-    tipEn: 'Follow the open asphalt road to the large painted B marker, turn RIGHT into S-curve 6B, then turn RIGHT straight through the traffic light!',
+    tipVi: 'Tới chữ B to ngoài đường nhựa → bo phải qua vạch vàng vào chữ S (Hậu Giang), tiến bám lưng chậm ~5 km/h rồi bo phải ra thẳng đèn đỏ!',
+    tipEn: 'Follow the open road to the painted B marker, turn RIGHT across the yellow line into S-curve 6B, then turn RIGHT straight to the traffic light!',
     spawn: { x: -32.0, y: 0.05, z: -2.5, yaw: -Math.PI / 2 },
     featured: true,
   },
   {
     id: 'vertical-parking',
     number: 7,
-    nameVi: '7. Ghép xe dọc (Chuồng 7B)',
-    nameEn: '7. Vertical Bay Parking (7B)',
-    tipVi: 'Bám cửa chuồng tới vai ngang giữa chuồng → đánh hết lái phải tiến 45° → số R hết lái trái lùi vào (hẹp trái thì trả thẳng lùi qua góc vàng rồi hết lái trái tiếp) → song song trả thẳng lùi → số D ra!',
-    tipEn: 'Pull parallel to bay center → full right lock forward 45° → shift R, full left lock in (if tight left, straighten past yellow corner then full left again) → straighten when parallel → shift D out!',
+    nameVi: '7. Ghép xe dọc (QCVN 7B)',
+    nameEn: '7. Vertical Bay Parking (QCVN 7B)',
+    tipVi: 'Chuồng chữ T khép kín chuẩn QCVN (An Thái): vào cửa chuồng, bám cửa tới vai ngang vạch trắng → đánh hết lái phải tiến 45° → số R hết lái trái lùi vào (hẹp trái thì trả thẳng lùi qua góc vàng rồi hết lái trái) → song song lùi thẳng → ra khỏi chuồng tới ngã tư bật xi-nhan trái (Q) đi thẳng rồi rẽ trái qua Đường sắt!',
+    tipEn: 'Enclosed QCVN T-box bay: pull parallel → full right lock 45° → R full left in (straighten if tight left) → straighten parallel → exit to Crossroads 5 with LEFT signal (Q), go straight then left to Railway!',
     spawn: { x: -24.5, y: 0.05, z: 33.3, yaw: -Math.PI / 2 },
     featured: true,
   },

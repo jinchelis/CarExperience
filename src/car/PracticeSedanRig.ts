@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, DoubleSide, Float32BufferAttribute, Group, Material, Mesh, MeshStandardMaterial, Object3D, SpotLight, SRGBColorSpace, Vector3 } from 'three'
+import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Material, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SpotLight, SRGBColorSpace, Vector3 } from 'three'
 import type { CarState } from './CarState.ts'
 import { viosSpec } from './DrivingConfig.ts'
 import { LiveMirrors } from './LiveMirrors.ts'
@@ -8,6 +8,62 @@ export interface WheelRenderPose {
   steer: number
   rotation: number
   contact: boolean
+}
+
+/**
+ * Lightweight zero-MB procedural 3D seated driver positioned for the Corolla E180 driver seat
+ * (eyes around x=+0.345, y=1.135, z=-0.05; hands gripping the steering wheel at z=+0.51).
+ * Shared by both the player's car (hidden in Cockpit view) and the AI training sedans!
+ */
+export function createSeatedDriver(shirtHex = 0x26466d): { group: Group; geometries: BufferGeometry[]; materials: Material[] } {
+  const group = new Group()
+  group.name = 'SeatedDriver'
+
+  const skinMat = new MeshStandardMaterial({ color: 0xdfb28e, roughness: 0.72 })
+  const hairMat = new MeshStandardMaterial({ color: 0x1b191d, roughness: 0.85 })
+  const shirtMat = new MeshStandardMaterial({ color: shirtHex, roughness: 0.82 })
+  const pantsMat = new MeshStandardMaterial({ color: 0x222731, roughness: 0.88 })
+  const materials: Material[] = [skinMat, hairMat, shirtMat, pantsMat]
+  const geometries: BufferGeometry[] = []
+
+  const addPart = (geo: BufferGeometry, mat: Material, pos: [number, number, number], rot?: [number, number, number], scale?: [number, number, number]) => {
+    geometries.push(geo)
+    const mesh = new Mesh(geo, mat)
+    mesh.position.set(...pos)
+    if (rot) mesh.rotation.set(...rot)
+    if (scale) mesh.scale.set(...scale)
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    group.add(mesh)
+    return mesh
+  }
+
+  const dx = 0.345 // Driver seat X center (left-hand drive: +X = driver side)
+
+  // Thighs & hips seated on cushion
+  addPart(new BoxGeometry(0.36, 0.14, 0.42), pantsMat, [dx, 0.56, 0.08])
+
+  // Torso (slightly reclined -11° against backrest)
+  addPart(new BoxGeometry(0.36, 0.42, 0.20), shirtMat, [dx, 0.81, -0.07], [-0.18, 0, 0])
+  // Shoulders capsule
+  addPart(new CylinderGeometry(0.085, 0.085, 0.40, 10), shirtMat, [dx, 0.96, -0.09], [0, 0, Math.PI / 2])
+
+  // Neck, head & hair
+  addPart(new CylinderGeometry(0.048, 0.055, 0.09, 10), skinMat, [dx, 1.03, -0.06])
+  addPart(new SphereGeometry(0.096, 14, 12), skinMat, [dx, 1.135, -0.045], undefined, [0.92, 1.08, 1.0])
+  addPart(new SphereGeometry(0.10, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, [dx, 1.155, -0.065], [-0.28, 0, 0], [0.94, 1.04, 1.02])
+
+  // Arms reaching forward to grip steering wheel rim at (0.3425 ± 0.16, 0.86, 0.51)
+  for (const side of [-1, 1]) {
+    // Upper arm (shoulder -> elbow)
+    addPart(new CylinderGeometry(0.045, 0.040, 0.28, 8), shirtMat, [dx + side * 0.195, 0.88, 0.05], [1.05, 0, side * 0.10])
+    // Forearm (elbow -> wrist near wheel rim)
+    addPart(new CylinderGeometry(0.036, 0.032, 0.28, 8), skinMat, [dx + side * 0.18, 0.84, 0.31], [1.46, -side * 0.14, 0])
+    // Hand gripping rim
+    addPart(new SphereGeometry(0.042, 8, 8), skinMat, [dx + side * 0.155, 0.865, 0.47])
+  }
+
+  return { group, geometries, materials }
 }
 
 /**
@@ -28,6 +84,7 @@ export class PracticeSedanRig {
   /** Exact PCA-measured steering column axis (-13.00° pitch toward front axle). */
   private readonly steeringAxis = new Vector3(0, -0.2249, 0.9744).normalize()
   private readonly headBeams: SpotLight[] = []
+  private readonly driverGroup: Group
   private readonly ownedGeometries: BufferGeometry[] = []
   private readonly ownedMaterials: Material[] = []
   private readonly ownedTextures: CanvasTexture[] = []
@@ -67,9 +124,20 @@ export class PracticeSedanRig {
     this.addDrivingSchoolSign()
     this.addHeadlightBeams()
 
+    // Lightweight 3D seated driver (visible in Follow/Overview, auto-hidden in Cockpit view!)
+    const driver = createSeatedDriver(0x1f497d)
+    this.driverGroup = driver.group
+    this.ownedGeometries.push(...driver.geometries)
+    this.ownedMaterials.push(...driver.materials)
+    this.root.add(this.driverGroup)
+
     // Build flush live mirrors directly from the real Corolla mirror glass geometry
     this.mirrors = new LiveMirrors(this.root, model)
     this.root.add(this.mirrors.root)
+  }
+
+  setDriverVisible(visible: boolean) {
+    this.driverGroup.visible = visible
   }
 
   private splitWheels(model: Object3D) {

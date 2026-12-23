@@ -135,11 +135,13 @@ Bạn có thể chạy liên tục cả 11 bài hoặc chọn nhanh bất kỳ b
 
 Bấm nút **`Thi Thật`** trên **Bảng điểm góc trên trái** để thi trọn bộ 11 bài (18 phút, `>= 80/100` là Đạt), hoặc bấm nút **`Mô Phỏng`** ngay bên cạnh để xem xe **tự lái trọn bộ 11 bài đạt 100/100** (tự bật xi-nhan, dừng đúng vạch cột B, đề-pa dốc, ghép chuồng dọc & ngang **có tự tiến sửa hẹp chuồng / lùi sửa lái khi kẹt vỉa như người thật**, đợi đèn đỏ, tăng tốc Bài 9 và vòng trái trước Nhà điều hành về Xuất phát — bấm phím lái `W/A/S/D` bất kỳ lúc nào để lấy lại tay lái!).
 - **Loa phát thanh giọng nữ & tiếng chip xe**: Ưu tiên tự động chọn giọng nữ tiếng Việt (HoaiMy / Google Tiếng Việt / Linh...) đọc báo danh (*"Xin mời xe số 01 vào vị trí xuất phát..."*), phát chuông **"Bính boong"** khi qua bài/nhận chuồng và tiếng **"Tút"** khi bị trừ điểm (có nút **`🔊 / 🔇`** ngay trên bảng điểm).
-- **Các lỗi trừ điểm tự động chuẩn QCVN**:
-  - Không bật xi-nhan trái khi Xuất phát (`-5đ`) · Không bật xi-nhan phải khi qua Kết thúc (`-5đ`)
-  - Dừng sai vạch / không dừng ở Bài 2 (Người đi bộ), Bài 3 (Dốc 10%), Bài 8 (Đường sắt) (`-5đ`)
-  - **Tụt dốc quá 50 cm** ở Bài 3 Đề-pa (**Thi trượt ngay lập tức!**)
+- **Các lỗi trừ điểm & giới hạn thời gian tự động chuẩn QCVN**:
+  - **Bài 1 Xuất phát**: Quá **20 giây** chưa qua vạch (`-5đ`); quá **30 giây** (**Thi trượt ngay lập tức!**); không bật xi-nhan trái (`-5đ`)
+  - **Bài 3 Dừng ngang dốc (Đề-pa)**: Quá **30 giây** không khởi hành vượt dốc hoặc **tụt dốc quá 50 cm** (**Thi trượt ngay lập tức!**)
+  - **Bài 7 Ghép dọc & Bài 10 Ghép ngang**: Quá **2 phút** cho mỗi bài trừ **`-5đ`**, và **cứ mỗi 2 phút tiếp theo lại trừ thêm `-5đ`** *(đồng hồ tự tạm dừng nếu đang xếp hàng chờ xe khác)*
+  - Dừng sai vạch / không dừng ở Bài 2 (Người đi bộ), Bài 3 (Dốc), Bài 8 (Đường sắt) (`-5đ`)
   - Đè vạch hàng đinh / vệt bánh xe Bài 4 (`-5đ`)
   - **Vượt đèn đỏ** ở Ngã tư Bài 5 hoặc đèn rẽ phải sau Bài 10 (`-10đ`)
+  - Không bật xi-nhan trái qua ngã tư sau Ghép dọc (`-5đ`) · Không bật xi-nhan phải qua vạch Kết thúc (`-5đ`)
   - Bài 9 không vượt quá `20 km/h` hoặc không giảm dưới `20 km/h` trước biển kết thúc (`-5đ`)
-  - Điểm dưới `80/100` hoặc quá `18:00` (**Thi trượt**).
+  - Điểm dưới `80/100` hoặc quá tổng `18:00` (**Thi trượt**).

@@ -357,4 +357,54 @@ assert.equal(triggeredAdjust, true, 'Demo driver must detect tight/crooked bay a
 assert.equal(fixedInside, true, 'Demo driver must successfully pull forward, straighten, and park cleanly inside bay')
 demoPhysics.dispose()
 
-console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)
+// 7. Official QCVN Station Time Limits (Start 20s -5 / 30s FAIL · Hill 30s FAIL · Vertical & Parallel -5 per 2 min)
+{
+  const idleCar = new CarState()
+  idleCar.trainingMode = true
+  idleCar.speed = 0
+
+  // 7a. Start line: >20s = -5pts, >30s = immediate FAIL
+  const startTest = new ExamScoring()
+  startTest.startExam()
+  const startPos = new Vector3(59.8, 0, 41.0)
+  for (let i = 0; i < 21; i++) startTest.update(1, startPos, Math.PI, idleCar, 'G')
+  assert.equal(startTest.score, 95, 'Start >20s must deduct 5 points')
+  assert.equal(startTest.status, 'running', 'Start at 21s must still be running')
+  for (let i = 0; i < 10; i++) startTest.update(1, startPos, Math.PI, idleCar, 'G')
+  assert.equal(startTest.status, 'failed', 'Start >30s must immediately fail exam (Game Over)')
+
+  // 7b. Hill Start: >30s after stopping on hill without clearing = immediate FAIL
+  const hillTest = new ExamScoring()
+  hillTest.startExam()
+  hillTest.completed.add('start')
+  hillTest.completed.add('pedestrian')
+  const hillPos = new Vector3(59.8, 1.0, 1.0)
+  for (let i = 0; i < 5; i++) hillTest.update(0.1, hillPos, Math.PI, idleCar, 'G') // stop held >= 0.25s
+  assert.equal(hillTest.status, 'running', 'Clean hill stop should keep exam running')
+  for (let i = 0; i < 31; i++) hillTest.update(1, hillPos, Math.PI, idleCar, 'G')
+  assert.equal(hillTest.status, 'failed', 'Hill stop >30s without clearing must immediately fail exam')
+
+  // 7c. Vertical Parking: -5pts at 2:00, another -5pts at 4:00 (and pauses while queued!)
+  const vertTest = new ExamScoring()
+  vertTest.startExam()
+  vertTest.completed.add('start')
+  const vertPos = new Vector3(-36.68, 0, 26.0)
+  for (let i = 0; i < 60; i++) vertTest.update(1, vertPos, 0, idleCar, 'G', undefined, true) // queued -> clock paused!
+  assert.equal(vertTest.score, 100, 'Queued waiting must NOT tick vertical parking timer')
+  for (let i = 0; i < 121; i++) vertTest.update(1, vertPos, 0, idleCar, 'G')
+  assert.equal(vertTest.score, 95, 'Vertical parking >2 min must deduct 5 points')
+  for (let i = 0; i < 120; i++) vertTest.update(1, vertPos, 0, idleCar, 'G')
+  assert.equal(vertTest.score, 90, 'Vertical parking >4 min must deduct another 5 points (repeating every 2 min)')
+
+  // 7d. Parallel Parking: -5pts at 2:00, another -5pts at 4:00
+  const parTest = new ExamScoring()
+  parTest.startExam()
+  parTest.completed.add('start')
+  const parPos = new Vector3(13.7, 0, 32.0)
+  for (let i = 0; i < 121; i++) parTest.update(1, parPos, Math.PI, idleCar, 'G')
+  assert.equal(parTest.score, 95, 'Parallel parking >2 min must deduct 5 points')
+  for (let i = 0; i < 120; i++) parTest.update(1, parPos, Math.PI, idleCar, 'G')
+  assert.equal(parTest.score, 90, 'Parallel parking >4 min must deduct another 5 points')
+}
+
+console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

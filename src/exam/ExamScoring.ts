@@ -77,14 +77,23 @@ export class ExamScoring {
 
   private prevX = Number.NaN
   private prevZ = Number.NaN
+  private startElapsedSec = 0
+  private start20sPenalized = false
   private pedStopHold = 0
   private hillMinZ = 100 // Heading -Z uphill: smaller Z = further uphill!
   private hillStopHold = 0
   private hillStopped = false
+  private hillDepartElapsedSec = 0
   private wheelTrackPenalized = false
   private sCurveEntered = false
+  private verticalEntered = false
+  private verticalElapsedSec = 0
+  private verticalTimePenalties = 0
   private verticalBayHold = 0
   private postBayLeftSignalChecked = false
+  private parallelEntered = false
+  private parallelElapsedSec = 0
+  private parallelTimePenalties = 0
   private parallelBayHold = 0
   private railStopHold = 0
   private speedZoneEntered = false
@@ -126,14 +135,23 @@ export class ExamScoring {
     this.deductions.length = 0
     this.prevX = Number.NaN
     this.prevZ = Number.NaN
+    this.startElapsedSec = 0
+    this.start20sPenalized = false
     this.pedStopHold = 0
     this.hillMinZ = 100
     this.hillStopHold = 0
     this.hillStopped = false
+    this.hillDepartElapsedSec = 0
     this.wheelTrackPenalized = false
     this.sCurveEntered = false
+    this.verticalEntered = false
+    this.verticalElapsedSec = 0
+    this.verticalTimePenalties = 0
     this.verticalBayHold = 0
     this.postBayLeftSignalChecked = false
+    this.parallelEntered = false
+    this.parallelElapsedSec = 0
+    this.parallelTimePenalties = 0
     this.parallelBayHold = 0
     this.railStopHold = 0
     this.speedZoneEntered = false
@@ -223,6 +241,7 @@ export class ExamScoring {
     const z = pos.z
     const speedKmh = absSpeed * 3.6
     const hasPrev = Number.isFinite(this.prevX) && Number.isFinite(this.prevZ)
+    const activeDt = this.waitingForTraffic ? 0 : dt
 
     // 0. Authentic Vietnam Emergency Stop ("Tình huống khẩn cấp — Hazard H"):
     // Triggers once per run on the clean Northbound straight after Bài 7B (x ∈ [-1, 5.5], z ∈ [-24, -14])!
@@ -269,12 +288,27 @@ export class ExamScoring {
     }
 
     // 1. Bài 1 — Xuất phát (East straight x ∈ [53.5, 63.5], heading -Z across z = +36.0)
-    if (!this.completed.has('start') && x > 53.5 && x < 63.5 && z <= 35.5 && (!hasPrev || this.prevZ > 35.5 || z > 32.0)) {
-      if (!state.leftIndicator) {
-        this.deduct(5, 'start', 'Không bật xi-nhan trái khi xuất phát', 'No left turn signal at Start')
+    //    QCVN time limits: > 20s -> -5pts; > 30s -> immediate FAIL (Game Over)!
+    if (!this.completed.has('start')) {
+      this.startElapsedSec += activeDt
+      this.stationElapsedSec = this.startElapsedSec
+      if (!this.start20sPenalized && this.startElapsedSec > 20) {
+        this.start20sPenalized = true
+        this.deduct(5, 'start', 'Quá 20 giây chưa qua vạch xuất phát', 'Exceeded 20s at Start line')
       }
-      if (this.status === 'running') {
-        this.completeStation('start', 'pedestrian', 'Qua vạch xuất phát! Tiếp theo: Nhường người đi bộ', 'Cleared Start! Next: Pedestrian Yield')
+      if (this.startElapsedSec > 30) {
+        this.deduct(25, 'start', 'Quá 30 giây không xuất phát — Thi trượt', 'Exceeded 30s at Start line — Failed', true)
+        this.prevX = x
+        this.prevZ = z
+        return
+      }
+      if (x > 53.5 && x < 63.5 && z <= 35.5 && (!hasPrev || this.prevZ > 35.5 || z > 32.0)) {
+        if (!state.leftIndicator) {
+          this.deduct(5, 'start', 'Không bật xi-nhan trái khi xuất phát', 'No left turn signal at Start')
+        }
+        if (this.status === 'running') {
+          this.completeStation('start', 'pedestrian', 'Qua vạch xuất phát! Tiếp theo: Nhường người đi bộ', 'Cleared Start! Next: Pedestrian Yield')
+        }
       }
     }
 
@@ -322,6 +356,8 @@ export class ExamScoring {
         this.hillStopHold += dt
         if (this.hillStopHold >= 0.25) {
           this.hillStopped = true
+          this.hillDepartElapsedSec = 0
+          this.stationElapsedSec = 0
           const bPillarZ = z - CAR_BPILLAR_OFFSET
           const overshoot = 1.0 - bPillarZ
           const errCm = Math.round(overshoot * 100)
@@ -331,13 +367,25 @@ export class ExamScoring {
           } else if (overshoot > 0.68) {
             this.deduct(5, 'hill-start', `Dừng ngang dốc quá vạch (${errSign} cm)`, `Stopped past hill line (${errSign} cm)`)
           } else {
-            this.lastEventVi = `Dừng dốc đẹp (${errSign} cm)! Nhả phanh tay khởi hành vượt dốc`
-            this.lastEventEn = `Clean hill stop (${errSign} cm)! Release handbrake and climb`
+            this.lastEventVi = `Dừng dốc đẹp (${errSign} cm)! Khởi hành qua dốc trong 30 giây`
+            this.lastEventEn = `Clean hill stop (${errSign} cm)! Clear hill within 30s`
             this.voice?.playPassChime()
           }
         }
       } else if (!this.hillStopped) {
         this.hillStopHold = 0
+      }
+
+      // QCVN Hill Start 30-second limit: if stopped on slope & > 30s without clearing the hill -> immediate FAIL!
+      if (this.hillStopped && z > -7.5) {
+        this.hillDepartElapsedSec += activeDt
+        this.stationElapsedSec = this.hillDepartElapsedSec
+        if (this.hillDepartElapsedSec > 30) {
+          this.deduct(25, 'hill-start', 'Quá 30 giây không khởi hành qua dốc — Thi trượt', 'Exceeded 30s to clear hill — Failed', true)
+          this.prevX = x
+          this.prevZ = z
+          return
+        }
       }
 
       if (z <= -7.5 && z > -34) {
@@ -398,15 +446,36 @@ export class ExamScoring {
       }
     }
 
-    // 7. Bài 7B — Ghép xe dọc vào nơi đỗ (QCVN 40:2015 enclosed T-box!)
+    // 7. Bài 7B — Ghép xe dọc vào nơi đỗ (2 chuồng dọc song song · quá 2 phút -5đ, lặp lại mỗi 2 phút!)
     if (!this.completed.has('vertical-parking')) {
+      if (!this.verticalEntered && ((x > -42.5 && x < -12.0 && z >= 20.4 && z <= 40.5) || bayReading?.kind === 'vertical')) {
+        this.verticalEntered = true
+        this.verticalElapsedSec = 0
+        this.stationElapsedSec = 0
+      }
+      if (this.verticalEntered) {
+        this.verticalElapsedSec += activeDt
+        this.stationElapsedSec = this.verticalElapsedSec
+        const expectedPenalties = Math.floor(this.verticalElapsedSec / 120)
+        while (this.verticalTimePenalties < expectedPenalties && this.status === 'running') {
+          this.verticalTimePenalties++
+          const mins = this.verticalTimePenalties * 2
+          this.deduct(5, 'vertical-parking', `Quá ${mins} phút bài ghép xe dọc`, `Exceeded ${mins} min in vertical parking`)
+        }
+        if (this.status !== 'running') {
+          this.prevX = x
+          this.prevZ = z
+          return
+        }
+      }
       if (bayReading?.kind === 'vertical' && bayReading.fullyInside && absSpeed < 0.25) {
         this.verticalBayHold += dt
         if (this.verticalBayHold >= 0.5) {
           this.completed.add('vertical-parking')
           this.currentStation = 'rail-crossing'
-          this.lastEventVi = 'Bính boong! Đã nhận bài ghép dọc 7B — Ra ngã tư bật xi-nhan trái (Q) đi thẳng rồi rẽ trái qua Đường sắt'
-          this.lastEventEn = 'Vertical bay accepted! Signal LEFT (Q) through Crossroads 5 then left to Railway'
+          this.stationElapsedSec = 0
+          this.lastEventVi = 'Bính boong! Đã nhận bài ghép dọc 7B — Ra chuồng rẽ phải rồi rẽ phải tới ngã tư bật xi-nhan trái (Q)'
+          this.lastEventEn = 'Vertical bay accepted! Exit right -> right to junction -> signal LEFT (Q) to Railway'
           this.voice?.announceBayAccepted('vertical')
         }
       } else {
@@ -469,13 +538,36 @@ export class ExamScoring {
       }
     }
 
-    // 10. Bài 10B — Ghép xe ngang vào nơi đỗ (ignores free-practice right bay near Finish!)
+    // 10. Bài 10B — Ghép xe ngang vào nơi đỗ (quá 2 phút -5đ, lặp lại mỗi 2 phút; bỏ qua chuồng tập tự do cạnh đích!)
     if (!this.completed.has('parallel-parking')) {
-      if (bayReading?.kind === 'parallel' && !bayReading.practiceOnly && bayReading.fullyInside && absSpeed < 0.25) {
+      const inParallelLane = x > 8.5 && x < 18.5 && z >= 17.0 && z <= 40.0
+      const nearScoredBay = bayReading?.kind === 'parallel' && !bayReading.practiceOnly
+      if (!this.parallelEntered && (inParallelLane || nearScoredBay)) {
+        this.parallelEntered = true
+        this.parallelElapsedSec = 0
+        this.stationElapsedSec = 0
+      }
+      if (this.parallelEntered) {
+        this.parallelElapsedSec += activeDt
+        this.stationElapsedSec = this.parallelElapsedSec
+        const expectedPenalties = Math.floor(this.parallelElapsedSec / 120)
+        while (this.parallelTimePenalties < expectedPenalties && this.status === 'running') {
+          this.parallelTimePenalties++
+          const mins = this.parallelTimePenalties * 2
+          this.deduct(5, 'parallel-parking', `Quá ${mins} phút bài ghép xe ngang`, `Exceeded ${mins} min in parallel parking`)
+        }
+        if (this.status !== 'running') {
+          this.prevX = x
+          this.prevZ = z
+          return
+        }
+      }
+      if (nearScoredBay && bayReading.fullyInside && absSpeed < 0.25) {
         this.parallelBayHold += dt
         if (this.parallelBayHold >= 0.5) {
           this.completed.add('parallel-parking')
           this.currentStation = 'finish'
+          this.stationElapsedSec = 0
           this.lastEventVi = 'Bính boong! Đã nhận bài ghép ngang 10B — Tới đèn bật xi-nhan phải về KẾT THÚC'
           this.lastEventEn = 'Parallel bay accepted! Signal right at traffic light to FINISH'
           this.voice?.announceBayAccepted('parallel')

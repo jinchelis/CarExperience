@@ -365,16 +365,18 @@ export class ExamGrounds {
       this.addRedWhiteCurb(cx - hw, cz + hd, cx - hw, cz - hd)
     }
 
-    // 1. Top-Right islands framing Bài 4B (wide 5.2m Đôi đũa & Z-turn)
-    addIsland(13.5, -24.0, 14.0, 26.0)
+    // 1. Top-Right islands framing Bài 4B & Crossroads 5 NE corner tightly
+    addIsland(12.5, -22.5, 16.0, 29.0)
     addIsland(42.0, -30.5, 20.0, 14.0)
 
     // 2. Top-Left scenic lawn north of Bài 6B S-curve
     addIsland(-30.0, -34.5, 34.0, 7.0)
 
-    // 3. Bottom-Left islands framing Bài 7B T-shaped vertical courtyards (Image 2 — generous open turning room!)
+    // 3. Bottom-Left islands framing Bài 7B T-shaped vertical courtyards & Crossroads 5 SW corner snugly!
     addIsland(-44.0, 21.5, 12.0, 8.0)
-    addIsland(-13.5, 35.5, 11.0, 7.0)
+    addIsland(-13.5, 36.2, 11.0, 6.2)
+    // Snug SW corner divider right next to Crossroads 5 (keeps intersection crisp & realistic!)
+    addIsland(-10.5, 10.0, 11.0, 5.2)
 
     // 4. Divider island between Bài 10B (Parallel Bays) and Bài 11 (KẾT THÚC)
     addIsland(19.5, 26.0, 4.0, 24.0)
@@ -417,15 +419,15 @@ export class ExamGrounds {
     this.addLine(-54, 40.1, 54, 40.1, 0.12, this.materials.yellow)
 
     // Central North-South 2-lane axis through Crossroads 5 (x = 0)
-    this.addDashedLaneDivider(0, 38, 0, 9.5)
-    this.addDashedLaneDivider(0, -5.5, 0, -40)
+    this.addDashedLaneDivider(0, 38, 0, 8.0)
+    this.addDashedLaneDivider(0, -4.0, 0, -40)
 
     // Central East-West 2-lane axis through Crossroads 5 (z = +2)
-    this.addDashedLaneDivider(-52, 2, -7.5, 2)
-    this.addDashedLaneDivider(7.5, 2, 22, 2)
+    this.addDashedLaneDivider(-52, 2, -6.0, 2)
+    this.addDashedLaneDivider(6.0, 2, 22, 2)
 
     // Bài 10B Northbound lane (x = +10) & Bài 11 Finish straight (x = +26)
-    this.addDashedLaneDivider(10, 40, 10, 11.5)
+    this.addDashedLaneDivider(10, 40, 10, 10.0)
     this.addDashedLaneDivider(26, 10, 26, 40)
 
     // Bài 2: Zebra pedestrian crossing on East straight (z = +17.2, heading -Z)
@@ -633,11 +635,17 @@ export class ExamGrounds {
     this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -13.0], Math.PI / 2)
   }
 
-  /** Bài 7B (Image 2 T-shaped spacious vertical courtyards!) & Bài 10B (Parallel Bays on South-Center Northbound lane). */
+  /** Bài 7B (Image 2 T-shaped spacious vertical courtyards with 45° sightline marker!) & Bài 10B (Parallel Bays). */
   private buildParkingBays() {
     // Spacious Image 2 concrete courtyards for Bài 7B!
-    this.addConcretePad(-32.0, 31.2, 26.0, 7.6)  // Wide East-West yard in front of vertical-1 (-32, 37.6)
+    this.addConcretePad(-32.0, 31.0, 26.0, 7.6)  // Wide East-West yard in front of vertical-1 (-32, 37.6)
     this.addConcretePad(-22.5, 22.0, 10.5, 14.0) // Wide North-South yard in front of vertical-2 (-14.6, 22.0)
+
+    // Textbook Vietnamese vertical-1 sightline markers (canh vai qua điểm đánh lái phải + điểm canh góc 45° bên phải!):
+    // White turn-in reference stripe at x = -33.8, and 45° opposite-curb sightline post at (-36.2, 27.0)!
+    this.addLine(-33.8, 33.0, -33.8, 34.7, 0.14, this.materials.white, 0.020)
+    this.addPole(-36.2, 0, 27.0, 1.35, true)
+    this.addBox([-36.2, 0.28, 27.2], [0.22, 0.45, 0.16], this.materials.white)
 
     for (const bay of examParkingBays) {
       const cos = Math.cos(bay.yaw), sin = Math.sin(bay.yaw)
@@ -717,14 +725,14 @@ export class ExamGrounds {
     this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.6, 1.1, [yellowX, 2.3, -49.6], -Math.PI / 2)
   }
 
-  /** Bài 5 Center Crossroads (0, +2) + Bài 10B exit right-turn countdown signal! */
+  /** Bài 5 Compact Center Crossroads (0, +2) + Bài 10B exit right-turn countdown signal! */
   private buildTrafficSignals() {
-    // 4 crosswalks around Crossroads (0, +2)
+    // 4 snug crosswalks tightly framing Crossroads (0, +2)
     for (let i = -2; i <= 2; i++) {
-      this.addBox([i * 1.3, 0.013, 8.2], [0.55, 0.012, 2.4], this.materials.white)
-      this.addBox([i * 1.3, 0.013, -4.2], [0.55, 0.012, 2.4], this.materials.white)
-      this.addBox([6.2, 0.013, 2 + i * 1.3], [2.4, 0.012, 0.55], this.materials.white)
-      this.addBox([-6.2, 0.013, 2 + i * 1.3], [2.4, 0.012, 0.55], this.materials.white)
+      this.addBox([i * 1.25, 0.013, 6.6], [0.52, 0.012, 1.85], this.materials.white)
+      this.addBox([i * 1.25, 0.013, -2.6], [0.52, 0.012, 1.85], this.materials.white)
+      this.addBox([4.6, 0.013, 2 + i * 1.25], [1.85, 0.012, 0.52], this.materials.white)
+      this.addBox([-4.6, 0.013, 2 + i * 1.25], [1.85, 0.012, 0.52], this.materials.white)
     }
 
     const red = new MeshStandardMaterial({ color: 0x3b1111, emissive: 0xff2b20, emissiveIntensity: 0 })
@@ -751,28 +759,28 @@ export class ExamGrounds {
       const g = new Group()
       g.position.set(px, 0, pz)
       g.rotation.y = facingYaw
-      this.addCyl([px, 2.3, pz], 0.085, 4.6, this.materials.metal, true)
-      const arm = new Mesh(new BoxGeometry(2.6, 0.10, 0.10), this.materials.metal)
-      arm.position.set(-1.3, 4.5, 0)
+      this.addCyl([px, 2.2, pz], 0.08, 4.4, this.materials.metal, true)
+      const arm = new Mesh(new BoxGeometry(1.9, 0.09, 0.09), this.materials.metal)
+      arm.position.set(-0.95, 4.3, 0)
       g.add(arm)
-      const housing = new Mesh(new BoxGeometry(0.55, 1.35, 0.45), this.materials.curbBlack)
-      housing.position.set(-2.3, 4.1, 0)
+      const housing = new Mesh(new BoxGeometry(0.52, 1.30, 0.42), this.materials.curbBlack)
+      housing.position.set(-1.75, 3.9, 0)
       g.add(housing)
-      const rLamp = new Mesh(lampGeo, red); rLamp.position.set(-2.3, 4.50, 0)
-      const yLamp = new Mesh(lampGeo, yellow); yLamp.position.set(-2.3, 4.10, 0)
-      const gLamp = new Mesh(lampGeo, green); gLamp.position.set(-2.3, 3.70, 0)
-      const cd = new Mesh(cdGeo, cdMat); cd.position.set(-1.55, 4.15, 0.02)
+      const rLamp = new Mesh(lampGeo, red); rLamp.position.set(-1.75, 4.30, 0)
+      const yLamp = new Mesh(lampGeo, yellow); yLamp.position.set(-1.75, 3.90, 0)
+      const gLamp = new Mesh(lampGeo, green); gLamp.position.set(-1.75, 3.50, 0)
+      const cd = new Mesh(cdGeo, cdMat); cd.position.set(-1.05, 3.95, 0.02)
       g.add(rLamp, yLamp, gLamp, cd)
       this.root.add(g)
       this.ownedGeometries.push(arm.geometry, housing.geometry)
     }
 
-    // 4 Crossroads signals + dedicated Bài 10B exit right-turn signal (facing South +Z toward Northbound traffic leaving 10B!)
-    addSignalPole(4.8, -3.5, 0)
-    addSignalPole(-4.8, 7.5, Math.PI)
-    addSignalPole(5.5, 6.8, -Math.PI / 2)
-    addSignalPole(-5.5, -2.8, Math.PI / 2)
-    addSignalPole(14.6, 9.8, 0)
+    // 4 compact Crossroads corner signals + compact Bài 10B exit right-turn signal!
+    addSignalPole(4.1, -2.2, 0)
+    addSignalPole(-4.1, 6.2, Math.PI)
+    addSignalPole(4.4, 5.8, -Math.PI / 2)
+    addSignalPole(-4.4, -1.8, Math.PI / 2)
+    addSignalPole(14.0, 8.6, 0)
 
     this.updateSignals(0)
   }

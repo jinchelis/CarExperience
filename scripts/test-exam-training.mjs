@@ -154,9 +154,9 @@ scorer.update(0.1, new Vector3(59.8, 1.35, -7.5), Math.PI, car, 'G')
 assert.equal(scorer.score, 95, 'clean hill stop over yellow line +1.0 and climb should keep 95 pts')
 assert.equal(scorer.currentStation, 'wheel-track-z')
 
-// Bài 10B exit: Running red light at (10.8, 11.2) heading -Z -> -10 pts
-scorer.update(0.1, new Vector3(10.8, 0, 12.2), Math.PI, car, 'R')
-scorer.update(0.1, new Vector3(10.8, 0, 10.6), Math.PI, car, 'R')
+// Bài 10B exit: Running red light at (10.8, 9.8) heading -Z -> -10 pts
+scorer.update(0.1, new Vector3(10.8, 0, 10.8), Math.PI, car, 'R')
+scorer.update(0.1, new Vector3(10.8, 0, 9.2), Math.PI, car, 'R')
 assert.equal(scorer.score, 85, 'running Bài 10B exit red light should deduct 10 pts')
 
 // Bài 7B: Parking centered inside vertical bay for 0.6s -> accepted!
@@ -253,7 +253,7 @@ demoPhysics.reset(demoCar, {
   position: new Vector3(-32.38, 0.05, 36.4),
   rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI - 0.24),
 })
-demoDriver.startAtBay('vertical', demoCar)
+demoDriver.startAtBay('vertical', demoCar, true)
 let triggeredAdjust = false
 let fixedInside = false
 for (let step = 0; step < 60 * 30; step++) {

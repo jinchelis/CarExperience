@@ -141,7 +141,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '5. Traffic Light Junction',
     tipVi: 'Quan sát đèn đếm giây; dừng trước vạch vàng khi đèn đỏ và đi thẳng khi đèn xanh.',
     tipEn: 'Watch the countdown signal; stop before the yellow line on red and proceed on green.',
-    spawn: { x: 11.5, y: 0.05, z: 0.2, yaw: -Math.PI / 2 },
+    spawn: { x: 9.8, y: 0.05, z: 0.2, yaw: -Math.PI / 2 },
   },
   {
     id: 's-curve',
@@ -158,9 +158,9 @@ export const examStations: readonly ExamStation[] = [
     number: 7,
     nameVi: '7. Ghép xe dọc (Chuồng 7B)',
     nameEn: '7. Vertical Bay Parking (7B)',
-    tipVi: 'Chuồng dọc chữ T rộng (kiểu ảnh 2)! Bật Cụp gương → canh vai giữa cửa chuồng → đánh lái 45° → lùi R gọn trong vạch vàng!',
-    tipEn: 'Spacious T-shaped vertical bays! Dip Mirrors → align shoulder mid-bay → angle 45° → reverse (R) cleanly inside yellow lines!',
-    spawn: { x: -21.0, y: 0.05, z: 31.2, yaw: -Math.PI / 2 },
+    tipVi: 'Bám cửa chuồng tới vai ngang giữa chuồng → đánh hết lái phải tiến 45° → số R hết lái trái lùi vào (hẹp trái thì trả thẳng lùi qua góc vàng rồi hết lái trái tiếp) → song song trả thẳng lùi → số D ra!',
+    tipEn: 'Pull parallel to bay center → full right lock forward 45° → shift R, full left lock in (if tight left, straighten past yellow corner then full left again) → straighten when parallel → shift D out!',
+    spawn: { x: -24.5, y: 0.05, z: 33.3, yaw: -Math.PI / 2 },
     featured: true,
   },
   {
@@ -222,13 +222,13 @@ export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-pedestrian', station: 'pedestrian', x: 58.0, y: 0, z: 22.0, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
   // Bài 3 Gentle Hill (East straight heading -Z): yellow B-pillar line z = +1.0, white bumper line z = -1.45
   { id: 'stop-hill', station: 'hill-start', x: 58.0, y: smoothHillY(1.0), z: 1.0, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  // Bài 5 Center Crossroads (0, +2)
-  { id: 'stop-int-s', station: 'intersection', x: 0.0, y: 0, z: 9.2, width: 7.4, yaw: Math.PI, poleOffsetBack: 0 },
-  { id: 'stop-int-n', station: 'intersection', x: 0.0, y: 0, z: -5.2, width: 7.4, yaw: 0, poleOffsetBack: 0 },
-  { id: 'stop-int-e', station: 'intersection', x: 7.2, y: 0, z: 2.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: 0 },
-  { id: 'stop-int-w', station: 'intersection', x: -7.2, y: 0, z: 2.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: 0 },
-  // Bài 10B exit traffic light (facing South toward Northbound traffic leaving Parallel Parking!)
-  { id: 'stop-parallel-exit', station: 'parallel-parking', x: 10.8, y: 0, z: 11.2, width: 7.0, yaw: Math.PI, poleOffsetBack: 0 },
+  // Bài 5 Center Crossroads (0, +2) — compact realistic Vietnamese exam intersection!
+  { id: 'stop-int-s', station: 'intersection', x: 0.0, y: 0, z: 7.8, width: 7.0, yaw: Math.PI, poleOffsetBack: 0 },
+  { id: 'stop-int-n', station: 'intersection', x: 0.0, y: 0, z: -3.8, width: 7.0, yaw: 0, poleOffsetBack: 0 },
+  { id: 'stop-int-e', station: 'intersection', x: 5.8, y: 0, z: 2.0, width: 7.0, yaw: -Math.PI / 2, poleOffsetBack: 0 },
+  { id: 'stop-int-w', station: 'intersection', x: -5.8, y: 0, z: 2.0, width: 7.0, yaw: Math.PI / 2, poleOffsetBack: 0 },
+  // Bài 10B exit traffic light (compact junction facing South toward Northbound traffic!)
+  { id: 'stop-parallel-exit', station: 'parallel-parking', x: 10.8, y: 0, z: 9.8, width: 7.0, yaw: Math.PI, poleOffsetBack: 0 },
   // Bài 8 Railway crossing (North straight heading -X): yellow B-pillar line x = -16.0, white bumper line x = -18.45 (>5.5m before tracks at -24.5!)
   { id: 'stop-rail', station: 'rail-crossing', x: -16.0, y: 0, z: -44.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
   // Bài 11 Finish straight (x = +26, heading +Z South)

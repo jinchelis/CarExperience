@@ -41,12 +41,12 @@ interface RedLightGate {
 }
 
 const redLightGates: readonly RedLightGate[] = [
-  { id: 'stop-int-s', axis: 'z', linePos: 9.2, dir: -1, minPerp: -4.5, maxPerp: 4.5 },
-  { id: 'stop-int-n', axis: 'z', linePos: -5.2, dir: 1, minPerp: -4.5, maxPerp: 4.5 },
-  { id: 'stop-int-e', axis: 'x', linePos: 7.2, dir: -1, minPerp: -2.5, maxPerp: 6.5 },
-  { id: 'stop-int-w', axis: 'x', linePos: -7.2, dir: 1, minPerp: -2.5, maxPerp: 6.5 },
-  // Bài 10B exit traffic light (Northbound traffic leaving Parallel Parking!)
-  { id: 'stop-parallel-exit', axis: 'z', linePos: 11.2, dir: -1, minPerp: 6.5, maxPerp: 15.0 },
+  { id: 'stop-int-s', axis: 'z', linePos: 7.8, dir: -1, minPerp: -4.2, maxPerp: 4.2 },
+  { id: 'stop-int-n', axis: 'z', linePos: -3.8, dir: 1, minPerp: -4.2, maxPerp: 4.2 },
+  { id: 'stop-int-e', axis: 'x', linePos: 5.8, dir: -1, minPerp: -2.2, maxPerp: 6.2 },
+  { id: 'stop-int-w', axis: 'x', linePos: -5.8, dir: 1, minPerp: -2.2, maxPerp: 6.2 },
+  // Bài 10B exit traffic light (compact junction!)
+  { id: 'stop-parallel-exit', axis: 'z', linePos: 9.8, dir: -1, minPerp: 6.5, maxPerp: 15.0 },
 ]
 
 /**

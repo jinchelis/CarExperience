@@ -40,6 +40,7 @@ const labels = {
     mirrorDip: 'Cụp gương',
     seatAdjust: 'Chỉnh ghế',
     seatHint: 'W/S: Tiến/Lùi · ↑/↓: Cao/Thấp · Esc xong',
+    gearHint: 'Chuyển số:',
     clutch: 'Chân côn (B2)',
     halfClutch: 'Nửa côn',
     pedalBrake: 'PHANH',
@@ -87,6 +88,7 @@ const labels = {
     mirrorDip: 'Dip Mirrors',
     seatAdjust: 'Seat',
     seatHint: 'W/S: Fwd/Back · ↑/↓: Up/Down · Esc done',
+    gearHint: 'Shift gears:',
     clutch: 'Clutch (B2)',
     halfClutch: 'Half-Clutch',
     pedalBrake: 'BRAKE',
@@ -276,6 +278,10 @@ export class TrainingPanel {
             <button type="button" class="gear-btn" data-gear="R" aria-pressed="false">R</button>
             <button type="button" class="gear-btn" data-gear="N" aria-pressed="false">N</button>
             <button type="button" class="gear-btn" data-gear="D" aria-pressed="true">D</button>
+          </div>
+          <div class="gear-hint" aria-hidden="true">
+            <span class="gear-hint-label"></span>
+            <kbd>↑</kbd><kbd>↓</kbd>
           </div>
           <div class="clutch-row" hidden>
             <div class="clutch-head">
@@ -498,6 +504,7 @@ export class TrainingPanel {
     this.root.querySelector<HTMLElement>('[data-straighten]')!.textContent = `${t.straighten} (F)`
     this.holdBtn.textContent = t.holdSteer
     this.handbrakeBtn.textContent = `${t.handbrake} (Space)`
+    this.root.querySelector<HTMLElement>('.gear-hint-label')!.textContent = t.gearHint
     this.root.querySelector<HTMLElement>('.clutch-label')!.textContent = t.clutch
     this.halfClutchBtn.textContent = t.halfClutch
     this.brakeBtn.textContent = t.pedalBrake

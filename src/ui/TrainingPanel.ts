@@ -175,6 +175,10 @@ export class TrainingPanel {
   private readonly emergencyBanner: HTMLElement
   private readonly emergencyText: HTMLElement
   private readonly emergencyBtn: HTMLButtonElement
+  private readonly resultBanner: HTMLElement
+  private readonly resultTitle: HTMLElement
+  private readonly resultReason: HTMLElement
+  private readonly resultRetryBtn: HTMLButtonElement
   private readonly deductionList: HTMLUListElement
   private readonly actions: TrainingPanelActions
 
@@ -254,6 +258,13 @@ export class TrainingPanel {
         <div class="emergency-banner" hidden>
           <span class="emergency-text"></span>
           <button type="button" class="emergency-hazard-btn"></button>
+        </div>
+        <div class="exam-result-banner" data-outcome="failed" role="alert" hidden>
+          <div class="exam-result-copy">
+            <strong class="exam-result-title"></strong>
+            <span class="exam-result-reason"></span>
+          </div>
+          <button type="button" class="exam-result-retry"></button>
         </div>
       </div>
 
@@ -402,9 +413,14 @@ export class TrainingPanel {
     this.emergencyBanner = this.root.querySelector('.emergency-banner')!
     this.emergencyText = this.root.querySelector('.emergency-text')!
     this.emergencyBtn = this.root.querySelector('.emergency-hazard-btn')!
+    this.resultBanner = this.root.querySelector('.exam-result-banner')!
+    this.resultTitle = this.root.querySelector('.exam-result-title')!
+    this.resultReason = this.root.querySelector('.exam-result-reason')!
+    this.resultRetryBtn = this.root.querySelector('.exam-result-retry')!
     this.deductionList = this.root.querySelector('.exam-deductions')!
 
     this.examStartBtn.onclick = () => this.actions.startExam()
+    this.resultRetryBtn.onclick = () => this.actions.startExam()
     this.demoBtn.onclick = () => this.actions.toggleDemo()
     this.unstickBtn.onclick = () => this.actions.unstickInPlace()
     this.emergencyBtn.onclick = () => this.actions.toggleHazards()
@@ -628,6 +644,25 @@ export class TrainingPanel {
       if (this.scoreTimer.textContent !== timerText) this.scoreTimer.textContent = timerText
       const emActive = exam.status === 'running' && (exam.emergencyPhase === 'alarm' || exam.emergencyPhase === 'holding')
       this.scoreDFlag.hidden = !emActive
+
+      // Crystal-clear Game Over / Pass banner showing the EXACT failure cause (never leaves player guessing!)
+      if (exam.status === 'failed' || exam.status === 'passed') {
+        if (this.resultBanner.hidden) this.resultBanner.hidden = false
+        if (this.resultBanner.dataset.outcome !== exam.status) this.resultBanner.dataset.outcome = exam.status
+        const title = exam.status === 'failed'
+          ? (this.language === 'vi' ? `THI TRƯỢT · GAME OVER (${exam.score}/100)` : `EXAM FAILED · GAME OVER (${exam.score}/100)`)
+          : (this.language === 'vi' ? `CHÚC MỪNG THI ĐẠT · ${exam.score}/100` : `EXAM PASSED · ${exam.score}/100`)
+        const reason = exam.status === 'failed'
+          ? (this.language === 'vi'
+            ? `Nguyên nhân: ${exam.failReasonVi || exam.lastEventVi}`
+            : `Reason: ${exam.failReasonEn || exam.lastEventEn}`)
+          : (this.language === 'vi' ? exam.lastEventVi : exam.lastEventEn)
+        if (this.resultTitle.textContent !== title) this.resultTitle.textContent = title
+        if (this.resultReason.textContent !== reason) this.resultReason.textContent = reason
+        if (this.resultRetryBtn.textContent !== t.examRetry) this.resultRetryBtn.textContent = t.examRetry
+      } else if (!this.resultBanner.hidden) {
+        this.resultBanner.hidden = true
+      }
       const eventText = this.language === 'vi' ? exam.lastEventVi : exam.lastEventEn
       if (this.scoreEvent.textContent !== eventText) this.scoreEvent.textContent = eventText
       const btnText = exam.status === 'idle' ? t.examStart : t.examRetry

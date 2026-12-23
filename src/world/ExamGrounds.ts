@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3, type Material } from 'three'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
-import { B_PILLAR_STOP_LEAD, examBounds, examParkingBays, examStations, examStopLines, getStationPose, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
+import { B_PILLAR_STOP_LEAD, examBounds, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
 
 export type TrafficSignalPhase = 'G' | 'Y' | 'R'
 
@@ -424,38 +424,12 @@ export class ExamGrounds {
       }
     }
 
-    // 1. Top-Right islands tightly framing Bài 4B Z-turn & Crossroads 5 NE corner (eliminates all empty tarmac!)
-    addIsland(13.5, -21.3, 17.0, 35.4) // Between Center NS & 4B Leg 1
-    addIsland(40.7, -30.4, 24.6, 17.2) // North-East lawn hugging the crisp 4.0m Bài 4B Đôi đũa entrance!
-    addIsland(30.3, -8.9, 13.8, 10.6)  // Inside 4B Z-pocket between Leg 1, Leg 2, Leg 3 & Leg 4!
-    addIsland(48.9, -4.2, 8.2, 33.4)   // East median between 4B Leg 3 & East Straight (Bài 3 Hill)!
-    addIsland(37.8, 8.4, 12.4, 8.4)    // Median between 4B Exit & Bãi đỗ xe!
-
-    // 2. Top-Left islands tightly framing Bài 6B Hậu Giang S-curve & B1 approach (lush grass hugging both bends!)
-    addIsland(-28.8, -35.0, 47.2, 8.4) // North lawn between Bài 8 Railway & Bài 6B S-curve
-    addIsland(-26.8, -9.2, 24.4, 6.0)  // Median between B1 lane and Bài 6B S-curve!
-    addIsland(-23.5, -16.8, 8.4, 7.6)  // Inner S-curve belly grass island (Hậu Giang Image 1!)
-    addIsland(-41.0, -25.6, 9.0, 7.6)  // North-West S-curve flank lawn + shade trees
-    addIsland(-8.8, -26.0, 5.4, 7.0)   // North-East S-curve flank lawn + shade trees
-
-    // 3. Bottom-Left islands tightly framing the 2 parallel staggered vertical parking courts (matching Shorts drone layout!)
-    //    Approach/Exit 2-lane road stays wide open along z ∈ [12.6, 20.4]; Court 1: x ∈ [-41.8, -35.0], z ∈ [20.4, 39.2]; Court 2: x ∈ [-24.8, -18.0], z ∈ [20.4, 35.6]!
-    addIsland(-28.8, 9.9, 47.2, 5.4)     // Crisp green median south of Crossroads 5 & B1 lane (z ∈ [7.2, 12.6])
-    addIsland(-48.0, 30.2, 12.0, 19.2)   // West lawn beside Court 1 (x ∈ [-54.0, -42.0], z ∈ [20.6, 39.8])
-    addIsland(-29.9, 25.9, 9.6, 10.6)    // Median between Court 1 & Court 2 north of Bay 1 (x ∈ [-34.7, -25.1], z ∈ [20.6, 31.2])
-    addIsland(-27.0, 33.0, 3.8, 3.6, false) // Buffer directly behind Bay 1 back wall (x ∈ [-28.9, -25.1], z ∈ [31.2, 34.8])
-    addIsland(-20.4, 37.8, 28.4, 4.0)    // South buffer behind Bay 1 & below Court 2 (x ∈ [-34.6, -6.2], z ∈ [35.8, 39.8])
-    addTree(-31.8, 36.8, 1.05)           // Signature shade tree hugging Bay 1's south-back corner (as in video!)
-    addIsland(-12.0, 24.1, 11.4, 7.0)    // East lawn north of Bay 2 (x ∈ [-17.7, -6.3], z ∈ [20.6, 27.6])
-    addIsland(-9.1, 29.4, 5.6, 3.6, false) // Buffer behind Bay 2 back wall (x ∈ [-11.9, -6.3], z ∈ [27.6, 31.2])
-    addIsland(-12.0, 33.5, 11.4, 4.6)    // East lawn south of Bay 2 (x ∈ [-17.7, -6.3], z ∈ [31.2, 35.8])
-
-    // 4. South-Center medians framing Bài 10B (open clean lane, no left bay!) & extended Bài 11 Finish + right-side free-practice parallel bay!
-    addIsland(5.7, 24.9, 2.2, 28.2)    // Clean green median separating Center NS from Bài 10B lane
-    // Split center divider cleanly around the carved-out free-practice parallel bay (`practice-parallel` at cx = 21.8, cz = 22.0, z ∈ [18.5, 25.5])!
-    addIsland(18.9, 26.2, 3.0, 25.4)   // Flush backing strip behind parallel-1 & parallel-2 (x ∈ [17.4, 20.4])
-    addIsland(21.8, 16.0, 2.6, 5.0)    // North cap above practice-parallel bay (z ∈ [13.5, 18.5])
-    addIsland(21.8, 32.2, 2.6, 13.4)   // South cap below practice-parallel bay alongside extended Finish (z ∈ [25.5, 38.9])
+    // Build every curbed grass island from the single shared `examGrassIslands` source of truth!
+    for (const isl of examGrassIslands) {
+      addIsland(isl.cx, isl.cz, isl.w, isl.d, isl.decorate ?? true)
+    }
+    // Signature shade tree hugging Bay 1's south-back corner (matching YouTube Short!)
+    addTree(-31.8, 36.8, 1.05)
 
     // 5. Perimeter shade trees outside the outer yellow-black fence for authentic Vietnamese exam-center atmosphere!
     for (const [tx, tz] of [

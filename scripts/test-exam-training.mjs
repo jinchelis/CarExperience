@@ -164,6 +164,9 @@ scorer.update(0.1, new Vector3(10.8, 0, 9.2), Math.PI, car, 'R')
 assert.equal(scorer.score, 85, 'running Bài 10B exit red light should deduct 10 pts')
 
 // Bài 7B: Parking centered inside vertical bay for 0.6s -> accepted!
+scorer.completed.add('wheel-track-z')
+scorer.completed.add('intersection')
+scorer.completed.add('s-curve')
 car.speed = 0
 for (let i = 0; i < 7; i++) {
   scorer.update(0.1, new Vector3(vBay.cx, 0, vBay.cz), vBay.yaw, car, 'G', centered)
@@ -179,6 +182,7 @@ car.setCruiseIndicator(undefined)
 assert.equal(scorer.score, 85, 'crossing Crossroads 5 Northbound with left signal after Bài 7B must keep 85 pts')
 
 // Bài 8: Aligning B-pillar directly over railway YELLOW line (x = -16.0) -> clean 0-deduction stop!
+car.speed = 0
 for (let i = 0; i < 4; i++) {
   scorer.update(0.1, new Vector3(-16.05, 0, -45.5), -Math.PI / 2, car, 'G')
 }
@@ -199,6 +203,7 @@ assert.equal(scorer.elapsedSec, beforeWaitSec, 'exam clock must pause when queue
 assert.equal(scorer.waitingForTraffic, true)
 
 // Bài 11: Crossing extended Finish (z = +35.0 heading +Z along x = 28.5) with right signal active -> PASSED with 85/100!
+scorer.completed.add('parallel-parking')
 car.toggleIndicator('right')
 car.speed = 1.5
 scorer.update(0.1, new Vector3(28.5, 0, 33.5), 0, car, 'G')
@@ -388,6 +393,7 @@ demoPhysics.dispose()
   const vertTest = new ExamScoring()
   vertTest.startExam()
   vertTest.completed.add('start')
+  vertTest.completed.add('s-curve')
   const vertPos = new Vector3(-36.68, 0, 26.0)
   for (let i = 0; i < 60; i++) vertTest.update(1, vertPos, 0, idleCar, 'G', undefined, true) // queued -> clock paused!
   assert.equal(vertTest.score, 100, 'Queued waiting must NOT tick vertical parking timer')
@@ -400,11 +406,39 @@ demoPhysics.dispose()
   const parTest = new ExamScoring()
   parTest.startExam()
   parTest.completed.add('start')
+  parTest.completed.add('speed-change')
   const parPos = new Vector3(13.7, 0, 32.0)
   for (let i = 0; i < 121; i++) parTest.update(1, parPos, Math.PI, idleCar, 'G')
   assert.equal(parTest.score, 95, 'Parallel parking >2 min must deduct 5 points')
   for (let i = 0; i < 120; i++) parTest.update(1, parPos, Math.PI, idleCar, 'G')
   assert.equal(parTest.score, 90, 'Parallel parking >4 min must deduct another 5 points')
+
+  // 8a. Direct-Fail: Wrong Exam Sequence (entering Bài 5 Crossroads before completing Bài 4 -> immediate Game Over!)
+  const seqTest = new ExamScoring()
+  seqTest.startExam()
+  seqTest.completed.add('start')
+  seqTest.update(0.1, new Vector3(0, 0, 2.0), Math.PI, idleCar, 'G')
+  assert.equal(seqTest.status, 'failed', 'Entering Station 5 before Station 4 must immediately fail (Game Over)')
+  assert.ok(seqTest.failReasonVi.includes('Đi sai trình tự'), 'failReasonVi must clearly explain wrong sequence')
+
+  // 8b. Direct-Fail: Curb Mount (wheel climbing onto grass island -> immediate Game Over!)
+  const curbTest = new ExamScoring()
+  curbTest.startExam()
+  curbTest.completed.add('start')
+  curbTest.update(0.1, new Vector3(13.5, 0.15, -21.3), 0, idleCar, 'G')
+  assert.equal(curbTest.status, 'failed', 'Mounting a curbed grass island must immediately fail (Game Over)')
+  assert.ok(curbTest.failReasonVi.includes('leo lên vỉa hè'), 'failReasonVi must clearly explain curb mount')
+
+  // 8c. Lightweight 2D XZ Wheel-vs-Line-Segment "ống hơi" check inside Vertical Bay (-5pts when tire touches inner pipe!)
+  const pipeTest = new ExamScoring()
+  pipeTest.startExam()
+  pipeTest.completed.add('start')
+  pipeTest.completed.add('s-curve')
+  // Bay 1 side wall is at z = 34.175 (cx=-32.225, cz=33.0, width=2.35): car centered at z=33.42 puts left wheels right on z=34.16 (within 0.08m!)
+  const pipePos = new Vector3(-32.225, 0.05, 33.42)
+  const pipeBay = evaluateNearestBay(pipePos, -Math.PI / 2)
+  pipeTest.update(0.1, pipePos, -Math.PI / 2, idleCar, 'G', pipeBay)
+  assert.equal(pipeTest.score, 95, '2D wheel-vs-segment sensor pipe touch inside bay must deduct 5 points')
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

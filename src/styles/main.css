@@ -1993,6 +1993,61 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   to { box-shadow: 0 6px 28px rgba(255, 80, 60, 0.75); }
 }
 
+/* Explicit Game Over / Pass Banner explaining exact failure cause clearly */
+.exam-result-banner {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid rgba(239, 68, 68, 0.78);
+  background: rgba(34, 10, 14, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  max-width: min(560px, calc(100vw - 32px));
+}
+.exam-result-banner[hidden] { display: none; }
+.exam-result-banner[data-outcome="passed"] {
+  border-color: rgba(52, 211, 153, 0.78);
+  background: rgba(8, 30, 22, 0.94);
+}
+.exam-result-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+.exam-result-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fecaca;
+}
+.exam-result-banner[data-outcome="passed"] .exam-result-title {
+  color: #a7f3d0;
+}
+.exam-result-reason {
+  font-size: 11.5px;
+  color: #f8fafc;
+  line-height: 1.35;
+}
+.exam-result-retry {
+  flex-shrink: 0;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.exam-result-retry:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
 /* Precision Steering Angle Dock (Bottom-Center) */
 .training-steer-dock {
   position: absolute;

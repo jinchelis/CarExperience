@@ -1,6 +1,16 @@
 import type { Vector3 } from 'three'
 import type { CarState } from '../car/CarState.ts'
-import { isInSpeedChangeZone, type BayHelperReading, type ExamStationId } from '../world/ExamCourseData.ts'
+import {
+  baySensorSegments2D,
+  distPointToSegment2D,
+  examSequenceTriggerZones,
+  isInSpeedChangeZone,
+  isWheelOnGrassIsland2D,
+  projectFourWheels2D,
+  sCurveSensorSegments2D,
+  type BayHelperReading,
+  type ExamStationId,
+} from '../world/ExamCourseData.ts'
 import type { TrafficSignalPhase } from '../world/ExamGrounds.ts'
 import type { ExamVoiceOutput } from './ExamVoice.ts'
 
@@ -26,6 +36,8 @@ export interface ExamSnapshot {
   deductions: readonly ExamDeduction[]
   lastEventVi: string
   lastEventEn: string
+  failReasonVi: string
+  failReasonEn: string
   emergencyPhase: EmergencyPhase
   emergencyCountdown: number
   waitingForTraffic: boolean
@@ -72,8 +84,12 @@ export class ExamScoring {
   readonly deductions: ExamDeduction[] = []
   lastEventVi = 'Bấm "Thi Thật" hoặc "Mô Phỏng" để chấm điểm 100/100'
   lastEventEn = 'Click "Start Exam" or "Auto Demo" for 100-point scoring'
+  failReasonVi = ''
+  failReasonEn = ''
 
   private readonly voice?: ExamVoiceOutput
+  private readonly wheels2D = new Float64Array(8)
+  private readonly sensorCooldown = new Map<string, number>()
 
   private prevX = Number.NaN
   private prevZ = Number.NaN
@@ -84,6 +100,7 @@ export class ExamScoring {
   private hillStopHold = 0
   private hillStopped = false
   private hillDepartElapsedSec = 0
+  private wheelTrackEntered = false
   private wheelTrackPenalized = false
   private sCurveEntered = false
   private verticalEntered = false
@@ -133,6 +150,9 @@ export class ExamScoring {
     this.currentStation = 'start'
     this.completed.clear()
     this.deductions.length = 0
+    this.failReasonVi = ''
+    this.failReasonEn = ''
+    this.sensorCooldown.clear()
     this.prevX = Number.NaN
     this.prevZ = Number.NaN
     this.startElapsedSec = 0
@@ -142,6 +162,7 @@ export class ExamScoring {
     this.hillStopHold = 0
     this.hillStopped = false
     this.hillDepartElapsedSec = 0
+    this.wheelTrackEntered = false
     this.wheelTrackPenalized = false
     this.sCurveEntered = false
     this.verticalEntered = false
@@ -178,6 +199,8 @@ export class ExamScoring {
       deductions: this.deductions,
       lastEventVi: this.lastEventVi,
       lastEventEn: this.lastEventEn,
+      failReasonVi: this.failReasonVi,
+      failReasonEn: this.failReasonEn,
       emergencyPhase: this.emergencyPhase,
       emergencyCountdown,
       waitingForTraffic: this.waitingForTraffic,
@@ -192,10 +215,36 @@ export class ExamScoring {
     this.lastEventEn = `-${points}pts: ${reasonEn}`
     if (immediateFail || this.score < PASS_THRESHOLD) {
       this.status = 'failed'
+      this.failReasonVi = immediateFail ? reasonVi : `Điểm dưới ${PASS_THRESHOLD}/100 (${reasonVi})`
+      this.failReasonEn = immediateFail ? reasonEn : `Score below ${PASS_THRESHOLD}/100 (${reasonEn})`
       this.voice?.announceDeduction(points, reasonVi, reasonEn)
       this.voice?.announceResult(false, this.score)
     } else {
       this.voice?.announceDeduction(points, reasonVi, reasonEn)
+    }
+  }
+
+  /** Lightweight 2D XZ check whether any of the 4 projected wheels touches a sensor line segment (with cooldown). */
+  private checkSensorLines2D(
+    key: string,
+    station: ExamStationId,
+    segments: readonly (readonly [number, number, number, number])[],
+    thresholdM: number,
+    reasonVi: string,
+    reasonEn: string,
+  ) {
+    const last = this.sensorCooldown.get(key) ?? -999
+    if (this.elapsedSec - last < 4.5) return
+    for (let w = 0; w < 4; w++) {
+      const wx = this.wheels2D[w * 2]!
+      const wz = this.wheels2D[w * 2 + 1]!
+      for (const [ax, az, bx, bz] of segments) {
+        if (distPointToSegment2D(wx, wz, ax, az, bx, bz) < thresholdM) {
+          this.sensorCooldown.set(key, this.elapsedSec)
+          this.deduct(5, station, reasonVi, reasonEn)
+          return
+        }
+      }
     }
   }
 
@@ -231,6 +280,8 @@ export class ExamScoring {
     }
     if (this.elapsedSec >= this.maxSec) {
       this.status = 'failed'
+      this.failReasonVi = 'Hết thời gian 18 phút'
+      this.failReasonEn = '18-minute time limit exceeded'
       this.lastEventVi = 'Hết thời gian 18 phút — Thi trượt'
       this.lastEventEn = '18-minute time limit exceeded — Failed'
       this.voice?.announceResult(false, this.score)
@@ -242,6 +293,45 @@ export class ExamScoring {
     const speedKmh = absSpeed * 3.6
     const hasPrev = Number.isFinite(this.prevX) && Number.isFinite(this.prevZ)
     const activeDt = this.waitingForTraffic ? 0 : dt
+
+    // Project all 4 wheel contact points onto 2D XZ plane (zero allocations!) for fast curb-mount & "ống hơi" sensor checks!
+    projectFourWheels2D(x, z, yaw, this.wheels2D)
+
+    // DIRECT-FAIL A: Leo vỉa hè (2D wheel inside curbed grass island OR chassis climbing curb outside Bài 3 Hill ramp!)
+    const onHillRamp = x >= 52.5 && x <= 63.5 && z >= -32.0 && z <= 12.0
+    let mountedCurb = !onHillRamp && pos.y > 0.34
+    if (!mountedCurb) {
+      for (let w = 0; w < 4; w++) {
+        if (isWheelOnGrassIsland2D(this.wheels2D[w * 2]!, this.wheels2D[w * 2 + 1]!, 0.30)) {
+          mountedCurb = true
+          break
+        }
+      }
+    }
+    if (mountedCurb) {
+      this.deduct(25, this.currentStation, 'Bánh xe leo lên vỉa hè — Thi trượt trực tiếp', 'Wheel mounted curb — Immediate Fail', true)
+      this.prevX = x
+      this.prevZ = z
+      return
+    }
+
+    // DIRECT-FAIL B: Đi sai trình tự bài thi (entered exclusive Trigger Zone of a later station before completing prerequisite!)
+    for (const tz of examSequenceTriggerZones) {
+      if (x >= tz.minX && x <= tz.maxX && z >= tz.minZ && z <= tz.maxZ) {
+        if (!this.completed.has(tz.requires) && !this.completed.has(tz.station)) {
+          this.deduct(
+            25,
+            tz.station,
+            `Đi sai trình tự bài thi: vào ${tz.labelVi} khi chưa hoàn thành ${tz.reqVi}`,
+            `Wrong exam sequence: entered ${tz.labelEn} before completing ${tz.reqEn}`,
+            true,
+          )
+          this.prevX = x
+          this.prevZ = z
+          return
+        }
+      }
+    }
 
     // 0. Authentic Vietnam Emergency Stop ("Tình huống khẩn cấp — Hazard H"):
     // Triggers once per run on the clean Northbound straight after Bài 7B (x ∈ [-1, 5.5], z ∈ [-24, -14])!
@@ -400,6 +490,9 @@ export class ExamScoring {
 
     // 4. Bài 4B — Đôi đũa gọn 7.5m & Chữ Z rộng 5.2m (Southbound x ∈ [23.2, 28.8], z ∈ [-32.0, -24.5], rails at x = 23.82 & 24.28)
     if (!this.completed.has('wheel-track-z')) {
+      if (z > -36.5 && z < -20.0 && x > 22.5 && x < 29.0) {
+        this.wheelTrackEntered = true
+      }
       if (z > -32.0 && z < -24.5 && x > 23.0 && x < 29.0 && !this.wheelTrackPenalized) {
         // Heading +Z (yaw ≈ 0): local (-0.74, 0, 0) rotated by yaw -> wx = x - 0.74 * cos(yaw)
         const rightWheelX = x - CAR_HALF_TRACK * Math.cos(yaw)
@@ -408,7 +501,7 @@ export class ExamScoring {
           this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track rails')
         }
       }
-      if (x <= 16.0 && x > 6.5 && z > -3.0 && z < 3.5) {
+      if (this.wheelTrackEntered && x <= 16.0 && x > 6.5 && z > -3.0 && z < 3.5) {
         this.completeStation('wheel-track-z', 'intersection', 'Qua bài 4B Chữ Z! Đi thẳng qua đèn tín hiệu ngã tư', 'Z-turn cleared! Go straight through the traffic light')
       }
     }
@@ -438,9 +531,12 @@ export class ExamScoring {
       this.completeStation('intersection', 's-curve', 'Qua ngã tư an toàn! Tiếp theo: Đường vòng 6B (Bo phải 180°)', 'Junction cleared! Next: S-Curve 6B')
     }
 
-    // 6. Bài 6B — Đường vòng quanh co (Hậu Giang S-curve: enter x ∈ [-43, -30], z ∈ [-26, -14], exit onto Southbound x ∈ [-11, 2], z ∈ [-19, -5])
+    // 6. Bài 6B — Đường vòng quanh co (Hậu Giang S-curve: AABB trigger activates lightweight 2D XZ "ống hơi" sensor check!)
     if (!this.completed.has('s-curve')) {
       if (x > -43 && x < -30 && z < -14 && z > -26) this.sCurveEntered = true
+      if (this.sCurveEntered && x > -43.5 && x < -9.0 && z > -30.0 && z < -13.0) {
+        this.checkSensorLines2D('s-curve-pipe', 's-curve', sCurveSensorSegments2D, 0.10, 'Bánh xe đè vạch ống hơi đường vòng chữ S', 'Wheel touched S-curve sensor pipe')
+      }
       if (this.sCurveEntered && x > -11 && x < 2 && z > -19 && z < -5) {
         this.completeStation('s-curve', 'vertical-parking', 'Qua vòng Chữ S 6B! Bo phải đi thẳng đèn đỏ vào Ghép dọc 7B', 'S-Curve 6B cleared! Turn right straight through signal to Vertical Parking 7B')
       }
@@ -466,6 +562,13 @@ export class ExamScoring {
           this.prevX = x
           this.prevZ = z
           return
+        }
+        // Lightweight 2D XZ wheel-vs-segment "ống hơi" sensor check ONLY while inside active vertical bay envelope!
+        if (bayReading?.kind === 'vertical' && bayReading.distanceM < 3.3 && Math.min(bayReading.leftCm, bayReading.rightCm, bayReading.backCm) < 10) {
+          const segs = baySensorSegments2D.get(bayReading.bayId)
+          if (segs) {
+            this.checkSensorLines2D(`bay-${bayReading.bayId}`, 'vertical-parking', segs, 0.08, 'Bánh xe đè vạch ống hơi chuồng ghép dọc', 'Wheel crossed vertical bay sensor pipe')
+          }
         }
       }
       if (bayReading?.kind === 'vertical' && bayReading.fullyInside && absSpeed < 0.25) {
@@ -560,6 +663,13 @@ export class ExamScoring {
           this.prevX = x
           this.prevZ = z
           return
+        }
+        // Lightweight 2D XZ wheel-vs-segment "ống hơi" sensor check ONLY while inside active parallel bay envelope!
+        if (nearScoredBay && bayReading.distanceM < 3.4 && Math.min(bayReading.leftCm, bayReading.rightCm, bayReading.backCm) < 10) {
+          const segs = baySensorSegments2D.get(bayReading.bayId)
+          if (segs) {
+            this.checkSensorLines2D(`bay-${bayReading.bayId}`, 'parallel-parking', segs, 0.08, 'Bánh xe đè vạch ống hơi chuồng ghép ngang', 'Wheel crossed parallel bay sensor pipe')
+          }
         }
       }
       if (nearScoredBay && bayReading.fullyInside && absSpeed < 0.25) {

@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from 'three'
+import { CatmullRomCurve3, Quaternion, Vector3 } from 'three'
 
 export type ExamStationId =
   | 'start'
@@ -269,6 +269,181 @@ export interface BayHelperReading {
   fullyInside: boolean
   distanceM: number
 }
+
+export interface GrassIslandSpec {
+  cx: number
+  cz: number
+  w: number
+  d: number
+  decorate?: boolean
+}
+
+export interface AabbTriggerZone {
+  station: ExamStationId
+  requires: ExamStationId
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+  labelVi: string
+  labelEn: string
+  reqVi: string
+  reqEn: string
+}
+
+/**
+ * Single source of truth for all curbed grass islands inside the exam grounds.
+ * Shared by ExamGrounds (3D curbs + landscaping) and ExamScoring (lightweight 2D curb-mount detection).
+ */
+export const examGrassIslands: readonly GrassIslandSpec[] = [
+  // 1. Top-Right islands framing Bài 4B Z-turn & Crossroads 5 NE corner
+  { cx: 13.5, cz: -21.3, w: 17.0, d: 35.4 },
+  { cx: 40.7, cz: -30.4, w: 24.6, d: 17.2 },
+  { cx: 30.3, cz: -8.9, w: 13.8, d: 10.6 },
+  { cx: 48.9, cz: -4.2, w: 8.2, d: 33.4 },
+  { cx: 37.8, cz: 8.4, w: 12.4, d: 8.4 },
+  // 2. Top-Left islands framing Bài 6B Hậu Giang S-curve & B1 lane
+  { cx: -28.8, cz: -35.0, w: 47.2, d: 8.4 },
+  { cx: -26.8, cz: -9.2, w: 24.4, d: 6.0 },
+  { cx: -23.5, cz: -16.8, w: 8.4, d: 7.6 },
+  { cx: -41.0, cz: -25.6, w: 9.0, d: 7.6 },
+  { cx: -8.8, cz: -26.0, w: 5.4, d: 7.0 },
+  // 3. Bottom-Left islands framing the 2 parallel staggered vertical parking courts
+  { cx: -28.8, cz: 9.9, w: 47.2, d: 5.4 },
+  { cx: -48.0, cz: 30.2, w: 12.0, d: 19.2 },
+  { cx: -29.9, cz: 25.9, w: 9.6, d: 10.6 },
+  { cx: -27.0, cz: 33.0, w: 3.8, d: 3.6, decorate: false },
+  { cx: -20.4, cz: 37.8, w: 28.4, d: 4.0 },
+  { cx: -12.0, cz: 24.1, w: 11.4, d: 7.0 },
+  { cx: -9.1, cz: 29.4, w: 5.6, d: 3.6, decorate: false },
+  { cx: -12.0, cz: 33.5, w: 11.4, d: 4.6 },
+  // 4. South-Center medians framing Bài 10B & Bài 11 Finish
+  { cx: 5.7, cz: 24.9, w: 2.2, d: 28.2 },
+  { cx: 18.9, cz: 26.2, w: 3.0, d: 25.4 },
+  { cx: 21.8, cz: 16.0, w: 2.6, d: 5.0 },
+  { cx: 21.8, cz: 32.2, w: 2.6, d: 13.4 },
+]
+
+/** Exclusive AABB Trigger Zones for wrong-sequence ("Đi sai trình tự bài thi") direct-fail checks. */
+export const examSequenceTriggerZones: readonly AabbTriggerZone[] = [
+  { station: 'wheel-track-z', requires: 'hill-start', minX: 23.2, maxX: 27.4, minZ: -36.0, maxZ: -22.0, labelVi: 'Bài 4 (Đôi đũa)', labelEn: 'Station 4 (Wheel Track)', reqVi: 'Bài 3 (Dốc Đề-pa)', reqEn: 'Station 3 (Hill Start)' },
+  { station: 'intersection', requires: 'wheel-track-z', minX: -4.2, maxX: 4.2, minZ: -2.2, maxZ: 6.2, labelVi: 'Bài 5 (Ngã tư)', labelEn: 'Station 5 (Junction)', reqVi: 'Bài 4 (Đôi đũa & Chữ Z)', reqEn: 'Station 4 (Wheel Track & Z)' },
+  { station: 's-curve', requires: 'intersection', minX: -40.0, maxX: -14.0, minZ: -28.0, maxZ: -15.0, labelVi: 'Bài 6 (Chữ S)', labelEn: 'Station 6 (S-Curve)', reqVi: 'Bài 5 (Ngã tư)', reqEn: 'Station 5 (Junction)' },
+  { station: 'vertical-parking', requires: 's-curve', minX: -41.5, maxX: -18.2, minZ: 23.0, maxZ: 39.0, labelVi: 'Bài 7 (Ghép dọc)', labelEn: 'Station 7 (Vertical Bay)', reqVi: 'Bài 6 (Chữ S)', reqEn: 'Station 6 (S-Curve)' },
+  { station: 'rail-crossing', requires: 'vertical-parking', minX: -26.0, maxX: -12.0, minZ: -48.5, maxZ: -40.5, labelVi: 'Bài 8 (Đường sắt)', labelEn: 'Station 8 (Railway)', reqVi: 'Bài 7 (Ghép dọc)', reqEn: 'Station 7 (Vertical Bay)' },
+  { station: 'speed-change', requires: 'rail-crossing', minX: -62.0, maxX: -54.5, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
+  { station: 'parallel-parking', requires: 'speed-change', minX: 9.5, maxX: 17.5, minZ: 19.0, maxZ: 37.5, labelVi: 'Bài 10 (Ghép ngang)', labelEn: 'Station 10 (Parallel Bay)', reqVi: 'Bài 9 (Tăng tốc)', reqEn: 'Station 9 (Speed Change)' },
+  { station: 'finish', requires: 'parallel-parking', minX: 24.5, maxX: 32.5, minZ: 35.0, maxZ: 40.5, labelVi: 'Bài 11 (Kết thúc)', labelEn: 'Station 11 (Finish)', reqVi: 'Bài 10 (Ghép ngang)', reqEn: 'Station 10 (Parallel Bay)' },
+]
+
+/** Exact Corolla/Vios 4-wheel offsets matching viosSpec.wheels ([FL, FR, RL, RR]). */
+const WHEEL_OFFSETS_2D: readonly [number, number][] = [
+  [0.74, 1.253],
+  [-0.74, 1.253],
+  [0.74, -1.293],
+  [-0.74, -1.293],
+]
+
+/** Zero-allocation 2D XZ projection of all 4 wheel contact points into `out` (8 floats: x0,z0..x3,z3). */
+export function projectFourWheels2D(x: number, z: number, yaw: number, out: Float64Array) {
+  const cos = Math.cos(yaw)
+  const sin = Math.sin(yaw)
+  for (let i = 0; i < 4; i++) {
+    const [lx, lz] = WHEEL_OFFSETS_2D[i]!
+    out[i * 2] = x + lx * cos + lz * sin
+    out[i * 2 + 1] = z - lx * sin + lz * cos
+  }
+}
+
+/** Fast 2D point-to-segment distance on the XZ plane (zero heap allocations). */
+export function distPointToSegment2D(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
+  const vx = bx - ax
+  const vz = bz - az
+  const lenSq = vx * vx + vz * vz
+  if (lenSq < 1e-8) return Math.hypot(px - ax, pz - az)
+  let t = ((px - ax) * vx + (pz - az) * vz) / lenSq
+  if (t < 0) t = 0
+  else if (t > 1) t = 1
+  return Math.hypot(px - (ax + t * vx), pz - (az + t * vz))
+}
+
+/** Checks whether a projected 2D wheel point climbed inside any curbed grass island AABB (margin avoids false curb-brush hits). */
+export function isWheelOnGrassIsland2D(wx: number, wz: number, inset = 0.28): boolean {
+  for (const isl of examGrassIslands) {
+    const hw = isl.w / 2 - inset
+    const hd = isl.d / 2 - inset
+    if (hw <= 0 || hd <= 0) continue
+    if (wx >= isl.cx - hw && wx <= isl.cx + hw && wz >= isl.cz - hd && wz <= isl.cz + hd) {
+      return true
+    }
+  }
+  return false
+}
+
+export type Segment2D = readonly [number, number, number, number]
+
+/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 6B Hậu Giang S-Curve (±2.12m inner pipes). */
+export const sCurveSensorSegments2D: readonly Segment2D[] = (() => {
+  const curve = new CatmullRomCurve3(sCurveControlPoints.map(([x, z]) => new Vector3(x, 0, z)))
+  const steps = 32
+  const halfInner = 2.12
+  const left: [number, number][] = []
+  const right: [number, number][] = []
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const p = curve.getPoint(t)
+    const tg = curve.getTangent(t)
+    const nx = -tg.z, nz = tg.x
+    const nLen = Math.hypot(nx, nz) || 1
+    const ox = (nx / nLen) * halfInner
+    const oz = (nz / nLen) * halfInner
+    left.push([p.x + ox, p.z + oz])
+    right.push([p.x - ox, p.z - oz])
+  }
+  const segs: Segment2D[] = []
+  for (let i = 0; i < steps; i++) {
+    const l0 = left[i]!, l1 = left[i + 1]!
+    const r0 = right[i]!, r1 = right[i + 1]!
+    segs.push([l0[0], l0[1], l1[0], l1[1]])
+    segs.push([r0[0], r0[1], r1[0], r1[1]])
+  }
+  return segs
+})()
+
+/** Precomputed 2D XZ inner black rubber sensor pipe ("ống hơi") segments for every scored parking bay. */
+export const baySensorSegments2D: ReadonlyMap<string, readonly Segment2D[]> = (() => {
+  const map = new Map<string, readonly Segment2D[]>()
+  for (const bay of examParkingBays) {
+    if (bay.practiceOnly) continue
+    const cos = Math.cos(bay.yaw), sin = Math.sin(bay.yaw)
+    const toW = (lx: number, lz: number): [number, number] => [
+      bay.cx + lx * cos + lz * sin,
+      bay.cz - lx * sin + lz * cos,
+    ]
+    const hw = bay.width / 2
+    const hd = bay.depth / 2
+    if (bay.kind === 'vertical') {
+      const fl = toW(hw, hd), fr = toW(-hw, hd), bl = toW(hw, -hd), br = toW(-hw, -hd)
+      map.set(bay.id, [
+        [bl[0], bl[1], fl[0], fl[1]],
+        [br[0], br[1], fr[0], fr[1]],
+        [bl[0], bl[1], br[0], br[1]],
+      ])
+    } else {
+      const isLeft = bay.side === 'left'
+      const backX = isLeft ? hw : -hw
+      const mouthX = isLeft ? -hw : hw
+      const bF = toW(backX, hd), bR = toW(backX, -hd)
+      const mF = toW(mouthX, hd), mR = toW(mouthX, -hd)
+      map.set(bay.id, [
+        [bF[0], bF[1], bR[0], bR[1]],
+        [mF[0], mF[1], bF[0], bF[1]],
+        [mR[0], mR[1], bR[0], bR[1]],
+      ])
+    }
+  }
+  return map
+})()
 
 export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperReading | undefined {
   let bestBay: ParkingBayZone | undefined

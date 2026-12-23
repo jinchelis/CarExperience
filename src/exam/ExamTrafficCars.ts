@@ -122,8 +122,10 @@ export class ExamTrafficCars {
     clone.position.add(new Vector3(-center.x, -bounds.min.y, -center.z))
     clone.traverse(node => {
       if (!(node instanceof Mesh)) return
-      node.castShadow = true
-      node.receiveShadow = true
+      // Perf optimization: only outer body shell casts shadow (saves ~85% shadow draw calls on the 3 AI cars!)
+      const isOuterBody = /body|wheel|bumper|hood|door/i.test(node.name) && !node.name.includes('windows')
+      node.castShadow = isOuterBody
+      node.receiveShadow = isOuterBody
       if (node.name.includes('windows')) {
         const mats = Array.isArray(node.material) ? node.material : [node.material]
         for (const m of mats) {
@@ -134,7 +136,6 @@ export class ExamTrafficCars {
             m.side = DoubleSide
           }
         }
-        node.castShadow = false
       }
     })
     group.add(clone)

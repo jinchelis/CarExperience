@@ -1,3 +1,4 @@
+import type { CarState, GearPosition } from '../car/CarState.ts'
 import type { ExamStationId } from '../world/ExamCourseData.ts'
 import type { Language } from '../ui/i18n.ts'
 
@@ -74,6 +75,10 @@ export class ExamVoice implements ExamVoiceOutput {
   private ctx?: AudioContext
   private preferredViVoice?: SpeechSynthesisVoice
   private preferredEnVoice?: SpeechSynthesisVoice
+  private lastBlinkPulse = false
+  private lastGear?: GearPosition
+  private lastHandbrake?: boolean
+  private reverseBeepTimer = 0
 
   constructor(language: Language = 'vi') {
     this.language = language
@@ -154,6 +159,68 @@ export class ExamVoice implements ExamVoiceOutput {
     if (this.muted) return
     this.tone(440, 0, 0.20, 0.14, 'triangle')
     this.tone(880, 0, 0.18, 0.05, 'sine')
+  }
+
+  /** Authentic automotive turn-signal relay click ("tách-tốc") synchronized with blinker flash! */
+  playBlinkerClick(high: boolean) {
+    if (this.muted) return
+    this.tone(high ? 1320 : 940, 0, 0.022, 0.09, 'triangle')
+    this.tone(high ? 620 : 460, 0.004, 0.018, 0.05, 'sine')
+  }
+
+  /** Mechanical P/R/N/D gear-selector click ("cạch") + classic cabin reverse chime on R! */
+  playGearShift(gear: GearPosition) {
+    if (this.muted) return
+    this.tone(240, 0, 0.045, 0.13, 'triangle')
+    this.tone(680, 0.012, 0.032, 0.08, 'sine')
+    if (gear === 'R') {
+      this.tone(1046.5, 0.06, 0.11, 0.085, 'sine')
+    }
+  }
+
+  /** Subtle mechanical handbrake ratchet pull / release click. */
+  playHandbrakeClick(engaged: boolean) {
+    if (this.muted) return
+    if (engaged) {
+      this.tone(720, 0, 0.025, 0.07, 'triangle')
+      this.tone(880, 0.032, 0.025, 0.07, 'triangle')
+      this.tone(1040, 0.064, 0.03, 0.08, 'triangle')
+    } else {
+      this.tone(540, 0, 0.04, 0.08, 'triangle')
+      this.tone(360, 0.025, 0.04, 0.06, 'sine')
+    }
+  }
+
+  /** Synchronizes audible turn-signal relay, P/R/N/D gear shift clunks, reverse cabin beep & handbrake clicks every frame. */
+  updateCabinSounds(dt: number, state: CarState) {
+    if (this.muted || !Number.isFinite(dt) || dt <= 0) return
+    if (this.lastGear !== undefined && this.lastGear !== state.gear) {
+      this.playGearShift(state.gear)
+      this.reverseBeepTimer = 0.85
+    }
+    this.lastGear = state.gear
+
+    if (this.lastHandbrake !== undefined && this.lastHandbrake !== state.handbrake) {
+      this.playHandbrakeClick(state.handbrake)
+    }
+    this.lastHandbrake = state.handbrake
+
+    const blinkerActive = state.leftIndicator || state.rightIndicator || state.hazardLights
+    if (blinkerActive && state.blinkOn !== this.lastBlinkPulse) {
+      this.playBlinkerClick(state.blinkOn)
+    }
+    this.lastBlinkPulse = blinkerActive ? state.blinkOn : false
+
+    // Subtle Toyota-style reverse cabin beep every 1.05s while in R gear
+    if (state.gear === 'R' && !state.handbrake) {
+      this.reverseBeepTimer -= dt
+      if (this.reverseBeepTimer <= 0) {
+        this.reverseBeepTimer = 1.05
+        this.tone(1046.5, 0, 0.095, 0.06, 'sine')
+      }
+    } else {
+      this.reverseBeepTimer = 0.7
+    }
   }
 
   private speak(textVi: string, textEn: string, interrupt = true) {

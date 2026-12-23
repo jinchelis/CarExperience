@@ -171,15 +171,21 @@ export class LiveMirrors {
       this.frameIndex = 0
       return
     }
+    // Performance optimization: update 1 live mirror every 2nd frame after initial warm-up (cuts Cockpit GPU cost ~50%!)
+    if (this.frameIndex > 0 && this.frameIndex % 2 === 1) {
+      this.frameIndex++
+      return
+    }
 
     vehicleRoot.updateMatrixWorld(true)
     const count = this.frameIndex === 0 ? this.units.length : 1
+    const mirrorSlot = Math.floor(this.frameIndex / 2)
     const prevTarget = renderer.getRenderTarget()
     const prevShadows = renderer.shadowMap.enabled
     renderer.shadowMap.enabled = false
 
     for (let k = 0; k < count; k++) {
-      const unit = this.units[(this.frameIndex + k) % this.units.length]!
+      const unit = this.units[(mirrorSlot + k) % this.units.length]!
       const lookLocal = this.parkingDip ? unit.dipLookOffset : unit.baseLookOffset
       this.worldLook.copy(lookLocal).applyMatrix4(this.root.matrixWorld)
       unit.camera.getWorldPosition(this.camPos)

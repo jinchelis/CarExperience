@@ -12,41 +12,57 @@ export class TrainingSteering {
   target = 0
   /** Current animated target when performing a smooth 1-tap straighten or full-lock sweep. */
   private autoTarget?: number
-  /** Wheel turn rate when holding A/D: ~1.05 norm/s (~567 deg/s, ~0.95s center to full lock). */
-  readonly keyTurnRate = 1.05
+  /** Progressive hold timer so short taps make micro-adjustments while holding spins briskly like real hand-over-hand steering! */
+  private holdDuration = 0
+  private lastKeyAxis = 0
+  /** Base & peak wheel turn rates: starts gentle (0.58 norm/s), ramps smoothly to 1.22 norm/s (~1.1s center-to-lock). */
+  readonly minKeyTurnRate = 0.58
+  readonly maxKeyTurnRate = 1.22
   /** Faster sweep rate for 1-tap Straighten or Full Lock. */
-  readonly quickSweepRate = 2.4
+  readonly quickSweepRate = 2.2
 
   /** Called every physics step (dt = 1/60). Returns normalized steeringInput [-1..1]. */
   update(dt: number, keyAxis: number, speedMs: number, holdMode: boolean): number {
     if (!holdMode) {
       this.autoTarget = undefined
+      this.holdDuration = 0
       this.target = keyAxis
       return keyAxis
     }
 
     if (keyAxis !== 0) {
       this.autoTarget = undefined
-      this.target = MathUtils.clamp(this.target + keyAxis * this.keyTurnRate * dt, -1, 1)
-    } else if (this.autoTarget !== undefined) {
-      const diff = this.autoTarget - this.target
-      const step = this.quickSweepRate * dt
-      if (Math.abs(diff) <= step) {
-        this.target = this.autoTarget
-        this.autoTarget = undefined
-      } else {
-        this.target += Math.sign(diff) * step
-      }
+      if (keyAxis !== this.lastKeyAxis) this.holdDuration = 0
+      this.holdDuration = Math.min(0.32, this.holdDuration + dt)
+      const ramp = this.holdDuration / 0.32
+      // Smooth ease-in curve: precise micro-nudges on tap, realistic brisk hand-over-hand spin on hold!
+      const rate = this.minKeyTurnRate + (this.maxKeyTurnRate - this.minKeyTurnRate) * (ramp * ramp * (3 - 2 * ramp))
+      // Slightly heavier steering at speed (real EPS speed-sensitive feel!)
+      const speedWeight = 1 - Math.min(0.28, Math.abs(speedMs) / 22)
+      this.target = MathUtils.clamp(this.target + keyAxis * rate * speedWeight * dt, -1, 1)
     } else {
-      // Real-world caster effect: zero self-centering when stationary or creeping (< 8 km/h = 2.22 m/s),
-      // gentle progressive self-centering at normal road speed so straight driving feels natural.
-      const absSpeed = Math.abs(speedMs)
-      if (absSpeed > 2.22 && Math.abs(this.target) > 1e-4) {
-        const casterStrength = Math.min(1, (absSpeed - 2.22) / 7) * 0.85
-        this.target = MathUtils.damp(this.target, 0, casterStrength, dt)
-        if (Math.abs(this.target) < 0.008) this.target = 0
+      this.holdDuration = 0
+      if (this.autoTarget !== undefined) {
+        const diff = this.autoTarget - this.target
+        const step = this.quickSweepRate * dt
+        if (Math.abs(diff) <= step) {
+          this.target = this.autoTarget
+          this.autoTarget = undefined
+        } else {
+          this.target += Math.sign(diff) * step
+        }
+      } else {
+        // Real-world caster effect: zero self-centering when stationary or slow bay-parking creep (< 5.8 km/h = 1.6 m/s),
+        // realistic progressive self-centering when rolling on roads so the wheel unwinds naturally out of turns!
+        const absSpeed = Math.abs(speedMs)
+        if (absSpeed > 1.6 && Math.abs(this.target) > 1e-4) {
+          const casterStrength = Math.min(2.1, ((absSpeed - 1.6) / 5.5) * 1.45)
+          this.target = MathUtils.damp(this.target, 0, casterStrength, dt)
+          if (Math.abs(this.target) < 0.008) this.target = 0
+        }
       }
     }
+    this.lastKeyAxis = keyAxis
 
     return this.target
   }

@@ -82,17 +82,9 @@ export class DrivingInput {
       return
     }
     // Training-mode shortcuts:
-    // 1/2/3/4 = P/R/N/D, ArrowUp/Down = shift P/R/N/D, Space = handbrake,
+    // ArrowUp/Down (or on-screen P/R/N/D buttons) = shift P/R/N/D, Space = handbrake,
     // F = straighten wheel, Shift+A/D = full lock, Z/V = hold to glance at Left B-pillar / Right mirror
     if (this.state.trainingMode) {
-      if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4') {
-        e.preventDefault()
-        if (!e.repeat) {
-          const map: Record<string, GearPosition> = { Digit1: 'P', Digit2: 'R', Digit3: 'N', Digit4: 'D' }
-          this.state.setGear(map[e.code]!)
-        }
-        return
-      }
       if (e.code === 'KeyZ' || e.code === 'KeyV') {
         e.preventDefault()
         if (!e.repeat) this.onQuickLook?.(e.code === 'KeyZ' ? 'left-bpillar' : 'right-mirror')

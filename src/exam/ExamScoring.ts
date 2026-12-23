@@ -45,8 +45,8 @@ const redLightGates: readonly RedLightGate[] = [
   { id: 'stop-int-n', axis: 'z', linePos: -3.8, dir: 1, minPerp: -4.2, maxPerp: 4.2 },
   { id: 'stop-int-e', axis: 'x', linePos: 5.8, dir: -1, minPerp: -2.2, maxPerp: 6.2 },
   { id: 'stop-int-w', axis: 'x', linePos: -5.8, dir: 1, minPerp: -2.2, maxPerp: 6.2 },
-  // Bài 10B exit traffic light (compact junction!)
-  { id: 'stop-parallel-exit', axis: 'z', linePos: 9.8, dir: -1, minPerp: 6.5, maxPerp: 15.0 },
+  // Bài 10B exit traffic light (aligned with rightward-shifted lane x = +12.2!)
+  { id: 'stop-parallel-exit', axis: 'z', linePos: 9.8, dir: -1, minPerp: 7.5, maxPerp: 16.8 },
 ]
 
 /**
@@ -404,8 +404,8 @@ export class ExamScoring {
       }
     }
 
-    // 11. Bài 11 — Kết thúc (Southbound Finish straight x ∈ [21.5, 30.5], heading +Z across z = +26.0)
-    if (!this.completed.has('finish') && x > 21.5 && x < 30.5 && z >= 26.0 && (!hasPrev || this.prevZ < 26.0)) {
+    // 11. Bài 11 — Kết thúc (Southbound Finish straight shifted right to x = 28.5, x ∈ [23.0, 34.0], heading +Z across z = +26.0)
+    if (!this.completed.has('finish') && x > 23.0 && x < 34.0 && z >= 26.0 && (!hasPrev || this.prevZ < 26.0)) {
       if (!state.rightIndicator) {
         this.deduct(5, 'finish', 'Không bật xi-nhan phải khi qua vạch kết thúc', 'No right turn signal at Finish line')
       }

@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Material, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SpotLight, SRGBColorSpace, Vector3 } from 'three'
+import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Material, MathUtils, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SpotLight, SRGBColorSpace, Vector3 } from 'three'
 import type { CarState } from './CarState.ts'
 import { viosSpec } from './DrivingConfig.ts'
 import { LiveMirrors } from './LiveMirrors.ts'
@@ -10,10 +10,12 @@ export interface WheelRenderPose {
   contact: boolean
 }
 
+const UP_AXIS = new Vector3(0, 1, 0)
+
 /**
- * Lightweight zero-MB procedural 3D seated driver positioned for the Corolla E180 driver seat
- * (eyes around x=+0.345, y=1.135, z=-0.05; hands gripping the steering wheel at z=+0.51).
- * Shared by both the player's car (hidden in Cockpit view) and the AI training sedans!
+ * Lightweight zero-MB procedural 3D seated driver with anatomically connected joints
+ * (two-point bone placement guarantees shoulders -> elbows -> hands on steering wheel rim
+ * stay 100% seamless from every exterior camera angle!).
  */
 export function createSeatedDriver(shirtHex = 0x26466d): { group: Group; geometries: BufferGeometry[]; materials: Material[] } {
   const group = new Group()
@@ -32,35 +34,54 @@ export function createSeatedDriver(shirtHex = 0x26466d): { group: Group; geometr
     mesh.position.set(...pos)
     if (rot) mesh.rotation.set(...rot)
     if (scale) mesh.scale.set(...scale)
-    mesh.castShadow = true
+    mesh.castShadow = false
     mesh.receiveShadow = true
     group.add(mesh)
     return mesh
   }
 
-  const dx = 0.345 // Driver seat X center (left-hand drive: +X = driver side)
+  /** Connects two 3D points seamlessly with a tapered cylinder limb (eliminates misaligned/floating arms!). */
+  const addLimb = (start: Vector3, end: Vector3, rStart: number, rEnd: number, mat: Material) => {
+    const dir = new Vector3().subVectors(end, start)
+    const len = dir.length()
+    if (len < 1e-4) return
+    const geo = new CylinderGeometry(rEnd, rStart, len, 10)
+    geometries.push(geo)
+    const mesh = new Mesh(geo, mat)
+    mesh.position.copy(start).add(end).multiplyScalar(0.5)
+    mesh.quaternion.setFromUnitVectors(UP_AXIS, dir.normalize())
+    mesh.castShadow = false
+    mesh.receiveShadow = true
+    group.add(mesh)
+  }
 
-  // Thighs & hips seated on cushion
-  addPart(new BoxGeometry(0.36, 0.14, 0.42), pantsMat, [dx, 0.56, 0.08])
+  const dx = 0.345 // Corolla E180 left-hand drive seat X center (+X = driver side)
 
-  // Torso (slightly reclined -11° against backrest)
-  addPart(new BoxGeometry(0.36, 0.42, 0.20), shirtMat, [dx, 0.81, -0.07], [-0.18, 0, 0])
-  // Shoulders capsule
-  addPart(new CylinderGeometry(0.085, 0.085, 0.40, 10), shirtMat, [dx, 0.96, -0.09], [0, 0, Math.PI / 2])
-
-  // Neck, head & hair
-  addPart(new CylinderGeometry(0.048, 0.055, 0.09, 10), skinMat, [dx, 1.03, -0.06])
-  addPart(new SphereGeometry(0.096, 14, 12), skinMat, [dx, 1.135, -0.045], undefined, [0.92, 1.08, 1.0])
-  addPart(new SphereGeometry(0.10, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, [dx, 1.155, -0.065], [-0.28, 0, 0], [0.94, 1.04, 1.02])
-
-  // Arms reaching forward to grip steering wheel rim at (0.3425 ± 0.16, 0.86, 0.51)
+  // Seated hips & thighs resting cleanly on cushion
+  addPart(new BoxGeometry(0.35, 0.13, 0.38), pantsMat, [dx, 0.56, 0.06])
   for (const side of [-1, 1]) {
-    // Upper arm (shoulder -> elbow)
-    addPart(new CylinderGeometry(0.045, 0.040, 0.28, 8), shirtMat, [dx + side * 0.195, 0.88, 0.05], [1.05, 0, side * 0.10])
-    // Forearm (elbow -> wrist near wheel rim)
-    addPart(new CylinderGeometry(0.036, 0.032, 0.28, 8), skinMat, [dx + side * 0.18, 0.84, 0.31], [1.46, -side * 0.14, 0])
-    // Hand gripping rim
-    addPart(new SphereGeometry(0.042, 8, 8), skinMat, [dx + side * 0.155, 0.865, 0.47])
+    addLimb(new Vector3(dx + side * 0.10, 0.58, 0.06), new Vector3(dx + side * 0.11, 0.55, 0.38), 0.072, 0.058, pantsMat)
+  }
+
+  // Smooth reclined torso + shoulders + collar
+  addLimb(new Vector3(dx, 0.60, -0.04), new Vector3(dx, 0.96, -0.105), 0.145, 0.155, shirtMat)
+  addPart(new CylinderGeometry(0.082, 0.082, 0.34, 10), shirtMat, [dx, 0.955, -0.10], [0, 0, Math.PI / 2])
+
+  // Neck, well-proportioned head & hair cap
+  addLimb(new Vector3(dx, 0.97, -0.095), new Vector3(dx, 1.07, -0.075), 0.054, 0.048, skinMat)
+  addPart(new SphereGeometry(0.094, 14, 12), skinMat, [dx, 1.145, -0.055], undefined, [0.90, 1.08, 0.98])
+  addPart(new SphereGeometry(0.098, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, [dx, 1.165, -0.072], [-0.26, 0, 0], [0.92, 1.03, 1.02])
+
+  // Anatomically connected arms: Shoulder -> Elbow -> Wrist -> Hand gripping steering wheel rim at z ≈ 0.46!
+  for (const side of [-1, 1]) {
+    const shoulder = new Vector3(dx + side * 0.165, 0.945, -0.09)
+    const elbow = new Vector3(dx + side * 0.195, 0.77, 0.14)
+    const wrist = new Vector3(dx + side * 0.155, 0.855, 0.455)
+    addPart(new SphereGeometry(0.052, 8, 8), shirtMat, [shoulder.x, shoulder.y, shoulder.z])
+    addLimb(shoulder, elbow, 0.048, 0.040, shirtMat)
+    addPart(new SphereGeometry(0.041, 8, 8), shirtMat, [elbow.x, elbow.y, elbow.z])
+    addLimb(elbow, wrist, 0.038, 0.030, skinMat)
+    addPart(new SphereGeometry(0.038, 8, 8), skinMat, [wrist.x, wrist.y, wrist.z])
   }
 
   return { group, geometries, materials }
@@ -85,6 +106,11 @@ export class PracticeSedanRig {
   private readonly steeringAxis = new Vector3(0, -0.2249, 0.9744).normalize()
   private readonly headBeams: SpotLight[] = []
   private readonly driverGroup: Group
+  private leftSignalMat!: MeshStandardMaterial
+  private rightSignalMat!: MeshStandardMaterial
+  private brakeLightMat!: MeshStandardMaterial
+  private reverseLightMat!: MeshStandardMaterial
+  private visualSteer = 0
   private readonly ownedGeometries: BufferGeometry[] = []
   private readonly ownedMaterials: Material[] = []
   private readonly ownedTextures: CanvasTexture[] = []
@@ -123,6 +149,7 @@ export class PracticeSedanRig {
     this.rigSteeringWheel(model)
     this.addDrivingSchoolSign()
     this.addHeadlightBeams()
+    this.addSignalAndTailLights()
 
     // Lightweight 3D seated driver (visible in Follow/Overview, auto-hidden in Cockpit view!)
     const driver = createSeatedDriver(0x1f497d)
@@ -272,7 +299,42 @@ export class PracticeSedanRig {
     }
   }
 
-  update(state: CarState, wheelPoses: readonly WheelRenderPose[]) {
+  /** Crisp exterior amber turn signals (front/rear/mirror repeaters), red brake lights & white reverse lights! */
+  private addSignalAndTailLights() {
+    this.leftSignalMat = new MeshStandardMaterial({ color: 0x5c3608, emissive: 0xff9d00, emissiveIntensity: 0, roughness: 0.25 })
+    this.rightSignalMat = new MeshStandardMaterial({ color: 0x5c3608, emissive: 0xff9d00, emissiveIntensity: 0, roughness: 0.25 })
+    this.brakeLightMat = new MeshStandardMaterial({ color: 0x5c0e0e, emissive: 0xff1e1e, emissiveIntensity: 0, roughness: 0.25 })
+    this.reverseLightMat = new MeshStandardMaterial({ color: 0x8b9198, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.2 })
+    this.ownedMaterials.push(this.leftSignalMat, this.rightSignalMat, this.brakeLightMat, this.reverseLightMat)
+
+    const addLamp = (pos: [number, number, number], size: [number, number, number], mat: Material) => {
+      const geo = new BoxGeometry(...size)
+      this.ownedGeometries.push(geo)
+      const m = new Mesh(geo, mat)
+      m.position.set(...pos)
+      this.root.add(m)
+    }
+
+    // Left (+X) & Right (-X) amber turn signals tucked flush into headlight corners, taillights & mirror caps
+    addLamp([0.69, 0.66, 1.88], [0.12, 0.055, 0.06], this.leftSignalMat)
+    addLamp([0.68, 0.78, -2.01], [0.14, 0.055, 0.05], this.leftSignalMat)
+    addLamp([0.90, 0.94, 0.60], [0.04, 0.024, 0.075], this.leftSignalMat)
+
+    addLamp([-0.69, 0.66, 1.88], [0.12, 0.055, 0.06], this.rightSignalMat)
+    addLamp([-0.68, 0.78, -2.01], [0.14, 0.055, 0.05], this.rightSignalMat)
+    addLamp([-0.90, 0.94, 0.60], [0.04, 0.024, 0.075], this.rightSignalMat)
+
+    // Red brake lights tucked flush into taillight housing & inside top rear glass
+    addLamp([0.58, 0.83, -2.04], [0.18, 0.06, 0.04], this.brakeLightMat)
+    addLamp([-0.58, 0.83, -2.04], [0.18, 0.06, 0.04], this.brakeLightMat)
+    addLamp([0.0, 1.10, -1.52], [0.24, 0.028, 0.03], this.brakeLightMat)
+
+    // White reverse backup lights tucked flush (active in R gear)
+    addLamp([0.40, 0.82, -2.06], [0.12, 0.05, 0.04], this.reverseLightMat)
+    addLamp([-0.40, 0.82, -2.06], [0.12, 0.05, 0.04], this.reverseLightMat)
+  }
+
+  update(state: CarState, wheelPoses: readonly WheelRenderPose[], dt = 1 / 60) {
     for (let i = 0; i < Math.min(this.wheelPivots.length, wheelPoses.length); i++) {
       const pivot = this.wheelPivots[i]!
       const pose = wheelPoses[i]!
@@ -282,9 +344,17 @@ export class PracticeSedanRig {
       pivot.spin.rotation.x = pose.rotation
     }
 
-    // Rotate cleanly around exact steering column normal (+steering = counter-clockwise left turn)
-    const wheelAngleRad = -state.steering * (viosSpec.steeringWheelMaxDeg * Math.PI / 180)
+    // Silky-smooth realistic steering wheel rotation around exact column normal (±540° = ±1.5 turns)
+    this.visualSteer = MathUtils.damp(this.visualSteer, state.steering, 14, Math.min(dt, 0.05))
+    const wheelAngleRad = -this.visualSteer * (viosSpec.steeringWheelMaxDeg * Math.PI / 180)
     this.steeringPivot.quaternion.setFromAxisAngle(this.steeringAxis, wheelAngleRad)
+
+    // Live turn signals, brake lights & reverse lights on the Corolla body!
+    const blinkOn = state.blinkOn
+    this.leftSignalMat.emissiveIntensity = (state.leftIndicator || state.hazardLights) && blinkOn ? 3.8 : 0
+    this.rightSignalMat.emissiveIntensity = (state.rightIndicator || state.hazardLights) && blinkOn ? 3.8 : 0
+    this.brakeLightMat.emissiveIntensity = state.brake > 0.06 || state.handbrake ? 3.2 : 0.18
+    this.reverseLightMat.emissiveIntensity = state.gear === 'R' ? 3.0 : 0
 
     for (const beam of this.headBeams) beam.intensity = state.headlights ? 16 : 0
   }

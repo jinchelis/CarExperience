@@ -90,7 +90,8 @@ physics.dispose()
 
 // 3. Exam Course Data (Image 1 & Image 2 layout), Gentle Hill, 180° S-curve & Bay Helper
 assert.equal(examStations.length, 11)
-assert.equal(examParkingBays.length, 4)
+assert.equal(examParkingBays.length, 5)
+assert.ok(examParkingBays.some(b => b.id === 'parallel-left' && b.side === 'left'), 'left-side parallel bay before finish must exist')
 assert.equal(B_PILLAR_STOP_LEAD, 2.45)
 assert.ok(sCurveControlPoints.length >= 6, 'clean 2-bend S-curve spline points should be defined')
 assert.ok(examStopLines.every(sl => sl.width >= 7.0), 'all yellow stop lines must span full 2 lanes')
@@ -187,11 +188,11 @@ car.speed = 14 / 3.6
 scorer.update(0.1, new Vector3(-59.5, 0, 26.0), 0, car, 'G')
 assert.equal(scorer.score, 85, 'proper Bài 9 acceleration & slowdown should keep 85 pts')
 
-// Bài 11: Crossing Finish (z = +26 heading +Z) with right signal active -> PASSED with 85/100!
+// Bài 11: Crossing Finish (z = +26 heading +Z along shifted x = 28.5) with right signal active -> PASSED with 85/100!
 car.toggleIndicator('right')
 car.speed = 1.5
-scorer.update(0.1, new Vector3(25.2, 0, 24.5), 0, car, 'G')
-scorer.update(0.1, new Vector3(25.2, 0, 26.8), 0, car, 'G')
+scorer.update(0.1, new Vector3(28.5, 0, 24.5), 0, car, 'G')
+scorer.update(0.1, new Vector3(28.5, 0, 26.8), 0, car, 'G')
 assert.equal(scorer.status, 'passed')
 assert.equal(scorer.score, 85)
 assert.ok(events.includes('PASS:85'))
@@ -250,6 +251,15 @@ addIslandBox(-23.5, -16.8, 8.4, 7.6)
 addIslandBox(-41.0, -25.6, 9.0, 7.6)
 addIslandBox(-8.8, -26.0, 5.4, 7.0)
 addIslandBox(-26.8, -9.2, 24.4, 6.0)
+
+// Add parallel-1 flush bay curbs (cx = 16.0, cz = 32.0) to verify the new textbook 4-stage parallel parking & full-left exit NEVER clip a curb!
+addCurbCollider(17.405, 28.515, 17.405, 35.485)
+addCurbCollider(14.825, 28.515, 17.405, 28.515)
+addCurbCollider(14.825, 35.485, 17.405, 35.485)
+// Add left-side parallel bay flush curbs (cx = 8.2, cz = 19.5) to verify clean corridor clearance!
+addCurbCollider(6.795, 16.015, 6.795, 22.985)
+addCurbCollider(6.795, 16.015, 9.375, 16.015)
+addCurbCollider(6.795, 22.985, 9.375, 22.985)
 
 const demoCar = new CarState()
 demoCar.trainingMode = true

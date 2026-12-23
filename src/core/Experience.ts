@@ -628,8 +628,8 @@ export class Experience {
     this.camera.aspect = aspect
     this.camera.updateProjectionMatrix()
     this.preStart.resize(aspect)
-    // Adaptive pixel ratio cap for smooth laptop & mobile FPS
-    const maxDpr = width <= 768 ? 1.5 : 2
+    // Adaptive pixel ratio cap for smooth laptop & mobile FPS (1.5x in Exam Mode saves ~44% GPU fillrate on HiDPI!)
+    const maxDpr = this.mode === 'exam' || width <= 768 ? 1.5 : 2
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr))
     this.renderer.setSize(width, height)
     this.cameras?.resize(aspect)
@@ -664,7 +664,8 @@ export class Experience {
       this.physics.update(delta, this.carState, beforeStep)
       const wheelPoses = this.physics.render(this.studio.vehicle)
       this.roadWheels?.update(wheelPoses)
-      this.practiceRig?.update(this.carState, wheelPoses)
+      this.practiceRig?.update(this.carState, wheelPoses, delta)
+      this.examVoice?.updateCabinSounds(delta, this.carState)
       if (this.poseRevision !== this.physics.poseRevision) {
         this.poseRevision = this.physics.poseRevision
         this.cameras?.reseed(false)

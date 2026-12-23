@@ -15,9 +15,12 @@ interface DemoWaypoint {
   mirrorDip?: boolean
   radius?: number
   parkBay?: 'vertical' | 'parallel'
-  /** Textbook Vietnamese 4-stage vertical parking: 45° right pull-up -> R full left (straighten past yellow corner if tight!) -> parallel straight back! */
+  /** Textbook Vietnamese 4-stage vertical parking: 45° right pull-up -> R full left -> parallel straight back! */
   verticalManeuver?: boolean
+  /** Textbook Vietnamese 4-stage parallel parking: mirror at curb -> D full left 45° -> R straight to line -> R full left in -> straighten! */
   parallelManeuver?: boolean
+  /** Clean full-left exit out of a parallel bay so the front-right corner never clips the curb! */
+  parallelExit?: boolean
   alignYaw?: number
 }
 
@@ -85,16 +88,16 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -2.2, z: -6.8, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
     { x: -2.2, z: 14.5, speedKmh: 14.0, radius: 1.8 },
 
-    // 7. Bài 7B — QCVN 40:2015 Enclosed T-Box Vertical Parking into vertical-1 (-32.0, 37.6, yaw = PI):
-    // Enter through the ONE East entrance (x = -24.3) -> hug bay mouth (z = 33.3) -> 45° full right -> R full left -> parallel straight back!
+    // 7. Bài 7B — Smooth Textbook QCVN Vertical Bay Parking into vertical-1 (-32.0, 37.6, yaw = PI):
+    // Enter through the ONE East entrance (x = -24.3) -> hug bay mouth (z = 33.2) -> smooth 45° full right -> R full left -> parallel straight back!
     { x: -6.5, z: 16.2, speedKmh: 9.0, radius: 1.6 },
     { x: -19.5, z: 16.2, speedKmh: 12.0, radius: 1.8 },
     { x: -20.8, z: 30.8, speedKmh: 8.5, radius: 1.6 },
     { x: -25.8, z: 33.2, speedKmh: 7.0, mirrorDip: true, radius: 1.3 },
-    { x: -33.8, z: 33.3, speedKmh: 5.2, mirrorDip: true, radius: 0.7 },
+    { x: -33.2, z: 33.2, speedKmh: 5.0, mirrorDip: true, holdSec: 0.20, radius: 0.65 },
     { x: -32.0, z: 37.6, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.45 },
 
-    // Exit vertical-1 -> pull straight out -> exit East through ONE T-box mouth -> Crossroads 5 with LEFT SIGNAL (Q) -> straight North -> turn LEFT to Bài 8 Railway!
+    // Exit vertical-1 -> pull straight out -> exit East through ONE T-box mouth -> Crossroads 5 with LEFT SIGNAL (Q) blinking + clicking -> straight North -> turn LEFT to Bài 8 Railway!
     { x: -32.0, z: 31.2, speedKmh: 7.5, gear: 'D', mirrorDip: false, radius: 1.4 },
     { x: -24.0, z: 31.0, speedKmh: 9.0, radius: 1.6 },
     { x: -4.0, z: 30.2, speedKmh: 14.5, radius: 1.8 },
@@ -114,29 +117,29 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -59.5, z: 22.0, speedKmh: 14.0, radius: 2.0 },
     { x: -59.5, z: 40.5, speedKmh: 18.0, radius: 2.0 },
 
-    // South straight -> turn North into Bài 10B (Ghép xe ngang, x = +10.8, bays on right x = +14.6!)
+    // South straight -> turn North into Bài 10B (rightward-optimized lane x = 13.70 hugging right parallel bays at cx = 16.0!)
     { x: -54.0, z: 45.5, speedKmh: 11.0, radius: 1.8 },
-    { x: 6.5, z: 45.5, speedKmh: 23.0, radius: 2.2 },
-    { x: 11.6, z: 42.0, speedKmh: 9.0, radius: 1.6 },
+    { x: 8.0, z: 45.5, speedKmh: 23.0, radius: 2.2 },
+    { x: 13.70, z: 41.5, speedKmh: 9.0, radius: 1.6 },
 
-    // 10. Bài 10B — Ghép xe ngang vào chuồng parallel-1 (cx = 14.6, cz = 31.0, yaw = PI)
-    // Pull closely alongside at (12.05, 25.0) facing North (yaw = PI) -> calibrated 3-step reverse S-maneuver + human bay self-correction!
-    { x: 12.05, z: 34.0, speedKmh: 8.5, mirrorDip: true, radius: 1.3 },
-    { x: 12.05, z: 25.0, speedKmh: 6.0, mirrorDip: true, holdSec: 0.25, radius: 0.6 },
-    { x: 14.6, z: 31.0, speedKmh: 3.6, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.4 },
+    // 10. Bài 10B — Textbook Vietnamese Parallel Parking into flush parallel-1 (cx = 16.0, cz = 32.0, yaw = PI):
+    // Pull closely alongside (x = 13.70) until mirror aligns with front curb (z = 29.0) -> D full left 45° -> R straight back to red/yellow line -> R full left in -> straighten!
+    { x: 13.70, z: 35.5, speedKmh: 8.0, mirrorDip: true, radius: 1.2 },
+    { x: 13.70, z: 29.0, speedKmh: 5.5, mirrorDip: true, holdSec: 0.25, radius: 0.55 },
+    { x: 16.0, z: 32.0, speedKmh: 3.8, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.4 },
 
-    // Pull out North from parallel-1 -> Bài 10B Exit Traffic Light (z = 9.8) -> Right signal -> Finish straight (x = +26)!
-    { x: 11.4, z: 24.5, speedKmh: 7.5, gear: 'D', mirrorDip: false, radius: 1.4 },
-    { x: 11.0, z: 13.0, speedKmh: 11.0, signal: 'right', waitRedLight: true, radius: 1.3 },
-    { x: 12.5, z: 7.5, speedKmh: 9.0, signal: 'right', radius: 1.6 },
-    { x: 22.0, z: 7.5, speedKmh: 10.0, signal: 'right', radius: 1.6 },
-    { x: 25.2, z: 11.5, speedKmh: 10.0, signal: 'right', radius: 1.6 },
+    // Clean full-left roll-out from parallel-1 -> Bài 10B Exit Traffic Light (z = 9.8) with RIGHT SIGNAL (R) -> Finish straight (x = 28.5)!
+    { x: 12.6, z: 25.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, parallelExit: true, radius: 1.5 },
+    { x: 12.4, z: 13.0, speedKmh: 11.0, signal: 'right', waitRedLight: true, radius: 1.3 },
+    { x: 14.5, z: 7.2, speedKmh: 9.0, signal: 'right', radius: 1.6 },
+    { x: 25.0, z: 7.2, speedKmh: 10.5, signal: 'right', radius: 1.6 },
+    { x: 28.5, z: 11.5, speedKmh: 10.0, signal: 'right', radius: 1.6 },
 
-    // 11. Bài 11 — Kết thúc (Right signal ON straight South across z = +26.0 -> 100/100 THI ĐẠT!)
-    { x: 25.2, z: 39.5, speedKmh: 17.0, signal: 'right', radius: 1.8 },
+    // 11. Bài 11 — Kết thúc (Right signal ON blinking + clicking straight South along x = 28.5 across z = +26.0 -> 100/100 THI ĐẠT!)
+    { x: 28.5, z: 39.5, speedKmh: 17.0, signal: 'right', radius: 1.8 },
 
     // Wide LEFT turn in front of NHÀ ĐIỀU HÀNH (PA speakers!) back to Start right curb (59.8, 41.0)!
-    { x: 29.5, z: 45.2, speedKmh: 11.0, signal: 'left', radius: 1.8 },
+    { x: 33.0, z: 45.2, speedKmh: 11.0, signal: 'left', radius: 1.8 },
     { x: 55.5, z: 45.2, speedKmh: 14.0, signal: 'left', radius: 1.8 },
     { x: 59.8, z: 41.2, speedKmh: 6.5, signal: 'none', holdSec: 0.5, handbrakeHold: true, radius: 0.9 },
   ]
@@ -363,7 +366,9 @@ export class ExamDemoDriver {
       return
     }
 
-    const desiredGear = wp.verticalManeuver && this.verticalStage === 0 ? 'D' : (wp.gear ?? 'D')
+    const desiredGear = (wp.verticalManeuver && this.verticalStage === 0) || (wp.parallelManeuver && this.parallelStage === 0)
+      ? 'D'
+      : (wp.gear ?? 'D')
     const dx = wp.x - pos.x
     const dz = wp.z - pos.z
     const dist = Math.hypot(dx, dz)
@@ -490,24 +495,18 @@ export class ExamDemoDriver {
 
     let steerCmd = 0
     if (wp.verticalManeuver) {
-      // Textbook Vietnamese Vertical Parking into vertical-1 (-32.0, 37.6, yaw = PI):
-      // Stage 0 (D): Pull forward with FULL RIGHT lock (steer = -1) toward the 2/3 right curb until ~45° NW (yaw <= -PI/2 - 0.78)!
-      // Stage 1 (R): FULL LEFT lock (steer = +1) reversing into the bay; IF TIGHT LEFT near the yellow corner (x < -32.25 && z < 35.1),
-      //              STRAIGHTEN (steer = 0) to reverse past the yellow corner, then resume FULL LEFT lock until parallel!
-      // Stage 2 (R): Car is parallel (|yaw - PI| <= 6°) -> straighten & reverse cleanly to center until "Bính boong!"
-      const yawErrFromBay = wrapAngle(Math.PI - yaw) // 0 when facing straight North (PI); when facing West (-PI/2), yawErrFromBay = -PI/2 (-90°)
+      // Smooth, confident 3-stage Vietnamese Vertical Parking into vertical-1 (-32.0, 37.6, yaw = PI):
+      // Stage 0 (D): Full RIGHT lock (steer = -1) -> pull up cleanly to ~45° NW (tail pointed dead-on into bay mouth!)
+      // Stage 1 (R): Full LEFT lock (steer = +1) -> single clean reverse arc into bay (straighten briefly ONLY if tight left!)
+      // Stage 2 (R): Parallel (|yaw - PI| <= 0.10) -> smooth centerline trim straight back until "Bính boong!"
+      const yawErrFromBay = wrapAngle(Math.PI - yaw)
       if (this.verticalStage === 0) {
-        steerCmd = -1 // Full RIGHT lock forward -> turns from West (-PI/2) clockwise toward North (-PI)!
-        // Stay safely clear of the enclosed QCVN North T-box wall (z = 28.0) while hitting ~45° NW!
-        if (Math.abs(yawErrFromBay) <= 0.80 || pos.z <= 30.2) {
+        steerCmd = -1
+        if (Math.abs(yawErrFromBay) <= 0.78 || pos.z <= 30.1) {
           this.verticalStage = 1
         }
       } else if (this.verticalStage === 1) {
-        // Reversing in R with FULL LEFT lock (steer = +1) swings tail South (+Z) into vertical-1 and turns nose from NW (-2.36) to North (-3.14)!
-        // Textbook "Hẹp trái -> trả thẳng lùi qua điểm vạch vàng rồi hết lái trái tiếp!":
-        // If car center is still West of bay line (x < -32.35) while approaching the yellow mouth (z > 33.4 && z < 35.4),
-        // straighten (steer = 0) so the rear clears past the left yellow corner before resuming full left lock!
-        const tightLeftCorner = pos.x < -32.35 && pos.z > 33.4 && pos.z < 35.4 && Math.abs(yawErrFromBay) > 0.22
+        const tightLeftCorner = pos.x < -32.38 && pos.z > 33.6 && pos.z < 35.4 && Math.abs(yawErrFromBay) > 0.20
         if (tightLeftCorner) {
           steerCmd = 0
           this.overrideStatusVi = 'Mô Phỏng · Hẹp trái — trả thẳng lùi qua góc vàng rồi hết lái trái'
@@ -523,39 +522,38 @@ export class ExamDemoDriver {
           this.overrideStatusEn = ''
         }
       } else {
-        // Stage 2: Car parallel -> straighten & glide smoothly to bay center!
         const latErr = pos.x - wp.x
-        steerCmd = Math.max(-1, Math.min(1, latErr * 0.65 - yawErrFromBay * 1.8))
+        steerCmd = Math.max(-0.55, Math.min(0.55, latErr * 0.7 - yawErrFromBay * 1.9))
       }
+    } else if (wp.parallelManeuver) {
+      // Exact Textbook Vietnamese Parallel Parking into flush parallel-1 (cx = +16.0, cz = +32.0, yaw = PI):
+      // Stage 0 (D): Starting with mirror at front curb (13.70, 29.0) -> FULL LEFT lock (+1) forward until ~37° NW (rear aligned with bay inner corner!)
+      // Stage 1 (R): STRAIGHTEN wheel (0) -> reverse straight back until rear-left tire hits yellow/red bay line (pos.x >= 14.92)!
+      // Stage 2 (R): FULL LEFT lock (+1) -> reverse-swing smoothly until dead parallel inside bay (yawFromNorth <= 0.05)!
+      // Stage 3 (R): STRAIGHTEN & fine-trim gently until "Bính boong!" (if tight, human self-correction nudges forward slightly!)
+      const yawFromNorth = wrapAngle(yaw - Math.PI)
+      if (this.parallelStage === 0) {
+        steerCmd = 1
+        if (yawFromNorth >= 0.64) this.parallelStage = 1
+      } else if (this.parallelStage === 1) {
+        steerCmd = 0
+        if (pos.x >= 14.92) this.parallelStage = 2
+      } else if (this.parallelStage === 2) {
+        steerCmd = 1
+        if (yawFromNorth <= 0.05) this.parallelStage = 3
+      } else {
+        const latErr = pos.x - wp.x
+        steerCmd = Math.max(-0.6, Math.min(0.6, latErr * 0.55 + yawFromNorth * 1.7))
+      }
+    } else if (wp.parallelExit && pos.x > 14.0) {
+      // Right after "Bính boong!" inside parallel bay -> hold FULL LEFT (+1) while rolling forward out of bay so front-right never clips curb!
+      steerCmd = 1
     } else if (desiredGear === 'D') {
       const lookahead = Math.max(2.2, Math.min(4.8, dist))
       const angle = Math.atan2(localLeft, Math.max(0.4, localFwd))
       steerCmd = Math.max(-1, Math.min(1, angle * 1.45 * (lookahead > 2.5 ? 1 : 1.15)))
       if (localFwd < 0) steerCmd = localLeft >= 0 ? 1 : -1
-    } else if (wp.parallelManeuver) {
-      // Calibrated 3-step Vietnam parallel parking into parallel-1 (cx = +14.6, cz = +31.0, yaw = PI, heading -Z North!)
-      // Facing North (yaw = PI), bay is East (+X = driver's RIGHT).
-      // Stage 0: Full RIGHT lock (steer = -1) in R -> rear swings East (+X), yaw increases from PI (+0.62 rad)!
-      // Stage 1: Straight back (steer = 0) until pos.x >= 13.07
-      // Stage 2: Full LEFT lock (steer = +1) in R -> squares up parallel right at x = 14.6, yaw = PI!
-      const yawFromNorth = wrapAngle(yaw - Math.PI)
-      if (this.parallelStage === 0) {
-        steerCmd = -1
-        if (yawFromNorth >= 0.62) this.parallelStage = 1
-      } else if (this.parallelStage === 1) {
-        steerCmd = 0
-        if (pos.x >= 13.07) this.parallelStage = 2
-      } else if (this.parallelStage === 2) {
-        steerCmd = 1
-        if (yawFromNorth <= 0.04) this.parallelStage = 3
-      } else {
-        // Fine-tune straight along x = 14.6, yaw = PI: if too far East (pos.x > wp.x), need rear West (driver's LEFT = +steer)
-        const latErr = pos.x - wp.x
-        steerCmd = Math.max(-1, Math.min(1, latErr * 0.5 + yawFromNorth * 1.6))
-      }
     } else {
-      // Reverse Stanley centerline tracking into vertical-1 (-32.0, 37.6, yaw = PI, reversing +Z South!)
-      // Facing North (yaw = PI): driver's LEFT is West (-X). If pos.x > wp.x (too far East), need rear West (+steer)!
       const yawErr = wp.alignYaw !== undefined ? wrapAngle(wp.alignYaw - yaw) : 0
       const latErr = pos.x - wp.x
       steerCmd = Math.max(-1, Math.min(1, latErr * 0.7 - yawErr * 1.85))

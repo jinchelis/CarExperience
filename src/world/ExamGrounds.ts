@@ -41,6 +41,9 @@ export class ExamGrounds {
   private signalTexture!: CanvasTexture
   private lastSignalKey = ''
   private lightMats!: { red: MeshStandardMaterial; yellow: MeshStandardMaterial; green: MeshStandardMaterial }
+  private railLampLeft!: MeshStandardMaterial
+  private railLampRight!: MeshStandardMaterial
+  private railBlinkClock = 0
   signalPhase: TrafficSignalPhase = 'G'
   signalRemaining = 7
 
@@ -442,9 +445,9 @@ export class ExamGrounds {
     addIsland(-17.8, 37.3, 24.6, 4.4)  // Pocket lawn east of vertical-1 bay along South straight
     addIsland(-8.0, 22.8, 5.6, 6.4)    // Pocket lawn east of vertical-2 bay next to Center NS!
 
-    // 4. South-Center medians framing Bài 10B (Parallel Bays) & Bài 11 (KẾT THÚC)!
-    addIsland(5.7, 24.9, 2.2, 28.2)    // Slim green median separating Center NS from 10B Parallel lane!
-    addIsland(19.4, 26.2, 4.4, 25.4)   // Divider median between 10B Parallel Bays and 11 Finish straight!
+    // 4. South-Center medians framing Bài 10B (Parallel Bays tucked FLUSH!) & Bài 11 (KẾT THÚC shifted right to x = 28.5!)
+    addIsland(5.7, 24.9, 2.2, 28.2)    // Slim green median flush against parallel-left (x = 6.8)!
+    addIsland(20.2, 26.2, 5.6, 25.4)   // Divider median flush against parallel-1/2 right walls (x = 17.4) & Finish straight (x = 23.0)!
 
     // 5. Perimeter shade trees outside the outer yellow-black fence for authentic Vietnamese exam-center atmosphere!
     for (const [tx, tz] of [
@@ -501,9 +504,9 @@ export class ExamGrounds {
     this.addDashedLaneDivider(-52, 2, -6.0, 2)
     this.addDashedLaneDivider(6.0, 2, 22, 2)
 
-    // Bài 10B Northbound lane (x = +10) & Bài 11 Finish straight (x = +26)
-    this.addDashedLaneDivider(10, 40, 10, 10.0)
-    this.addDashedLaneDivider(26, 10, 26, 40)
+    // Bài 10B Northbound lane (shifted rightward to x = +12.2!) & Bài 11 Finish straight (shifted rightward to x = +28.5!)
+    this.addDashedLaneDivider(12.2, 40, 12.2, 10.0)
+    this.addDashedLaneDivider(28.5, 10, 28.5, 40)
 
     // Bài 2: Zebra pedestrian crossing on East straight (z = +17.2, heading -Z)
     for (let i = -2; i <= 2; i++) {
@@ -710,7 +713,7 @@ export class ExamGrounds {
     this.addRoadStencil('ĐI THẲNG', -2.2, -9.2, 4.6, 1.6, Math.PI)
     this.addGroundLetter('B', 26.0, -41.5, 3.8, 0)
     this.addGroundLetter('B', -20.5, 31.4, 3.6, -Math.PI / 2)
-    this.addGroundLetter('B', 10.8, 37.5, 3.8, Math.PI)
+    this.addGroundLetter('B', 12.4, 37.8, 3.6, Math.PI)
 
     this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -12.6], Math.PI / 2)
   }
@@ -784,40 +787,112 @@ export class ExamGrounds {
         const signPt = toWorld(0, -hd - 0.9)
         this.addBluePSign(signPt[0], signPt[1], bay.yaw)
       } else {
+        const isLeft = bay.side === 'left'
+        // Back wall sits on local -hw for right-side bays, or local +hw for left-side bays!
+        const backX = isLeft ? hw : -hw
+        const mouthX = isLeft ? -hw : hw
+        const backDir = isLeft ? 1 : -1
+
         this.addLine(fl[0], fl[1], fr[0], fr[1], 0.14, this.materials.yellow, 0.019)
         this.addLine(bl[0], bl[1], br[0], br[1], 0.14, this.materials.yellow, 0.019)
-        this.addLine(br[0], br[1], fr[0], fr[1], 0.16, this.materials.yellow, 0.019)
-        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.13, this.materials.yellow, 0.019)
+        const bFront = toWorld(backX, hd), bRear = toWorld(backX, -hd)
+        const mFront = toWorld(mouthX, hd), mRear = toWorld(mouthX, -hd)
+        this.addLine(bRear[0], bRear[1], bFront[0], bFront[1], 0.16, this.materials.yellow, 0.019)
+        this.addLine(mRear[0], mRear[1], mFront[0], mFront[1], 0.13, this.materials.yellow, 0.019)
+        // Sensor hoses on front, rear & closed back wall (plus red-white curb flush with median!)
         this.addLine(fl[0], fl[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.026)
         this.addLine(bl[0], bl[1], br[0], br[1], 0.08, this.materials.sensorBlack, 0.026)
-        this.addLine(br[0], br[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.026)
+        this.addLine(bRear[0], bRear[1], bFront[0], bFront[1], 0.08, this.materials.sensorBlack, 0.026)
 
-        const cfr = toWorld(-hw - 0.28, hd + 0.26)
-        const cbr = toWorld(-hw - 0.28, -hd - 0.26)
-        const cfl = toWorld(hw - 0.05, hd + 0.26)
-        const cbl = toWorld(hw - 0.05, -hd - 0.26)
-        this.addRedWhiteCurb(cfr[0], cfr[1], cbr[0], cbr[1], 0.15, 0.24, true)
-        this.addRedWhiteCurb(cfl[0], cfl[1], cfr[0], cfr[1], 0.15, 0.24, true)
-        this.addRedWhiteCurb(cbl[0], cbl[1], cbr[0], cbr[1], 0.15, 0.24, true)
+        const cBackFront = toWorld(backX + backDir * 0.28, hd + 0.26)
+        const cBackRear = toWorld(backX + backDir * 0.28, -hd - 0.26)
+        const cMouthFront = toWorld(mouthX - backDir * 0.05, hd + 0.26)
+        const cMouthRear = toWorld(mouthX - backDir * 0.05, -hd - 0.26)
+        this.addRedWhiteCurb(cBackFront[0], cBackFront[1], cBackRear[0], cBackRear[1], 0.15, 0.24, true)
+        this.addRedWhiteCurb(cMouthFront[0], cMouthFront[1], cBackFront[0], cBackFront[1], 0.15, 0.24, true)
+        this.addRedWhiteCurb(cMouthRear[0], cMouthRear[1], cBackRear[0], cBackRear[1], 0.15, 0.24, true)
 
-        this.addPole(cfl[0], 0, cfl[1], 1.20, true)
-        this.addPole(cbl[0], 0, cbl[1], 1.20, true)
-        this.addPole(cbr[0], 0, cbr[1], 1.45, false)
-        const signPt = toWorld(-hw - 0.9, 0)
-        this.addBluePSign(signPt[0], signPt[1], bay.yaw - Math.PI / 2)
+        // Sightline poles: front & rear mouth corners + rear inner target corner pole!
+        this.addPole(cMouthFront[0], 0, cMouthFront[1], 1.25, true)
+        this.addPole(cMouthRear[0], 0, cMouthRear[1], 1.25, true)
+        this.addPole(cBackRear[0], 0, cBackRear[1], 1.50, false)
+        const signPt = toWorld(backX + backDir * 0.85, 0)
+        this.addBluePSign(signPt[0], signPt[1], isLeft ? bay.yaw + Math.PI / 2 : bay.yaw - Math.PI / 2)
       }
     }
   }
 
-  /** Bài 8 (North straight, heading -X): tracks at x = -24.5, yellow B-pillar line at x = -16.0, white bumper line at x = -18.45 (>5.5m clear!). */
+  /**
+   * Bài 8 (North straight, heading -X): Authentic Vietnamese Railway Crossing ("Đường ngang giao cắt đường sắt")!
+   * Gravel ballast bed extending into the grass on both sides, 34 timber sleepers (tà-vẹt), twin raised steel rails,
+   * St. Andrew's X red-white signs (W.211a), alternating flashing red warning lights & raised open barrier arms!
+   */
   private buildRailwayCrossing() {
-    for (let z = -49; z <= -39; z += 0.9) {
-      this.addBox([-24.5, 0.012, z], [2.4, 0.02, 0.22], this.materials.wood)
+    // Crushed gray stone ballast bed extending past the road into the grass on both sides (z ∈ [-54, -34])
+    this.addBox([-24.5, 0.006, -44.0], [4.6, 0.014, 20.4], this.materials.concretePad)
+    this.addBox([-24.5, 0.008, -44.0], [3.6, 0.016, 20.2], this.materials.concreteWall)
+
+    // 34 timber railway sleepers (tà-vẹt) spaced every 0.60m across full 20m track span
+    for (let z = -53.8; z <= -34.2; z += 0.60) {
+      this.addBox([-24.5, 0.022, z], [2.85, 0.036, 0.22], this.materials.wood, 0, true)
     }
-    this.addBox([-23.8, 0.025, -44], [0.10, 0.035, 10.4], this.materials.metal)
-    this.addBox([-25.2, 0.025, -44], [0.10, 0.035, 10.4], this.materials.metal)
+
+    // Twin raised metallic steel I-rails (x = -23.78 & -25.22) + inner timber/asphalt road crossing deck planks
+    this.addBox([-23.78, 0.056, -44.0], [0.11, 0.075, 20.4], this.materials.metal, 0, true)
+    this.addBox([-25.22, 0.056, -44.0], [0.11, 0.075, 20.4], this.materials.metal, 0, true)
+    this.addBox([-24.5, 0.036, -44.0], [1.26, 0.04, 9.2], this.materials.road)
+    // Yellow-black hazard border stripes framing the railway deck edges
+    this.addLine(-23.2, -48.6, -23.2, -39.4, 0.16, this.materials.yellow, 0.024)
+    this.addLine(-25.8, -48.6, -25.8, -39.4, 0.16, this.materials.yellow, 0.024)
+
+    // Alternating flashing red railway warning lamps
+    this.railLampLeft = new MeshStandardMaterial({ color: 0x451212, emissive: 0xff2218, emissiveIntensity: 2.5 })
+    this.railLampRight = new MeshStandardMaterial({ color: 0x451212, emissive: 0xff2218, emissiveIntensity: 0.05 })
+    this.ownedMaterials.push(this.railLampLeft, this.railLampRight)
+    const lampGeo = new CylinderGeometry(0.15, 0.15, 0.12, 12)
+    lampGeo.rotateZ(Math.PI / 2)
+    this.ownedGeometries.push(lampGeo)
+
+    // St. Andrew's Cross (Biển chữ thập X đỏ-trắng W.211a) + Flashing Signals + Open Barrier Arms on BOTH roadsides!
+    for (const sideZ of [-49.2, -39.0]) {
+      const mx = -22.2
+      // Red-white striped railway mast
+      for (let k = 0; k < 4; k++) {
+        this.addCyl([mx, 0.45 + k * 0.9, sideZ], 0.075, 0.9, k % 2 === 0 ? this.materials.curbRed : this.materials.white, true)
+      }
+      // Crisp St. Andrew's Cross X facing East (+X) toward oncoming traffic!
+      const crossGroup = new Group()
+      crossGroup.position.set(mx + 0.12, 3.05, sideZ)
+      const barGeo = new BoxGeometry(0.06, 1.32, 0.18)
+      this.ownedGeometries.push(barGeo)
+      const b1 = new Mesh(barGeo, this.materials.curbRed); b1.rotation.x = Math.PI / 4
+      const b2 = new Mesh(barGeo, this.materials.white); b2.rotation.x = -Math.PI / 4
+      crossGroup.add(b1, b2)
+      this.root.add(crossGroup)
+
+      // Flashing dual red warning light head
+      this.addBox([mx + 0.08, 2.25, sideZ], [0.16, 0.34, 0.88], this.materials.curbBlack)
+      const l1 = new Mesh(lampGeo, this.railLampLeft); l1.position.set(mx + 0.16, 2.25, sideZ - 0.24)
+      const l2 = new Mesh(lampGeo, this.railLampRight); l2.position.set(mx + 0.16, 2.25, sideZ + 0.24)
+      this.root.add(l1, l2)
+
+      // Open red-white crossing barrier arm tilted cleanly up (~72°) beside the track!
+      const armGroup = new Group()
+      armGroup.position.set(mx, 1.05, sideZ)
+      armGroup.rotation.x = sideZ < -44 ? 0.32 : -0.32
+      for (let s = 0; s < 5; s++) {
+        const segGeo = new BoxGeometry(0.08, 0.72, 0.08)
+        this.ownedGeometries.push(segGeo)
+        const seg = new Mesh(segGeo, s % 2 === 0 ? this.materials.curbRed : this.materials.white)
+        seg.position.set(0, 0.36 + s * 0.72, 0)
+        armGroup.add(seg)
+      }
+      this.root.add(armGroup)
+    }
+
+    // Yellow B-pillar stop line (x = -16.0) + white front-bumper line (x = -18.45, >6m clear of tracks!)
     const yellowX = -16.0
-    const whiteX = yellowX - B_PILLAR_STOP_LEAD // -18.45 (6.05m before tracks!)
+    const whiteX = yellowX - B_PILLAR_STOP_LEAD
     this.addBox([whiteX, 0.015, -44.0], [7.4, 0.014, 0.28], this.materials.white, -Math.PI / 2)
     this.addPole(yellowX, 0, -48.6, 1.45, true)
     this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.6, 1.1, [yellowX, 2.3, -49.6], -Math.PI / 2)
@@ -839,7 +914,7 @@ export class ExamGrounds {
     // West approach (Eastbound -> stop line x = -5.8): sign on right roadside (-5.8, 6.4)
     addJunctionStopSign(-5.8, 6.4, -Math.PI / 2, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH VÀNG')
     // Bài 10B exit signal roadside sign (z = +9.8): right turn toward Finish!
-    addJunctionStopSign(15.2, 9.8, 0, '↗ XI-NHAN PHẢI', 'VỀ VẠCH KẾT THÚC')
+    addJunctionStopSign(16.6, 9.8, 0, '↗ XI-NHAN PHẢI', 'VỀ VẠCH KẾT THÚC')
 
     const red = new MeshStandardMaterial({ color: 0x3b1111, emissive: 0xff2b20, emissiveIntensity: 0 })
     const yellow = new MeshStandardMaterial({ color: 0x3b3111, emissive: 0xffc820, emissiveIntensity: 0 })
@@ -886,7 +961,7 @@ export class ExamGrounds {
     addSignalPole(-4.4, 6.4, Math.PI)
     addSignalPole(4.8, 6.2, -Math.PI / 2)
     addSignalPole(-4.8, -2.2, Math.PI / 2)
-    addSignalPole(14.0, 8.6, 0)
+    addSignalPole(15.6, 8.6, 0)
 
     this.updateSignals(0)
   }
@@ -896,8 +971,8 @@ export class ExamGrounds {
     this.addOverheadGantry(58.0, 36.0, 9.2, 0, 'XUẤT PHÁT · BÀI 1', 'XI-NHAN TRÁI (Q) · ĐI CHẬM', '#1754a8')
     this.addRoadStencil('XUẤT PHÁT', 58.0, 34.0, 5.4, 1.7, 0)
 
-    this.addOverheadGantry(26.0, 26.0, 9.2, 0, 'KẾT THÚC · BÀI 11', 'BẬT XI-NHAN PHẢI (R) VỀ ĐÍCH', '#187a44')
-    this.addRoadStencil('KẾT THÚC', 26.0, 24.0, 5.4, 1.7, 0)
+    this.addOverheadGantry(28.5, 26.0, 9.2, 0, 'KẾT THÚC · BÀI 11', 'BẬT XI-NHAN PHẢI (R) VỀ ĐÍCH', '#187a44')
+    this.addRoadStencil('KẾT THÚC', 28.5, 24.0, 5.4, 1.7, 0)
 
     // Bài 9 Speed Change (West straight x = -58, heading +Z South):
     // 3 OVERHEAD GANTRIES placed directly across the road in front of the driver's windshield!
@@ -1029,6 +1104,12 @@ export class ExamGrounds {
   update(delta: number) {
     if (!Number.isFinite(delta) || delta <= 0) return
     this.updateSignals(delta)
+    if (this.railLampLeft && this.railLampRight) {
+      this.railBlinkClock = (this.railBlinkClock + delta) % 1.1
+      const leftOn = this.railBlinkClock < 0.55
+      this.railLampLeft.emissiveIntensity = leftOn ? 2.8 : 0.05
+      this.railLampRight.emissiveIntensity = leftOn ? 0.05 : 2.8
+    }
   }
 
   dispose() {

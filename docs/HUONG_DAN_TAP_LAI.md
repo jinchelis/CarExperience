@@ -59,8 +59,8 @@ Trình duyệt (Chrome / Edge) hỗ trợ trực tiếp qua **Web Gamepad API** 
 ### Bảng Phím Tay Cầm Xbox / Machenike G5
 | Nút trên Machenike G5 / Xbox | Chức năng | Ghi chú khi chạy sa hình |
 |---|---|---|
-| **Cần trái (`LS ◀ / ▶`)** | **Vần vô lăng chuẩn Toyota Vios (`±1.5 vòng` mỗi bên · tổng `3 vòng`)** | Khi bật **`Giữ góc lái`** (mặc định): gạt nhẹ để nhích từng chút, gạt sâu để vần đủ `1.5 vòng` (`540°`); **thả cần lúc đứng yên/bò `< 6 km/h` giữ nguyên góc lái**, lăn nhanh hơn tự trả lái caster. Tắt **`Giữ góc lái`** nếu muốn lái trực tiếp theo góc cần |
-| **`R3` (Ấn cần phải)** | **Trả thẳng lái mượt về `0°`** | Nhấn 1 cái là vô lăng tự xoay về thẳng bánh `0°` như bấm phím `F` |
+| **Cần trái (`LS ◀ / ▶`)** | **Vần vô lăng chuẩn Toyota Vios (`±1.5 vòng` mỗi bên · tổng `3 vòng`)** | Khi bật **`Giữ góc lái`** (mặc định): gạt nhẹ nhích từng độ, gạt sâu vần đủ `1.5 vòng` (`540°`); **khi xe lăn bánh chỉ cần thả cần `LS` là vô lăng tự xoay trả từ từ về thẳng lái `0°`** như trợ lực điện thật (xe đứng yên `0 km/h` thì giữ nguyên góc). Tắt **`Giữ góc lái`** nếu muốn lái trực tiếp theo góc cần |
+| **`R3` (Ấn cần phải)** | **Trả thẳng lái NHANH về `0°`** | Dùng lúc cần trả lái nhanh gấp (hoặc trả thẳng khi xe đứng yên), tương đương phím `F` |
 | **`LT` (Cò TRÁI)** | **Đạp PHANH analog (`0%–100%`)** | Phanh bên trái — rà phanh êm để dừng sát vạch vàng Bài 2, Bài 3, Bài 8 |
 | **`RT` (Cò PHẢI)** | **Đạp GA analog (`0%–100%`)** | Ga bên phải — bóp nhẹ để bò chậm, bóp sâu để vượt `20 km/h` ở Bài 9 |
 | **`RS ↓` (Kéo cần phải xuống)** hoặc **`A`** | **Chân côn (Hạng B2)** | Kéo nhẹ `RS ↓` để giữ **nửa côn** Đề-pa dốc; giữ **`A`** để đạp sát côn (`92%`) |
@@ -72,6 +72,13 @@ Trình duyệt (Chrome / Edge) hỗ trợ trực tiếp qua **Web Gamepad API** 
 | **`L3` (Ấn cần trái)** | **Nút chờ (chưa gán)** | Gương 2 bên đã chỉnh sẵn góc nhìn thấy vệt bánh sau ngay khi vào xe |
 | **`Menu` (`≡` / Start)** | **Đèn khẩn cấp (Hazard)** | Bật trong 3 giây khi gặp còi hú Tình huống khẩn cấp |
 | **`View` (`❐` / Back)** | **Đổi góc nhìn Camera** | Chuyển vòng: **Sau Xe → Khoang Lái → Toàn Cảnh** |
+
+> **Phản hồi rung tay cầm (Dual-Rumble Haptics trên Machenike G5 / Xbox):**
+> - **Rung nhẹ 2 nhịp (*"Bính — Boong!"*)**: nhận bài / qua chuồng thành công.
+> - **Rung cảnh báo tăng dần**: bánh xe tiến sát `< 12 cm` tới vạch vàng trong chuồng hoặc **ống hơi cảm biến đen (`ống su`)** ở Bài 4B, Bài 7, Bài 10.
+> - **Rung giật rõ**: chạm / đè lên ống hơi cảm biến, vạch vàng chuồng hoặc bị trừ điểm (**"Tút!"**).
+> - **Rung khẩn cấp 2 nhịp mạnh**: báo hiệu **Tình huống khẩn cấp** (dừng xe bấm `Menu` bật Hazard).
+> - **Rung click nhẹ**: phản hồi mỗi lần chuyển số (`P/R/N/D`) hoặc kéo/hạ phanh tay (`B`).
 
 ### Vô Lăng Giả Lập & Bộ 3 Bàn Đạp USB (Logitech G29/G920/G923, Thrustmaster, PXN...)
 - Hệ thống tự nhận diện khi cắm vô lăng USB và chuyển sang chế độ **đánh lái tuyến tính `1:1`** (deadzone siêu nhỏ `0.006`).

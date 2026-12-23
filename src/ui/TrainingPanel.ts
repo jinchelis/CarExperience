@@ -309,8 +309,50 @@ export class TrainingPanel {
       <div class="virtual-deck" ${this.virtualOpen ? '' : 'hidden'}>
         <div class="vwheel-wrap" aria-label="Virtual steering wheel">
           <div class="vwheel-disc">
-            <div class="vwheel-marker"></div>
-            <div class="vwheel-hub"></div>
+            <svg class="vwheel-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="vwRim" x1="16" y1="10" x2="104" y2="110" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#3a424f"/>
+                  <stop offset="48%" stop-color="#1e232b"/>
+                  <stop offset="100%" stop-color="#11151b"/>
+                </linearGradient>
+                <linearGradient id="vwSilver" x1="20" y1="54" x2="100" y2="92" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#cfd6df"/>
+                  <stop offset="50%" stop-color="#7c8797"/>
+                  <stop offset="100%" stop-color="#48515e"/>
+                </linearGradient>
+                <radialGradient id="vwHorn" cx="50%" cy="38%" r="60%">
+                  <stop offset="0%" stop-color="#333b48"/>
+                  <stop offset="100%" stop-color="#14181f"/>
+                </radialGradient>
+              </defs>
+              <!-- Outer leather rim -->
+              <circle cx="60" cy="60" r="51" stroke="url(#vwRim)" stroke-width="12"/>
+              <circle cx="60" cy="60" r="56.5" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+              <circle cx="60" cy="60" r="45.2" stroke="rgba(0,0,0,0.55)" stroke-width="1.2"/>
+              <!-- Ergonomic 10-and-2 thumb grip bolsters -->
+              <path d="M18 42 C21 34 26 28 32 23" stroke="#2d3440" stroke-width="13.5" stroke-linecap="round"/>
+              <path d="M102 42 C99 34 94 28 88 23" stroke="#2d3440" stroke-width="13.5" stroke-linecap="round"/>
+              <!-- Top 12-o'clock amber-gold center sightline band -->
+              <rect x="56.5" y="3.2" width="7" height="12.5" rx="2" fill="#f5c451" stroke="#14181f" stroke-width="1"/>
+              <!-- Left & Right sculpted Toyota-style spokes -->
+              <path d="M13 55 L43 56 L42 68 L14 66 Z" fill="#1e242d" stroke="#3c4554" stroke-width="1"/>
+              <path d="M107 55 L77 56 L78 68 L106 66 Z" fill="#1e242d" stroke="#3c4554" stroke-width="1"/>
+              <!-- Subtle multifunction button pods on horizontal spokes -->
+              <rect x="23" y="57.5" width="13" height="7" rx="2.5" fill="#12161d" stroke="rgba(255,255,255,0.18)" stroke-width="0.9"/>
+              <rect x="84" y="57.5" width="13" height="7" rx="2.5" fill="#12161d" stroke="rgba(255,255,255,0.18)" stroke-width="0.9"/>
+              <circle cx="27" cy="61" r="1.1" fill="#8b97a8"/><circle cx="32" cy="61" r="1.1" fill="#8b97a8"/>
+              <circle cx="88" cy="61" r="1.1" fill="#8b97a8"/><circle cx="93" cy="61" r="1.1" fill="#8b97a8"/>
+              <!-- Bottom 6-o'clock split silver V-spoke -->
+              <path d="M47 72 L53 106 L67 106 L73 72 Z" fill="url(#vwSilver)"/>
+              <path d="M55.5 78 L58 104 L62 104 L64.5 78 Z" fill="#161b23"/>
+              <!-- Central sculpted horn & airbag pad -->
+              <path d="M41 53 C41 44 49 41 60 41 C71 41 79 44 79 53 L76 70 C74 77 68 80 60 80 C52 80 46 77 44 70 Z" fill="url(#vwHorn)" stroke="rgba(223,211,188,0.42)" stroke-width="1.4"/>
+              <!-- Brushed metallic central oval emblem -->
+              <ellipse cx="60" cy="59.5" rx="8.5" ry="5.6" stroke="#dfd3bc" stroke-width="1.35" fill="rgba(255,255,255,0.04)"/>
+              <ellipse cx="60" cy="59.5" rx="2.3" ry="5.2" stroke="#dfd3bc" stroke-width="1.1"/>
+              <ellipse cx="60" cy="57.4" rx="5.5" ry="1.8" stroke="#dfd3bc" stroke-width="1.05"/>
+            </svg>
           </div>
         </div>
         <div class="vpedals">

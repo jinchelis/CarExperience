@@ -2,6 +2,14 @@ import { MathUtils } from 'three'
 import type { CarState } from './CarState.ts'
 
 export type ControllerKind = 'none' | 'gamepad' | 'wheel'
+export type HapticKind = 'chime' | 'warn' | 'curb' | 'deduct' | 'emergency' | 'click'
+
+type DualRumbleActuator = {
+  playEffect?: (
+    type: 'dual-rumble',
+    params: { startDelay?: number; duration: number; strongMagnitude: number; weakMagnitude: number },
+  ) => Promise<unknown>
+}
 
 export interface GamepadCallbacks {
   onConnect?: (kind: ControllerKind, name: string) => void
@@ -70,6 +78,8 @@ export class GamepadInput {
   private smoothSteer = 0
   private autoCenter = false
   private lastGlance: 'front' | 'left-bpillar' | 'right-mirror' = 'front'
+  private lastWarnRumbleMs = -1000
+  private lastCurbRumbleMs = -1000
 
   constructor(state: CarState, callbacks: GamepadCallbacks = {}) {
     this.state = state
@@ -149,6 +159,108 @@ export class GamepadInput {
     return MathUtils.clamp(Math.abs(raw - rest), 0, 1)
   }
 
+  /**
+   * Triggers tactile dual-rumble haptic feedback on supported controllers (Machenike G5 / Xbox / DualSense):
+   * - `chime`: pleasant double-tap pulse on "Bính boong!" station/bay acceptance
+   * - `warn`: gentle progressive pulse when approaching (< 12cm) inner bay lines or black sensor pipes ("ống hơi")
+   * - `curb`: firm tire-thump rumble when touching/crossing a sensor pipe or bay line (< 0cm)
+   * - `deduct`: strong alert pulse on exam point deduction ("Tút!")
+   * - `emergency`: urgent double-pulse for Emergency Hazard alarm
+   * - `click`: subtle mechanical tap when shifting gears or toggling handbrake
+   */
+  rumble(kind: HapticKind, intensity = 1) {
+    const pad = this.getActivePad() as (Gamepad & { vibrationActuator?: DualRumbleActuator }) | undefined
+    const actuator = pad?.vibrationActuator
+    if (!actuator?.playEffect) return
+
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    const scale = MathUtils.clamp(intensity, 0.15, 1)
+
+    if (kind === 'warn') {
+      if (now - this.lastWarnRumbleMs < 340) return
+      this.lastWarnRumbleMs = now
+      void actuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: 85,
+        strongMagnitude: 0.10 + 0.18 * scale,
+        weakMagnitude: 0.22 + 0.35 * scale,
+      }).catch(() => {})
+      return
+    }
+
+    if (kind === 'curb') {
+      if (now - this.lastCurbRumbleMs < 240) return
+      this.lastCurbRumbleMs = now
+      void actuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: 155,
+        strongMagnitude: 0.55 + 0.25 * scale,
+        weakMagnitude: 0.35 + 0.25 * scale,
+      }).catch(() => {})
+      return
+    }
+
+    if (kind === 'click') {
+      void actuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: 42,
+        strongMagnitude: 0.08,
+        weakMagnitude: 0.24,
+      }).catch(() => {})
+      return
+    }
+
+    if (kind === 'chime') {
+      // Pleasant two-beat "Bính — Boong!" haptic chime
+      void actuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: 95,
+        strongMagnitude: 0.14,
+        weakMagnitude: 0.48,
+      }).catch(() => {})
+      if (typeof window !== 'undefined') {
+        window.setTimeout(() => {
+          void actuator.playEffect?.('dual-rumble', {
+            startDelay: 0,
+            duration: 120,
+            strongMagnitude: 0.18,
+            weakMagnitude: 0.58,
+          }).catch(() => {})
+        }, 145)
+      }
+      return
+    }
+
+    if (kind === 'deduct') {
+      void actuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: 230,
+        strongMagnitude: 0.72,
+        weakMagnitude: 0.36,
+      }).catch(() => {})
+      return
+    }
+
+    if (kind === 'emergency') {
+      void actuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: 170,
+        strongMagnitude: 0.85,
+        weakMagnitude: 0.65,
+      }).catch(() => {})
+      if (typeof window !== 'undefined') {
+        window.setTimeout(() => {
+          void actuator.playEffect?.('dual-rumble', {
+            startDelay: 0,
+            duration: 190,
+            strongMagnitude: 0.90,
+            weakMagnitude: 0.70,
+          }).catch(() => {})
+        }, 230)
+      }
+    }
+  }
+
   /** Polled every physics tick (dt = 1/60). Returns true when controller owns steering/pedals this tick. */
   poll(dt: number, blocked = false): boolean {
     const pad = this.getActivePad()
@@ -208,16 +320,16 @@ export class GamepadInput {
     const justPressed = (idx: number) => Boolean(pad.buttons[idx]?.pressed && !this.prevButtons[idx])
     if (justPressed(4)) s.toggleIndicator('left')      // LB / Left Paddle: Left signal
     if (justPressed(5)) s.toggleIndicator('right')     // RB / Right Paddle: Right signal
-    if (justPressed(1)) s.toggleHandbrake()            // B / Circle: Handbrake
+    if (justPressed(1)) { s.toggleHandbrake(); this.rumble('click') } // B / Circle: Handbrake
     if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
     if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
     // L3 (button 10): reserved slot (wing mirrors already show rear tire track by default!)
-    if (justPressed(11)) {                             // R3: Smooth Straighten back to 0° (Toyota Vios center)
+    if (justPressed(11)) {                             // R3: Fast Smooth Straighten back to 0° (Toyota Vios center)
       this.autoCenter = true
       this.cb.onStraighten?.()
     }
-    if (justPressed(12) || justPressed(3)) this.cb.onShiftGear?.(1)  // D-Pad Up / Y: Shift up (P->R->N->D)
-    if (justPressed(13) || justPressed(2)) this.cb.onShiftGear?.(-1) // D-Pad Down / X: Shift down (D->N->R->P)
+    if (justPressed(12) || justPressed(3)) { this.cb.onShiftGear?.(1); this.rumble('click') }  // D-Pad Up / Y: Shift up (P->R->N->D)
+    if (justPressed(13) || justPressed(2)) { this.cb.onShiftGear?.(-1); this.rumble('click') } // D-Pad Down / X: Shift down (D->N->R->P)
 
     // Hold D-Pad Left / Right for 90° B-Pillar / Right Mirror glance
     const glance: 'front' | 'left-bpillar' | 'right-mirror' =
@@ -233,7 +345,9 @@ export class GamepadInput {
     // 4. Smooth zero-jump ownership takeover & authentic Toyota Vios ±1.5-turn (3 turns lock-to-lock = ±540°) steering!
     const holdViosTurns = !isWheel && s.trainingMode && s.steeringHoldMode
     const hasStick = Math.abs(steerTarget) > 0.01
-    const hasMotion = hasStick || gas > 0.02 || brake > 0.02 || (clutch !== undefined && clutch > 0.02) || this.autoCenter
+    const absSpeed = Math.abs(s.speed)
+    const rollingCaster = holdViosTurns && absSpeed > 0.28 && Math.abs(this.smoothSteer) > 0.004
+    const hasMotion = hasStick || gas > 0.02 || brake > 0.02 || (clutch !== undefined && clutch > 0.02) || this.autoCenter || rollingCaster
     if (hasMotion) {
       if (!this.activeInput) {
         // Seed from current wheel angle so taking over from keyboard or Auto-Demo NEVER snaps!
@@ -248,31 +362,36 @@ export class GamepadInput {
         this.autoCenter = false
         this.smoothSteer = steerTarget
       } else if (holdViosTurns) {
-        // Toyota Vios 3-turn lock-to-lock (±1.5 turns = ±540°) steering wheel mode:
-        // Pushing Left Stick rotates the Vios wheel smoothly at proportional hand-over-hand speed,
-        // releasing at standstill/creep (< 6 km/h) HOLDS the exact angle (0.5 / 1.0 / 1.5 turns),
-        // rolling faster (> 6 km/h) adds real caster self-centering, and R3 unwinds smoothly to 0°!
+        // Toyota Vios 3-turn lock-to-lock (±1.5 turns = ±540°) real caster steering:
+        // - Pushing Left Stick spins the Vios wheel smoothly at proportional hand-over-hand speed.
+        // - Releasing Left Stick while ROLLING (> 1 km/h) automatically unwinds smoothly back to 0° (no need to press F/R3!)
+        //   — calm & progressive while creeping (3.5 km/h), brisker at road speed (10–15 km/h), gentler in Reverse.
+        // - Releasing Left Stick while STOPPED (0 km/h) holds the parked wheel angle just like a real car!
+        // - Pressing R3 / F gives instant fast straighten (2.4 norm/s) whenever you want faster unwind!
         if (hasStick) {
           this.autoCenter = false
-          const speedWeight = 1 - Math.min(0.28, Math.abs(s.speed) / 22)
-          // Full stick turns 1.5 turns (0 -> 1.0) in ~0.72s (~1.44s full 3 turns lock-to-lock)
+          const speedWeight = 1 - Math.min(0.28, absSpeed / 22)
           const spinRate = 1.40 * speedWeight
           this.smoothSteer = MathUtils.clamp(this.smoothSteer + steerTarget * spinRate * dt, -1, 1)
         } else if (this.autoCenter) {
-          const step = 2.25 * dt
+          const step = 2.40 * dt
           if (Math.abs(this.smoothSteer) <= step) {
             this.smoothSteer = 0
             this.autoCenter = false
           } else {
             this.smoothSteer -= Math.sign(this.smoothSteer) * step
           }
-        } else {
-          const absSpeed = Math.abs(s.speed)
-          if (absSpeed > 1.65 && Math.abs(this.smoothSteer) > 1e-4) {
-            const casterStrength = Math.min(2.1, ((absSpeed - 1.65) / 5.5) * 1.45)
-            this.smoothSteer = MathUtils.damp(this.smoothSteer, 0, casterStrength, dt)
-            if (Math.abs(this.smoothSteer) < 0.006) this.smoothSteer = 0
-          }
+        } else if (absSpeed > 0.28 && Math.abs(this.smoothSteer) > 1e-4) {
+          // Real progressive caster return whenever tires are rolling — smooth & effortless!
+          const isReverse = s.gear === 'R'
+          const casterStrength = isReverse
+            ? MathUtils.clamp(0.45 + (speedKmh / 10) * 0.55, 0.45, 1.0)
+            : MathUtils.clamp(0.85 + (speedKmh / 12) * 1.65, 0.85, 2.8)
+          const maxReturnRate = isReverse ? 0.55 : MathUtils.clamp(0.62 + speedKmh * 0.08, 0.62, 1.85)
+          const damped = MathUtils.damp(this.smoothSteer, 0, casterStrength, dt)
+          const step = MathUtils.clamp(damped - this.smoothSteer, -maxReturnRate * dt, maxReturnRate * dt)
+          this.smoothSteer += step
+          if (Math.abs(this.smoothSteer) < 0.006) this.smoothSteer = 0
         }
       } else {
         // Direct analog stick-to-wheel mode (±540° = ±1.5 turns) when "Giữ góc lái" is OFF
@@ -292,7 +411,8 @@ export class GamepadInput {
       s.driveDemand = gas > 0.015 ? gas : 0
       s.brake = brake > 0.015 ? brake : 0
       if (clutch !== undefined) s.clutch = clutch
-      if (!hasMotion && (holdViosTurns || Math.abs(this.smoothSteer) < 0.004)) {
+      const stillUnwinding = holdViosTurns && absSpeed > 0.28 && Math.abs(this.smoothSteer) > 0.004
+      if (!hasMotion && !stillUnwinding && (holdViosTurns || Math.abs(this.smoothSteer) < 0.004)) {
         if (!holdViosTurns) {
           this.smoothSteer = 0
           s.steeringInput = 0

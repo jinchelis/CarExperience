@@ -119,6 +119,9 @@ export class Experience {
   private currentStation: ExamStationId = 'start'
   private readonly tmpEuler = new Euler(0, 0, 0, 'YXZ')
   private readonly tmpDemoPos = new Vector3()
+  private lastHapticCompleted = 0
+  private lastHapticDeductions = 0
+  private lastHapticEmergency = 'idle'
 
   constructor(container: HTMLElement) {
     this.container = container
@@ -822,6 +825,34 @@ export class Experience {
         )
       }
       const snapshot = this.examScoring?.getSnapshot()
+      // Tactile Gamepad Dual-Rumble Haptics (Machenike G5 / Xbox):
+      // Chime on "Bính boong!", alert on deduction/emergency, progressive warning near/over inner bay lines & Bài 4B sensor pipes!
+      if (this.gamepadInput && this.gamepadInput.kind !== 'none') {
+        if (snapshot) {
+          if (snapshot.status === 'running') {
+            if (snapshot.completedCount > this.lastHapticCompleted) this.gamepadInput.rumble('chime')
+            if (snapshot.deductions.length > this.lastHapticDeductions) this.gamepadInput.rumble('deduct')
+            if (snapshot.emergencyPhase === 'alarm' && this.lastHapticEmergency !== 'alarm') this.gamepadInput.rumble('emergency')
+          }
+          this.lastHapticCompleted = snapshot.completedCount
+          this.lastHapticDeductions = snapshot.deductions.length
+          this.lastHapticEmergency = snapshot.emergencyPhase
+        }
+        const moving = Math.abs(this.carState.speed) > 0.08
+        if (moving && bay && bay.distanceM < 3.6) {
+          const minEdge = Math.min(bay.leftCm, bay.rightCm, bay.backCm)
+          if (minEdge < 0) this.gamepadInput.rumble('curb', 0.85)
+          else if (minEdge <= 12) this.gamepadInput.rumble('warn', 1 - minEdge / 12)
+        }
+        // Bài 4B Đôi đũa sensor rails (z ∈ [-32.2, -24.3], right tire inside x ∈ [23.82, 24.28])
+        const p = this.studio.vehicle.position
+        if (moving && p.x > 23.0 && p.x < 26.5 && p.z > -32.2 && p.z < -24.3) {
+          const rightTireX = p.x - 0.74
+          const distRail = Math.min(rightTireX - 23.82, 24.28 - rightTireX)
+          if (distRail < 0) this.gamepadInput.rumble('curb', 0.85)
+          else if (distRail < 0.06) this.gamepadInput.rumble('warn', 1 - distRail / 0.06)
+        }
+      }
       if (snapshot && this.examDemo?.overrideStatusVi) {
         snapshot.lastEventVi = this.examDemo.overrideStatusVi || snapshot.lastEventVi
         snapshot.lastEventEn = this.examDemo.overrideStatusEn || snapshot.lastEventEn

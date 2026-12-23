@@ -1624,6 +1624,26 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   background: rgba(234, 111, 111, 0.24);
   color: #ffb8b8;
 }
+.exam-badge-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.exam-d-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #e11d24;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  animation: emergencyPulse 0.45s ease-in-out infinite alternate;
+}
+.exam-d-flag[hidden] { display: none; }
 .exam-score-timer {
   font-family: var(--font-mono);
   font-size: 10px;

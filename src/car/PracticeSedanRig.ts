@@ -97,8 +97,8 @@ export function createSeatedDriver(shirtHex = 0x26466d): { group: Group; geometr
 export class PracticeSedanRig {
   readonly root = new Group()
   readonly mirrors: LiveMirrors
-  /** Calibrated driver eye point: clear sightlines over hood, left/right wing mirrors, and B-pillar shoulder check. */
-  readonly cockpitEye = new Vector3(.345, 1.135, -.05)
+  /** Calibrated upright exam seating (closer to steering wheel & slightly higher): clear view over hood/dashboard corners, both mirrors & exact 90° B-pillar glance! */
+  readonly cockpitEye = new Vector3(.345, 1.185, .10)
 
   private readonly wheelPivots: { steer: Group; spin: Group; restY: number }[] = []
   private readonly steeringPivot = new Group()
@@ -318,11 +318,11 @@ export class PracticeSedanRig {
     // Left (+X) & Right (-X) amber turn signals tucked flush into headlight corners, taillights & mirror caps
     addLamp([0.69, 0.66, 1.88], [0.12, 0.055, 0.06], this.leftSignalMat)
     addLamp([0.68, 0.78, -2.01], [0.14, 0.055, 0.05], this.leftSignalMat)
-    addLamp([0.90, 0.94, 0.60], [0.04, 0.024, 0.075], this.leftSignalMat)
+    addLamp([0.96, 0.96, 0.68], [0.018, 0.018, 0.055], this.leftSignalMat)
 
     addLamp([-0.69, 0.66, 1.88], [0.12, 0.055, 0.06], this.rightSignalMat)
     addLamp([-0.68, 0.78, -2.01], [0.14, 0.055, 0.05], this.rightSignalMat)
-    addLamp([-0.90, 0.94, 0.60], [0.04, 0.024, 0.075], this.rightSignalMat)
+    addLamp([-0.96, 0.96, 0.68], [0.018, 0.018, 0.055], this.rightSignalMat)
 
     // Red brake lights tucked flush into taillight housing & inside top rear glass
     addLamp([0.58, 0.83, -2.04], [0.18, 0.06, 0.04], this.brakeLightMat)

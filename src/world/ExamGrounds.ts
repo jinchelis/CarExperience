@@ -515,10 +515,15 @@ export class ExamGrounds {
     for (let i = -2; i <= 2; i++) {
       this.addBox([58 + i * 1.25, 0.013, 17.2], [0.56, 0.012, 3.0], this.materials.white)
     }
-    // Dual stop lines: YELLOW B-pillar line + STOP pole at z = +22.0, WHITE front-bumper line 2.45m ahead at z = +19.55!
+    // Dual Thăng Bình sightlines (heading -Z):
+    // - YELLOW B-pillar line at z = +22.0 with LEFT-SIDE red-white-black B-pillar sightline pole + curb mark (x = 53.9!) for exact 90° Z-glance!
+    // - WHITE front-bumper line 2.45m ahead at z = +19.55 ("ngó gương trái trùng vạch trắng"!)
     this.addBox([58.0, 0.015, 22.0 - B_PILLAR_STOP_LEAD], [7.4, 0.014, 0.28], this.materials.white, Math.PI)
+    this.addPole(53.85, 0, 22.0, 1.45, true)
+    this.addBox([54.05, 0.09, 22.0], [0.35, 0.18, 0.42], this.materials.curbBlack)
+    this.addBox([54.05, 0.09, 22.42], [0.35, 0.18, 0.36], this.materials.white)
     this.addPole(62.8, 0, 22.0, 1.45, true)
-    this.makeSignBoard('STOP', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.4, 1.1, [63.8, 2.25, 22.0], Math.PI)
+    this.makeSignBoard('STOP', 'VAI NGANG CỌC TRÁI / GƯƠNG TRÙNG VẠCH TRẮNG', '#c83228', '#ffffff', 2.8, 1.1, [63.8, 2.25, 22.0], Math.PI)
 
     // All official FULL-WIDTH (7.4m) yellow stop lines
     for (const sl of examStopLines) {
@@ -584,15 +589,18 @@ export class ExamGrounds {
       }
     }
 
-    // Dual hill stop lines (heading -Z): YELLOW B-pillar line + STOP pole at z = +1.0, WHITE bumper line 2.45m ahead at z = -1.45!
+    // Dual hill stop lines (heading -Z): YELLOW B-pillar line at z = +1.0 with LEFT-SIDE B-pillar pole (x = 53.85!) + RIGHT STOP sign, WHITE line at -1.45!
     const yellowZ = 1.0
     const yellowY = smoothHillY(yellowZ)
     const whiteZ = yellowZ - B_PILLAR_STOP_LEAD
     const whiteY = smoothHillY(whiteZ)
     this.addBox([xCenter, yellowY + 0.04, yellowZ], [7.4, 0.03, 0.34], this.materials.yellow)
     this.addBox([xCenter, whiteY + 0.04, whiteZ], [7.4, 0.03, 0.30], this.materials.white)
+    // Left-side B-pillar sightline pole + black-white curb target (directly visible when holding Z at 90° left!)
+    this.addPole(xCenter - 4.15, yellowY, yellowZ, 1.5, true)
+    this.addBox([xCenter - 3.95, yellowY + 0.22, yellowZ], [0.28, 0.22, 0.42], this.materials.curbBlack)
     this.addPole(xCenter + 4.15, yellowY, yellowZ, 1.5, true)
-    this.makeSignBoard('STOP · DỐC ĐỀ-PA', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.6, 1.1, [xCenter + 4.95, yellowY + 2.3, yellowZ], Math.PI)
+    this.makeSignBoard('STOP · DỐC ĐỀ-PA', 'CỘT B NGANG CỌC TRÁI & VẠCH VÀNG', '#c83228', '#ffffff', 2.8, 1.1, [xCenter + 4.95, yellowY + 2.3, yellowZ], Math.PI)
   }
 
   /**
@@ -629,6 +637,13 @@ export class ExamGrounds {
     this.addBox([24.28, 0.024, -28.25], [0.08, 0.036, 7.5], this.materials.sensorBlack)
     this.addLine(23.82, -32.0, 23.82, -24.5, 0.04, this.materials.white, 0.020)
     this.addLine(24.28, -32.0, 24.28, -24.5, 0.04, this.materials.white, 0.020)
+
+    // Authentic Thăng Bình black rubber pneumatic sensor pipes ("ống su đen") hugging inner curbs of Bài 4B Chữ Z!
+    this.addLine(28.44, -39.5, 28.44, -20.76, 0.07, this.materials.sensorBlack, 0.025)
+    this.addLine(28.44, -20.76, 43.44, -20.76, 0.07, this.materials.sensorBlack, 0.025)
+    this.addLine(23.56, -15.56, 38.24, -15.56, 0.07, this.materials.sensorBlack, 0.025)
+    this.addLine(43.44, -20.76, 43.44, 2.64, 0.07, this.materials.sensorBlack, 0.025)
+    this.addLine(38.24, -15.56, 38.24, -2.56, 0.07, this.materials.sensorBlack, 0.025)
 
     // Exact Corolla driver-eye sightline when heading South (+Z, yaw = 0):
     // Right wheel at x = 24.05 -> car center x = 24.05 + 0.74 = 24.79 -> driver eye (+0.345 local X = +X) at x = 25.135!
@@ -701,9 +716,11 @@ export class ExamGrounds {
       const ir0 = innerRightPts[i]!, ir1 = innerRightPts[i + 1]!
       this.addRedWhiteCurb(l0.x, l0.z, l1.x, l1.z, 0.14, 0.22, true)
       this.addRedWhiteCurb(r0.x, r0.z, r1.x, r1.z, 0.14, 0.22, true)
-      // Crisp Hậu Giang bright yellow inner boundary lines hugging both red-white curbs!
+      // Crisp Hậu Giang / Thăng Bình bright yellow inner boundary lines + black rubber sensor pipes ("ống su đen")!
       this.addLine(il0.x, il0.z, il1.x, il1.z, 0.11, this.materials.yellow, 0.020)
       this.addLine(ir0.x, ir0.z, ir1.x, ir1.z, 0.11, this.materials.yellow, 0.020)
+      this.addLine(il0.x, il0.z, il1.x, il1.z, 0.06, this.materials.sensorBlack, 0.026)
+      this.addLine(ir0.x, ir0.z, ir1.x, ir1.z, 0.06, this.materials.sensorBlack, 0.026)
     }
 
     // Yellow entry & exit threshold lines across both open mouths of 6B!
@@ -817,10 +834,12 @@ export class ExamGrounds {
         this.addRedWhiteCurb(cMouthFront[0], cMouthFront[1], cBackFront[0], cBackFront[1], 0.15, 0.24, true)
         this.addRedWhiteCurb(cMouthRear[0], cMouthRear[1], cBackRear[0], cBackRear[1], 0.15, 0.24, true)
 
-        // Sightline poles: front & rear mouth corners + rear inner target corner pole!
+        // Sightline poles: front & rear mouth corners + Thăng Bình blue/white "T" inner-rear corner target (14:32: "thành xe trái trùng góc T xanh")!
         this.addPole(cMouthFront[0], 0, cMouthFront[1], 1.25, true)
         this.addPole(cMouthRear[0], 0, cMouthRear[1], 1.25, true)
         this.addPole(cBackRear[0], 0, cBackRear[1], 1.50, false)
+        this.addBox([cBackRear[0], 0.36, cBackRear[1]], [0.24, 0.56, 0.24], this.materials.roof)
+        this.addBox([cBackRear[0], 0.68, cBackRear[1]], [0.36, 0.10, 0.16], this.materials.white)
         const signPt = toWorld(backX + backDir * 0.85, 0)
         if (bay.practiceOnly) {
           this.addCyl([signPt[0], 1.0, signPt[1]], 0.04, 2.0, this.materials.metal, true)
@@ -900,12 +919,15 @@ export class ExamGrounds {
       this.root.add(armGroup)
     }
 
-    // Yellow B-pillar stop line (x = -16.0) + white front-bumper line (x = -18.45, >6m clear of tracks!)
+    // Yellow B-pillar stop line (x = -16.0) + LEFT-SIDE B-pillar sightline pole & black-white curb band (z = -39.4, directly visible via 90° Z-glance!) + white bumper line (-18.45)!
     const yellowX = -16.0
     const whiteX = yellowX - B_PILLAR_STOP_LEAD
     this.addBox([whiteX, 0.015, -44.0], [7.4, 0.014, 0.28], this.materials.white, -Math.PI / 2)
+    this.addPole(yellowX, 0, -39.2, 1.45, true)
+    this.addBox([yellowX, 0.09, -39.4], [0.42, 0.18, 0.35], this.materials.curbBlack)
+    this.addBox([yellowX + 0.42, 0.09, -39.4], [0.36, 0.18, 0.35], this.materials.white)
     this.addPole(yellowX, 0, -48.6, 1.45, true)
-    this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'CỘT B NGANG VẠCH VÀNG', '#c83228', '#ffffff', 2.6, 1.1, [yellowX, 2.3, -49.6], -Math.PI / 2)
+    this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'VAI NGANG CỌC TRÁI / GƯƠNG TRÙNG VẠCH TRẮNG', '#c83228', '#ffffff', 2.8, 1.1, [yellowX, 2.3, -49.6], -Math.PI / 2)
   }
 
   /** Bài 5 Authentic Vietnam Crossroads (0, +2): 7s GREEN, YELLOW-ONLY stop lines (no white crosswalks), roadside directional signs! */

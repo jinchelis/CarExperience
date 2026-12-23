@@ -158,6 +158,7 @@ export class TrainingPanel {
   private readonly scoreCard: HTMLElement
   private readonly scorePts: HTMLElement
   private readonly scoreBadge: HTMLElement
+  private readonly scoreDFlag: HTMLElement
   private readonly scoreTimer: HTMLElement
   private readonly scoreEvent: HTMLElement
   private readonly examStartBtn: HTMLButtonElement
@@ -198,7 +199,10 @@ export class TrainingPanel {
         <div class="exam-score-head">
           <div class="exam-score-pts">100<small>/100</small></div>
           <div class="exam-score-meta">
-            <span class="exam-score-badge"></span>
+            <div class="exam-badge-row">
+              <span class="exam-d-flag" hidden title="Đèn báo Tình huống khẩn cấp (ECOTEK D)">D</span>
+              <span class="exam-score-badge"></span>
+            </div>
             <span class="exam-score-timer">00:00 / 18:00</span>
           </div>
         </div>
@@ -314,6 +318,7 @@ export class TrainingPanel {
     this.scoreCard = this.root.querySelector('.exam-score-card')!
     this.scorePts = this.root.querySelector('.exam-score-pts')!
     this.scoreBadge = this.root.querySelector('.exam-score-badge')!
+    this.scoreDFlag = this.root.querySelector('.exam-d-flag')!
     this.scoreTimer = this.root.querySelector('.exam-score-timer')!
     this.scoreEvent = this.root.querySelector('.exam-score-event')!
     this.examStartBtn = this.root.querySelector('.exam-action-btn')!
@@ -536,8 +541,12 @@ export class TrainingPanel {
       } else {
         this.emergencyBanner.hidden = true
       }
-      const timerText = `${this.formatClock(exam.elapsedSec)} / ${this.formatClock(exam.maxSec)}`
+      const timerText = exam.status === 'running'
+        ? `${this.formatClock(exam.elapsedSec)} · ${this.language === 'vi' ? 'Bài' : 'St'} ${this.formatClock(exam.stationElapsedSec)}`
+        : `${this.formatClock(exam.elapsedSec)} / ${this.formatClock(exam.maxSec)}`
       if (this.scoreTimer.textContent !== timerText) this.scoreTimer.textContent = timerText
+      const emActive = exam.status === 'running' && (exam.emergencyPhase === 'alarm' || exam.emergencyPhase === 'holding')
+      this.scoreDFlag.hidden = !emActive
       const eventText = this.language === 'vi' ? exam.lastEventVi : exam.lastEventEn
       if (this.scoreEvent.textContent !== eventText) this.scoreEvent.textContent = eventText
       const btnText = exam.status === 'idle' ? t.examStart : t.examRetry

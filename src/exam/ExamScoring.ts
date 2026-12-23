@@ -19,6 +19,7 @@ export interface ExamSnapshot {
   status: ExamRunStatus
   score: number
   elapsedSec: number
+  stationElapsedSec: number
   maxSec: number
   currentStation: ExamStationId
   completedCount: number
@@ -32,7 +33,8 @@ export interface ExamSnapshot {
 
 const PASS_THRESHOLD = 80
 const MAX_EXAM_SECONDS = 18 * 60
-const CAR_BPILLAR_OFFSET = -0.05 // Corolla E180 driver B-pillar / cockpitEye local Z
+// Exact Corolla E180 upright exam driver shoulder/eye center (aligned with cockpitEye z=+0.10 & B-pillar z=-0.10 -> 0.00!)
+const CAR_BPILLAR_OFFSET = 0.00
 const CAR_HALF_TRACK = 0.74
 
 interface RedLightGate {
@@ -63,6 +65,7 @@ export class ExamScoring {
   status: ExamRunStatus = 'idle'
   score = 100
   elapsedSec = 0
+  stationElapsedSec = 0
   readonly maxSec = MAX_EXAM_SECONDS
   currentStation: ExamStationId = 'start'
   readonly completed = new Set<ExamStationId>()
@@ -117,6 +120,7 @@ export class ExamScoring {
   private resetInternal() {
     this.score = 100
     this.elapsedSec = 0
+    this.stationElapsedSec = 0
     this.currentStation = 'start'
     this.completed.clear()
     this.deductions.length = 0
@@ -149,6 +153,7 @@ export class ExamScoring {
       status: this.status,
       score: this.score,
       elapsedSec: this.elapsedSec,
+      stationElapsedSec: this.stationElapsedSec,
       maxSec: this.maxSec,
       currentStation: this.currentStation,
       completedCount: this.completed.size,
@@ -181,6 +186,7 @@ export class ExamScoring {
     this.completed.add(done)
     if (next) {
       this.currentStation = next
+      this.stationElapsedSec = 0
       if (eventVi) this.lastEventVi = eventVi
       if (eventEn) this.lastEventEn = eventEn
       this.voice?.announceStation(next)
@@ -203,6 +209,7 @@ export class ExamScoring {
     this.waitingForTraffic = waitingForTrafficAhead && absSpeed < 0.35 && this.emergencyPhase !== 'alarm' && this.emergencyPhase !== 'holding'
     if (!this.waitingForTraffic) {
       this.elapsedSec += dt
+      this.stationElapsedSec += dt
     }
     if (this.elapsedSec >= this.maxSec) {
       this.status = 'failed'
@@ -278,13 +285,15 @@ export class ExamScoring {
         if (this.pedStopHold >= 0.25) {
           const bPillarZ = z - CAR_BPILLAR_OFFSET
           const overshoot = 22.0 - bPillarZ // positive if passed past +22.0 toward -Z
+          const errCm = Math.round(overshoot * 100)
+          const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
           if (overshoot < -0.68) {
-            this.deduct(5, 'pedestrian', 'Dừng chưa đến vạch vàng người đi bộ', 'Stopped too early before yellow line')
+            this.deduct(5, 'pedestrian', `Dừng non trước vạch người đi bộ (${errSign} cm)`, `Stopped too early before yellow line (${errSign} cm)`)
           } else if (overshoot > 0.68) {
-            this.deduct(5, 'pedestrian', 'Dừng quá vạch người đi bộ', 'Stopped past pedestrian stop line')
+            this.deduct(5, 'pedestrian', `Dừng lố quá vạch người đi bộ (${errSign} cm)`, `Stopped past pedestrian stop line (${errSign} cm)`)
           }
           if (this.status === 'running') {
-            this.completeStation('pedestrian', 'hill-start', 'Hoàn thành Bài 2! Tiếp theo: Dốc Đề-pa', 'Passed Pedestrian! Next: Hill Start')
+            this.completeStation('pedestrian', 'hill-start', `Dừng Bài 2 chuẩn (${errSign} cm)! Tiếp theo: Dốc Đề-pa`, `Clean Pedestrian stop (${errSign} cm)! Next: Hill Start`)
           }
         }
       } else {
@@ -315,13 +324,15 @@ export class ExamScoring {
           this.hillStopped = true
           const bPillarZ = z - CAR_BPILLAR_OFFSET
           const overshoot = 1.0 - bPillarZ
+          const errCm = Math.round(overshoot * 100)
+          const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
           if (overshoot < -0.68) {
-            this.deduct(5, 'hill-start', 'Dừng ngang dốc chưa tới vạch vàng', 'Stopped too early on hill')
+            this.deduct(5, 'hill-start', `Dừng ngang dốc chưa tới vạch (${errSign} cm)`, `Stopped too early on hill (${errSign} cm)`)
           } else if (overshoot > 0.68) {
-            this.deduct(5, 'hill-start', 'Dừng ngang dốc quá vạch', 'Stopped past hill line')
+            this.deduct(5, 'hill-start', `Dừng ngang dốc quá vạch (${errSign} cm)`, `Stopped past hill line (${errSign} cm)`)
           } else {
-            this.lastEventVi = 'Dừng dốc đẹp! Nhả phanh tay khởi hành vượt dốc'
-            this.lastEventEn = 'Clean hill stop! Release handbrake and climb'
+            this.lastEventVi = `Dừng dốc đẹp (${errSign} cm)! Nhả phanh tay khởi hành vượt dốc`
+            this.lastEventEn = `Clean hill stop (${errSign} cm)! Release handbrake and climb`
             this.voice?.playPassChime()
           }
         }
@@ -417,15 +428,17 @@ export class ExamScoring {
       if (x > -19.0 && x < -12.0 && absSpeed < 0.20) {
         this.railStopHold += dt
         if (this.railStopHold >= 0.25) {
-          const bPillarX = x - CAR_BPILLAR_OFFSET // heading -X: local -0.05 is +0.05 world X
+          const bPillarX = x - CAR_BPILLAR_OFFSET // heading -X: local -0.10 is +0.10 world X
           const overshoot = -16.0 - bPillarX      // positive if B-pillar passed past -16.0 toward rails (-24.5)
+          const errCm = Math.round(overshoot * 100)
+          const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
           if (overshoot < -0.68) {
-            this.deduct(5, 'rail-crossing', 'Dừng quá xa vạch vàng đường sắt', 'Stopped too far from railway yellow line')
+            this.deduct(5, 'rail-crossing', `Dừng non trước vạch đường sắt (${errSign} cm)`, `Stopped too far from railway yellow line (${errSign} cm)`)
           } else if (overshoot > 0.68) {
-            this.deduct(5, 'rail-crossing', 'Dừng quá vạch đường sắt', 'Stopped past railway stop line')
+            this.deduct(5, 'rail-crossing', `Dừng lố quá vạch đường sắt (${errSign} cm)`, `Stopped past railway stop line (${errSign} cm)`)
           }
           if (this.status === 'running') {
-            this.completeStation('rail-crossing', 'speed-change', 'Hoàn thành Bài 8! Tiếp theo: Tăng tốc đường bằng', 'Railway cleared! Next: Straight Speed Change')
+            this.completeStation('rail-crossing', 'speed-change', `Dừng Bài 8 chuẩn (${errSign} cm)! Tiếp theo: Tăng tốc đường bằng`, `Clean Railway stop (${errSign} cm)! Next: Speed Change`)
           }
         }
       } else {

@@ -269,13 +269,13 @@ export class Overlay {
               <div class="veh-xbox-body">
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">LS ◀▶</kbd><span data-x-vi="Vần lái Vios (±1.5 vòng)" data-x-en="Vios ±1.5-turn steering">Vần lái Vios (±1.5 vòng)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">R3</kbd><span data-x-vi="Trả thẳng lái (0°)" data-x-en="Straighten wheel (0°)">Trả thẳng lái (0°)</span></div>
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">RT</kbd><kbd class="kbd-xbox">LT</kbd><span data-x-vi="Ga / Phanh analog" data-x-en="Gas / Brake">Ga / Phanh analog</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">LT</kbd><kbd class="kbd-xbox">RT</kbd><span data-x-vi="Phanh (Trái) / Ga (Phải)" data-x-en="Brake (L) / Gas (R)">Phanh (Trái) / Ga (Phải)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">↑↓</kbd><kbd class="kbd-xbox">Y·X</kbd><span data-x-vi="Số P / R / N / D" data-x-en="Shift P / R / N / D">Số P / R / N / D</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">B</kbd><span data-x-vi="Phanh tay" data-x-en="Handbrake">Phanh tay</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">LB</kbd><kbd class="kbd-xbox">RB</kbd><span data-x-vi="Xi-nhan Trái / Phải" data-x-en="Left / Right signal">Xi-nhan Trái / Phải</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">Menu</kbd><span data-x-vi="Đèn khẩn cấp (Hazard)" data-x-en="Hazard lights">Đèn khẩn cấp (Hazard)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">◀▶</kbd><span data-x-vi="Liếc 90° Cột B / Gương P" data-x-en="90° B-Pillar / Right mirror">Liếc 90° Cột B / Gương P</span></div>
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Cụp gương lùi" data-x-en="Dip reverse mirrors">Cụp gương lùi</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Nút chờ (chưa gán)" data-x-en="Reserved (unassigned)">Nút chờ (chưa gán)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓</kbd><kbd class="kbd-xbox">A</kbd><span data-x-vi="Rà côn (Hạng B2)" data-x-en="B2 manual clutch">Rà côn (Hạng B2)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">View</kbd><span data-x-vi="Đổi góc camera" data-x-en="Switch camera">Đổi góc camera</span></div>
               </div>
@@ -390,8 +390,8 @@ export class Overlay {
               <ul>
                 <li><kbd class="kbd-xbox">LS ◀▶</kbd><span data-x-vi="Vần vô lăng Vios (±1.5 vòng / tổng 3 vòng)" data-x-en="Toyota Vios ±1.5-turn (3 turns total)">Vần vô lăng Vios (±1.5 vòng / tổng 3 vòng)</span></li>
                 <li><kbd class="kbd-xbox">R3</kbd><span data-x-vi="Trả thẳng lái về 0°" data-x-en="Smooth straighten to 0°">Trả thẳng lái về 0°</span></li>
-                <li><kbd class="kbd-xbox">RT</kbd><span data-x-vi="Đạp ga analog (0–100%)" data-x-en="Analog throttle (0–100%)">Đạp ga analog (0–100%)</span></li>
-                <li><kbd class="kbd-xbox">LT</kbd><span data-x-vi="Đạp phanh analog (0–100%)" data-x-en="Analog brake (0–100%)">Đạp phanh analog (0–100%)</span></li>
+                <li><kbd class="kbd-xbox">LT</kbd><span data-x-vi="Phanh analog — Cò Trái (0–100%)" data-x-en="Analog brake — Left Trigger (0–100%)">Phanh analog — Cò Trái (0–100%)</span></li>
+                <li><kbd class="kbd-xbox">RT</kbd><span data-x-vi="Ga analog — Cò Phải (0–100%)" data-x-en="Analog throttle — Right Trigger (0–100%)">Ga analog — Cò Phải (0–100%)</span></li>
                 <li><kbd class="kbd-xbox">D-Pad ↑</kbd><kbd class="kbd-xbox">Y</kbd><span data-x-vi="Lên số (P → R → N → D)" data-x-en="Shift up (P → R → N → D)">Lên số (P → R → N → D)</span></li>
                 <li><kbd class="kbd-xbox">D-Pad ↓</kbd><kbd class="kbd-xbox">X</kbd><span data-x-vi="Xuống số (D → N → R → P)" data-x-en="Shift down (D → N → R → P)">Xuống số (D → N → R → P)</span></li>
                 <li><kbd class="kbd-xbox">B</kbd><span data-x-vi="Phanh tay (Xuất phát / Đề-pa)" data-x-en="Handbrake (Start / Hill)">Phanh tay (Xuất phát / Đề-pa)</span></li>
@@ -406,7 +406,7 @@ export class Overlay {
                 <li><kbd class="kbd-xbox">Menu</kbd><span data-x-vi="Đèn cảnh báo khẩn cấp" data-x-en="Emergency hazard lights">Đèn cảnh báo khẩn cấp</span></li>
                 <li><kbd class="kbd-xbox">D-Pad ◀</kbd><span data-x-vi="Giữ liếc 90° Cột B trái" data-x-en="Hold 90° Left B-Pillar">Giữ liếc 90° Cột B trái</span></li>
                 <li><kbd class="kbd-xbox">D-Pad ▶</kbd><span data-x-vi="Giữ liếc Gương phải" data-x-en="Hold Right Mirror glance">Giữ liếc Gương phải</span></li>
-                <li><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Cụp gương lùi soi bánh sau" data-x-en="Toggle reverse mirror dip">Cụp gương lùi soi bánh sau</span></li>
+                <li><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Nút chờ (gương đã chỉnh nhìn bánh sau sẵn)" data-x-en="Reserved (mirrors pre-aimed at rear tires)">Nút chờ (gương đã chỉnh nhìn bánh sau sẵn)</span></li>
               </ul>
             </div>
             <div class="help-col">

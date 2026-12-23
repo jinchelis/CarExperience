@@ -154,13 +154,13 @@ export class PreStartDirector {
               <div class="prestart-xbox-grid">
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">LS ◀▶</kbd><span data-px-vi="Vần lái Vios (±1.5 vòng)" data-px-en="Vios ±1.5-turn steer">Vần lái Vios (±1.5 vòng)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">R3</kbd><span data-px-vi="Trả thẳng lái (0°)" data-px-en="Straighten wheel (0°)">Trả thẳng lái (0°)</span></div>
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">RT / LT</kbd><span data-px-vi="Ga / Phanh analog" data-px-en="Gas / Brake">Ga / Phanh analog</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">LT / RT</kbd><span data-px-vi="Phanh (Trái) / Ga (Phải)" data-px-en="Brake (L) / Gas (R)">Phanh (Trái) / Ga (Phải)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">↑↓ · Y/X</kbd><span data-px-vi="Số P / R / N / D" data-px-en="Shift P / R / N / D">Số P / R / N / D</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">B</kbd><span data-px-vi="Phanh tay (Đề-pa)" data-px-en="Handbrake">Phanh tay (Đề-pa)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">LB / RB</kbd><span data-px-vi="Xi-nhan Trái / Phải" data-px-en="Left / Right signals">Xi-nhan Trái / Phải</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">Menu</kbd><span data-px-vi="Đèn khẩn cấp (Hazard)" data-px-en="Hazard lights">Đèn khẩn cấp (Hazard)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">◀ / ▶</kbd><span data-px-vi="Liếc 90° Cột B / Gương P" data-px-en="90° B-Pillar / Right mirror">Liếc 90° Cột B / Gương P</span></div>
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-px-vi="Cụp gương lùi" data-px-en="Dip reverse mirrors">Cụp gương lùi</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-px-vi="Nút chờ (chưa gán)" data-px-en="Reserved">Nút chờ (chưa gán)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓ / A</kbd><span data-px-vi="Rà côn (Hạng B2)" data-px-en="B2 clutch">Rà côn (Hạng B2)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">View</kbd><span data-px-vi="Đổi góc camera" data-px-en="Switch camera">Đổi góc camera</span></div>
               </div>

@@ -39,10 +39,11 @@ export class LiveMirrors {
       if (leftGeo) {
         this.addUnit('left', leftGeo, {
           camPos: new Vector3(1.06, 0.96, 0.56),
-          baseLook: new Vector3(0.92, 0.68, -4.4),
-          // Steep downward glance showing rear door handle, rear tire contact patch & bay line!
+          // Pre-angled like a real Vietnam driving-school Vios: shows rear flank, rear tire track & road line by default!
+          baseLook: new Vector3(0.86, 0.22, -2.55),
+          // Extra-steep downward glance focusing tightly on rear tire contact patch & bay sensor line
           dipLook: new Vector3(0.84, 0.04, -1.45),
-          fov: 58,
+          fov: 62,
           aspect: 0.211 / 0.126,
           res: [192, 118],
         })
@@ -50,9 +51,9 @@ export class LiveMirrors {
       if (rightGeo) {
         this.addUnit('right', rightGeo, {
           camPos: new Vector3(-1.06, 0.96, 0.56),
-          baseLook: new Vector3(-0.92, 0.68, -4.4),
+          baseLook: new Vector3(-0.86, 0.22, -2.55),
           dipLook: new Vector3(-0.84, 0.04, -1.45),
-          fov: 58,
+          fov: 62,
           aspect: 0.211 / 0.126,
           res: [192, 118],
         })

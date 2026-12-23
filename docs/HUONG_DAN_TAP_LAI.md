@@ -61,15 +61,15 @@ Trình duyệt (Chrome / Edge) hỗ trợ trực tiếp qua **Web Gamepad API** 
 |---|---|---|
 | **Cần trái (`LS ◀ / ▶`)** | **Vần vô lăng chuẩn Toyota Vios (`±1.5 vòng` mỗi bên · tổng `3 vòng`)** | Khi bật **`Giữ góc lái`** (mặc định): gạt nhẹ để nhích từng chút, gạt sâu để vần đủ `1.5 vòng` (`540°`); **thả cần lúc đứng yên/bò `< 6 km/h` giữ nguyên góc lái**, lăn nhanh hơn tự trả lái caster. Tắt **`Giữ góc lái`** nếu muốn lái trực tiếp theo góc cần |
 | **`R3` (Ấn cần phải)** | **Trả thẳng lái mượt về `0°`** | Nhấn 1 cái là vô lăng tự xoay về thẳng bánh `0°` như bấm phím `F` |
-| **`RT` (Cò phải)** | **Đạp ga analog (`0%–100%`)** | Bóp nhẹ để bò chậm, bóp sâu để vượt `20 km/h` ở Bài 9 |
-| **`LT` (Cò trái)** | **Đạp phanh analog (`0%–100%`)** | Rà phanh êm để dừng sát vạch vàng Bài 2, Bài 3, Bài 8 |
+| **`LT` (Cò TRÁI)** | **Đạp PHANH analog (`0%–100%`)** | Phanh bên trái — rà phanh êm để dừng sát vạch vàng Bài 2, Bài 3, Bài 8 |
+| **`RT` (Cò PHẢI)** | **Đạp GA analog (`0%–100%`)** | Ga bên phải — bóp nhẹ để bò chậm, bóp sâu để vượt `20 km/h` ở Bài 9 |
 | **`RS ↓` (Kéo cần phải xuống)** hoặc **`A`** | **Chân côn (Hạng B2)** | Kéo nhẹ `RS ↓` để giữ **nửa côn** Đề-pa dốc; giữ **`A`** để đạp sát côn (`92%`) |
 | **`D-Pad ↑`** hoặc **`Y`** | **Lên số (`P → R → N → D`)** | Chuyển nhanh từ `R` sang `D` sau khi lùi chuồng |
 | **`D-Pad ↓`** hoặc **`X`** | **Xuống số (`D → N → R → P`)** | Chuyển nhanh từ `D` về `R` để lùi ghép dọc / ghép ngang |
 | **`B`** | **Kéo / Hạ Phanh tay** | Dùng khi Xuất phát và Đề-pa ngang dốc |
 | **`LB` / `RB`** | **Xi-nhan Trái / Phải** | `LB` khi Xuất phát / rẽ trái; `RB` khi rẽ phải / Kết thúc |
 | **Giữ `D-Pad ◀` / `D-Pad ▶`** | **Liếc `90°` Cột B trái / Gương phải** | Canh cột STOP và góc chuồng như giữ `Z` / `V` trên bàn phím |
-| **`L3` (Ấn cần trái)** | **Bật / Tắt Cụp gương lùi** | Soi bánh sau trái/phải khi lùi chuồng Bài 7 & Bài 10 |
+| **`L3` (Ấn cần trái)** | **Nút chờ (chưa gán)** | Gương 2 bên đã chỉnh sẵn góc nhìn thấy vệt bánh sau ngay khi vào xe |
 | **`Menu` (`≡` / Start)** | **Đèn khẩn cấp (Hazard)** | Bật trong 3 giây khi gặp còi hú Tình huống khẩn cấp |
 | **`View` (`❐` / Back)** | **Đổi góc nhìn Camera** | Chuyển vòng: **Sau Xe → Khoang Lái → Toàn Cảnh** |
 

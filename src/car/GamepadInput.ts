@@ -211,7 +211,7 @@ export class GamepadInput {
     if (justPressed(1)) s.toggleHandbrake()            // B / Circle: Handbrake
     if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
     if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
-    if (justPressed(10)) this.cb.onToggleMirrorDip?.() // L3: Dip Mirrors
+    // L3 (button 10): reserved slot (wing mirrors already show rear tire track by default!)
     if (justPressed(11)) {                             // R3: Smooth Straighten back to 0° (Toyota Vios center)
       this.autoCenter = true
       this.cb.onStraighten?.()

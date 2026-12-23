@@ -24,6 +24,7 @@ export class CameraManager {
   private source: Object3D
   private orbit: PerspectiveCamera
   private controls: OrbitControls
+  private container: HTMLElement
   private canvas: HTMLCanvasElement
   private yaw = 0
   private pitch = -7 * Math.PI / 180
@@ -33,6 +34,8 @@ export class CameraManager {
   private interacting = false
   private drag: { id: number; x: number; y: number } | null = null
   private dragged = false
+  private touches = new Map<number, { x: number; y: number }>()
+  private pinchDistance: number | null = null
   private hint = document.createElement('div')
   private toggle = document.createElement('button')
   private fade = document.createElement('div')
@@ -53,6 +56,7 @@ export class CameraManager {
     this.source = assembly.source
     this.orbit = orbit
     this.controls = controls
+    this.container = container
     this.canvas = canvas
     // Eye estimate: 50 cm back along the measured column axis + 8 cm vertically for SLS, or calibrated eye for custom rigs.
     this.eye = 'eye' in assembly
@@ -72,6 +76,7 @@ export class CameraManager {
     window.addEventListener('keydown', this.keyDown)
     window.addEventListener('blur', this.blur)
     window.addEventListener('pointerup', this.pointerUp)
+    window.addEventListener('pointercancel', this.pointerUp)
     document.addEventListener('mousemove', this.mouseMove)
     document.addEventListener('pointerlockchange', this.lockChange)
     document.addEventListener('pointerlockerror', this.lockError)
@@ -82,7 +87,7 @@ export class CameraManager {
     canvas.addEventListener('pointercancel', this.pointerUp)
     canvas.addEventListener('pointerleave', this.pointerLeave)
     canvas.addEventListener('lostpointercapture', this.pointerUp)
-    canvas.addEventListener('wheel', this.wheel, { passive: false })
+    container.addEventListener('wheel', this.wheel, { passive: false })
     canvas.addEventListener('inspectionchange', this.inspectionChange)
   }
   get camera() { return this.mode === 'orbit' ? this.orbit : this.mode === 'cockpit' ? this.cockpit : this.miniature.camera }
@@ -160,7 +165,11 @@ export class CameraManager {
     if (this.inputBlocked()) return
     const target = event.target
     if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(target.tagName))) return
-    if (event.code === 'KeyC' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); this.switchMode() }
+    if (event.code === 'KeyC' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); this.switchMode(); return }
+    if ((this.mode === 'miniature' || this.mode === 'chase') && !this.inspecting && !this.pendingMode && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (event.code === 'Equal' || event.code === 'NumpadAdd') { event.preventDefault(); this.miniature.zoom(-140); return }
+      if (event.code === 'Minus' || event.code === 'NumpadSubtract') { event.preventDefault(); this.miniature.zoom(140); return }
+    }
   }
   private requestLook = () => {
     if (this.inputBlocked()) return
@@ -174,6 +183,8 @@ export class CameraManager {
   private lockError = () => { this.hint.textContent = copy[this.language].hintPointerFallback }
   private releaseLook() {
     this.endDrag()
+    this.touches.clear()
+    this.pinchDistance = null
     if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
   private inspectionChange = (event: Event) => {
@@ -185,27 +196,62 @@ export class CameraManager {
     if (this.mode !== 'cockpit' || this.inspecting || this.interacting || document.pointerLockElement !== this.canvas) return
     this.look(event.movementX, event.movementY)
   }
+  private getTouchPinchDistance() {
+    if (this.touches.size !== 2) return null
+    const [a, b] = Array.from(this.touches.values())
+    return Math.hypot(a.x - b.x, a.y - b.y)
+  }
   private pointerDown = (event: PointerEvent) => {
     if (this.inputBlocked()) return
-    if (this.mode === 'orbit' || this.pendingMode || this.inspecting || this.drag || document.pointerLockElement) return
+    if (this.mode === 'orbit' || this.pendingMode || this.inspecting || document.pointerLockElement) return
     const exterior = this.mode === 'miniature' || this.mode === 'chase'
-    if (event.button !== (!exterior && this.interacting ? 2 : 0) || (exterior && event.pointerType !== 'mouse')) return
+    if (exterior && event.pointerType === 'touch') {
+      event.preventDefault()
+      this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (this.touches.size === 2) {
+        this.endDrag()
+        this.pinchDistance = this.getTouchPinchDistance()
+      } else if (this.touches.size === 1) {
+        this.dragged = false
+        this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
+        this.pinchDistance = null
+      }
+      return
+    }
+    if (this.drag) return
+    if (event.button !== (!exterior && this.interacting ? 2 : 0)) return
     this.dragged = false
     this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
     if (exterior) event.preventDefault()
     else this.canvas.setPointerCapture(event.pointerId)
   }
   private pointerMove = (event: PointerEvent) => {
-    if (!this.drag || event.pointerId !== this.drag.id || document.pointerLockElement) return
-    const dx = event.clientX-this.drag.x, dy = event.clientY-this.drag.y
+    if (document.pointerLockElement) return
+    const exterior = this.mode === 'miniature' || this.mode === 'chase'
+    if (exterior && this.touches.has(event.pointerId)) {
+      this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (this.touches.size === 2) {
+        const dist = this.getTouchPinchDistance()
+        if (dist !== null && this.pinchDistance !== null) {
+          this.miniature.zoom(MathUtils.clamp((this.pinchDistance - dist) * 3.5, -1000, 1000))
+        }
+        this.pinchDistance = dist
+        return
+      }
+    }
+    if (!this.drag || event.pointerId !== this.drag.id) return
+    const dx = event.clientX - this.drag.x, dy = event.clientY - this.drag.y
     if (dx || dy) this.dragged = true
-    if (this.mode === 'miniature' || this.mode === 'chase') {
-      if (!(event.buttons & 1)) { this.endDrag(); return }
+    if (exterior) {
+      if (event.pointerType === 'mouse' && !(event.buttons & 1)) { this.endDrag(); return }
       this.miniature.orbit(dx, dy)
     } else this.look(dx, dy)
     this.drag.x = event.clientX; this.drag.y = event.clientY
   }
   private pointerUp = (event: PointerEvent) => {
+    if (this.touches.delete(event.pointerId)) {
+      this.pinchDistance = this.touches.size === 2 ? this.getTouchPinchDistance() : null
+    }
     if (event.pointerId === this.drag?.id) this.endDrag()
   }
   private pointerLeave = (event: PointerEvent) => {
@@ -219,10 +265,15 @@ export class CameraManager {
   private blur = () => this.releaseLook()
   private wheel = (event: WheelEvent) => {
     if (this.inputBlocked()) return
-    if ((this.mode !== 'miniature' && this.mode !== 'chase') || this.inspecting || this.pendingMode || event.ctrlKey) return
+    if ((this.mode !== 'miniature' && this.mode !== 'chase') || this.inspecting || this.pendingMode) return
+    const target = event.target
+    if (target instanceof Element && target.closest('.help-dialog, .hud-popover, .exam-faults, select, input, textarea')) return
     event.preventDefault()
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.canvas.clientHeight : 1
-    this.miniature.zoom(MathUtils.clamp(event.deltaY * unit, -1000, 1000))
+    const raw = event.deltaY * unit
+    // Windows Precision Touchpad & macOS trackpad 2-finger pinch fires wheel events with ctrlKey=true and small pixel deltas (~1–15 px).
+    const pinchBoost = event.ctrlKey && Math.abs(raw) < 40 ? 8 : 1
+    this.miniature.zoom(MathUtils.clamp(raw * pinchBoost, -1000, 1000))
   }
   private look(dx: number, dy: number) {
     // Relative pointer movement is already independent of frame rate; smoothing uses delta time.
@@ -285,6 +336,7 @@ export class CameraManager {
     window.removeEventListener('keydown',this.keyDown)
     window.removeEventListener('blur',this.blur)
     window.removeEventListener('pointerup',this.pointerUp)
+    window.removeEventListener('pointercancel',this.pointerUp)
     document.removeEventListener('mousemove',this.mouseMove)
     document.removeEventListener('pointerlockchange',this.lockChange)
     document.removeEventListener('pointerlockerror',this.lockError)
@@ -295,7 +347,7 @@ export class CameraManager {
     this.canvas.removeEventListener('pointercancel',this.pointerUp)
     this.canvas.removeEventListener('pointerleave',this.pointerLeave)
     this.canvas.removeEventListener('lostpointercapture',this.pointerUp)
-    this.canvas.removeEventListener('wheel',this.wheel)
+    this.container.removeEventListener('wheel',this.wheel)
     this.canvas.removeEventListener('inspectionchange',this.inspectionChange)
     this.toggle.remove();this.hint.remove();this.fade.remove()
   }

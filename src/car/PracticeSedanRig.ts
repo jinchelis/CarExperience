@@ -294,6 +294,7 @@ export class PracticeSedanRig {
       const spot = new SpotLight(0xfff5e4, 0, 42, Math.PI * 0.28, 0.55, 1.4)
       spot.position.set(side, 0.70, 2.02)
       spot.target.position.set(side * 0.6, 0.05, 18)
+      spot.visible = false
       this.root.add(spot, spot.target)
       this.headBeams.push(spot)
     }
@@ -356,7 +357,10 @@ export class PracticeSedanRig {
     this.brakeLightMat.emissiveIntensity = state.brake > 0.06 || state.handbrake ? 3.2 : 0.18
     this.reverseLightMat.emissiveIntensity = state.gear === 'R' ? 3.0 : 0
 
-    for (const beam of this.headBeams) beam.intensity = state.headlights ? 16 : 0
+    for (const beam of this.headBeams) {
+      if (beam.visible !== state.headlights) beam.visible = state.headlights
+      beam.intensity = state.headlights ? 16 : 0
+    }
   }
 
   dispose() {

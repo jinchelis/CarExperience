@@ -44,7 +44,7 @@ export class LiveMirrors {
           dipLook: new Vector3(0.84, 0.04, -1.45),
           fov: 58,
           aspect: 0.211 / 0.126,
-          res: [224, 140],
+          res: [192, 118],
         })
       }
       if (rightGeo) {
@@ -54,7 +54,7 @@ export class LiveMirrors {
           dipLook: new Vector3(-0.84, 0.04, -1.45),
           fov: 58,
           aspect: 0.211 / 0.126,
-          res: [224, 140],
+          res: [192, 118],
         })
       }
       bodyMirror.visible = false
@@ -69,7 +69,7 @@ export class LiveMirrors {
           dipLook: new Vector3(0, 0.52, -9),
           fov: 40,
           aspect: 0.223 / 0.056,
-          res: [256, 72],
+          res: [224, 64],
         })
       }
       interiorMirror.visible = false
@@ -143,6 +143,7 @@ export class LiveMirrors {
       minFilter: LinearFilter,
       magFilter: LinearFilter,
       depthBuffer: true,
+      stencilBuffer: false,
     })
     target.texture.colorSpace = SRGBColorSpace
 
@@ -152,7 +153,7 @@ export class LiveMirrors {
     mesh.visible = true
     this.root.add(mesh)
 
-    const camera = new PerspectiveCamera(cfg.fov, cfg.aspect, 0.18, 160)
+    const camera = new PerspectiveCamera(cfg.fov, cfg.aspect, 0.18, 72)
     camera.position.copy(cfg.camPos)
     this.root.add(camera)
 

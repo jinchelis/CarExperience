@@ -191,7 +191,8 @@ export class ExamGrounds {
     for (let i = 0; i < count; i++) {
       const t = (i + 0.5) / count
       const mat = i % 2 === 0 ? this.materials.curbRed : this.materials.white
-      this.addBox([x1 + dx * t, height / 2, z1 + dz * t], [width, height, step + 0.01], mat, yaw, true, false)
+      // 14cm curbs receive shadows cleanly without needing to cast shadows (cuts hundreds of curb instances from the shadow pass!)
+      this.addBox([x1 + dx * t, height / 2, z1 + dz * t], [width, height, step + 0.01], mat, yaw, false, false)
     }
     if (collide) {
       this.colliders.push({ half: [width / 2, height * 0.85, len / 2], pos: [(x1 + x2) / 2, height * 0.65, (z1 + z2) / 2], yaw })
@@ -1076,6 +1077,11 @@ export class ExamGrounds {
       this.root.add(mesh)
     }
     this.batches.clear()
+    // Freeze static world matrices once so Three.js skips redundant matrix multiplications every frame & mirror render!
+    this.root.updateMatrixWorld(true)
+    this.root.traverse(obj => {
+      if (obj !== this.root) obj.matrixAutoUpdate = false
+    })
   }
 
   private updateSignals(delta: number) {

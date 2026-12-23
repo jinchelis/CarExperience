@@ -20,6 +20,9 @@ export class VehiclePhysics {
   private accumulator = 0
   private previousPosition = new Vector3()
   private previousRotation = new Quaternion()
+  private readonly tmpForward = new Vector3()
+  private readonly tmpQuat = new Quaternion()
+  private readonly tmpLinvel = new Vector3()
   readonly wheelState: { length: number; steer: number; rotation: number; contact: boolean }[]
   private previousWheels: { length: number; steer: number; rotation: number; contact: boolean }[]
   private driveWasActive = false
@@ -93,7 +96,7 @@ export class VehiclePhysics {
     const dt = 1 / 60
     const c = this.spec
     s.driving = true
-    const steerRate = s.trainingMode && s.steeringHoldMode ? 12 : 5
+    const steerRate = s.trainingMode ? 13 : 5
     this.steering += (s.steeringInput - this.steering) * (1 - Math.exp(-steerRate * dt))
     s.steering = this.steering
 
@@ -112,8 +115,11 @@ export class VehiclePhysics {
       this.reset(s)
       return
     }
-    const forward = new Vector3(0, 0, 1).applyQuaternion(new Quaternion().copy(this.body.rotation()))
-    s.speed = new Vector3().copy(this.body.linvel()).dot(forward)
+    const r = this.body.rotation()
+    const v = this.body.linvel()
+    this.tmpQuat.set(r.x, r.y, r.z, r.w)
+    this.tmpForward.set(0, 0, 1).applyQuaternion(this.tmpQuat)
+    s.speed = this.tmpLinvel.set(v.x, v.y, v.z).dot(this.tmpForward)
     c.wheels.forEach((_, i) => {
       const a = this.wheelState[i]!
       a.length = this.controller.wheelSuspensionLength(i) ?? c.rest

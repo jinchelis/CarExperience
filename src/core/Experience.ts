@@ -118,6 +118,7 @@ export class Experience {
   private lastHudVisible = false
   private currentStation: ExamStationId = 'start'
   private readonly tmpEuler = new Euler(0, 0, 0, 'YXZ')
+  private readonly tmpDemoPos = new Vector3()
 
   constructor(container: HTMLElement) {
     this.container = container
@@ -234,6 +235,7 @@ export class Experience {
 
   /** Lightweight Vietnam B-Class Driving Exam Grounds + Toyota Corolla E180 (zero SLS / Japanese suburb loaded!). */
   private async startExamMode() {
+    this.studio.setPerformanceProfile('exam')
     const [gltf, { PracticeSedanRig }, { ExamGrounds }, examData, { TrainingPanel }, { ExamVoice }, { ExamScoring }, { ExamDemoDriver }, { ExamTrafficCars }] = await Promise.all([
       new AssetManager().loadPracticeSedan(event => this.preStart.setProgress(event)),
       import('../car/PracticeSedanRig'),
@@ -726,12 +728,12 @@ export class Experience {
               const t = this.physics.body.translation()
               const r = this.physics.body.rotation()
               this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion.set(r.x, r.y, r.z, r.w), 'YXZ')
-              const pos = new Vector3(t.x, t.y, t.z)
-              const bay = this.evaluateBay?.(pos, this.tmpEuler.y)
-              const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(pos, this.tmpEuler.y) ?? false
+              this.tmpDemoPos.set(t.x, t.y, t.z)
+              const bay = this.evaluateBay?.(this.tmpDemoPos, this.tmpEuler.y)
+              const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(this.tmpDemoPos, this.tmpEuler.y) ?? false
               this.examDemo.step(
                 dt,
-                pos,
+                this.tmpDemoPos,
                 this.tmpEuler.y,
                 this.carState,
                 this.examGrounds.signalPhase,
@@ -797,7 +799,9 @@ export class Experience {
     this.carState.setEnvironmentHeadlights(this.studio.headlightsRequested)
     this.carState.setEnvironmentWipers(this.weather?.wipersRequested ? 'LOW' : 'OFF')
 
-    this.overlay.environment(this.studio.timeOfDay, this.weather?.condition ?? 'sunny', this.weather?.autoWeather ?? false, this.carState)
+    if (this.mode !== 'exam') {
+      this.overlay.environment(this.studio.timeOfDay, this.weather?.condition ?? 'sunny', this.weather?.autoWeather ?? false, this.carState)
+    }
     this.overlay.vehicle(this.carState, this.cameras?.mode ?? 'miniature', this.weather?.autoWeather ?? false)
 
     if (this.trainingPanel && this.practiceRig) {

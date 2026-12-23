@@ -190,6 +190,12 @@ export class TrainingPanel {
   private wheelValue = 0
   private gasPressed = false
   private brakePressed = false
+  private lastGasPct = -1
+  private lastBrakePct = -1
+  private lastSteerKey = ''
+  private lastWheelDeg = ''
+  private lastBayHtml = ''
+  private lastBayTitle = ''
 
   constructor(container: HTMLElement, language: Language, actions: TrainingPanelActions) {
     this.language = language
@@ -605,28 +611,52 @@ export class TrainingPanel {
       }
     }
 
-    // Live PHANH / GA bold visual highlight + analog pressure fill for BOTH keyboard (W/S), touch, gamepad & real pedals!
+    // Live PHANH / GA bold visual highlight + analog pressure fill (dirty-checked for zero idle DOM thrash!)
     const gasLevel = Math.max(this.gasPressed ? 1 : 0, state.driveDemand)
     const brakeLevel = Math.max(this.brakePressed ? 1 : 0, state.brake)
-    this.gasBtn.setAttribute('aria-pressed', String(gasLevel > 0.05))
-    this.brakeBtn.setAttribute('aria-pressed', String(brakeLevel > 0.05))
-    this.gasBtn.style.setProperty('--pedal-pct', `${Math.round(gasLevel * 100)}%`)
-    this.brakeBtn.style.setProperty('--pedal-pct', `${Math.round(brakeLevel * 100)}%`)
+    const gasPct = Math.round(gasLevel * 100)
+    const brakePct = Math.round(brakeLevel * 100)
+    if (gasPct !== this.lastGasPct) {
+      this.lastGasPct = gasPct
+      this.gasBtn.setAttribute('aria-pressed', String(gasLevel > 0.05))
+      this.gasBtn.style.setProperty('--pedal-pct', `${gasPct}%`)
+    }
+    if (brakePct !== this.lastBrakePct) {
+      this.lastBrakePct = brakePct
+      this.brakeBtn.setAttribute('aria-pressed', String(brakeLevel > 0.05))
+      this.brakeBtn.style.setProperty('--pedal-pct', `${brakePct}%`)
+    }
 
-    // Steering bar & virtual wheel angle (±540° = ±1.5 full turns)
+    // Steering bar & virtual wheel angle (±540° = ±1.5 full turns) — dirty-checked!
     const text = formatSteeringTurns(state.steering, 540, this.language)
     if (this.steerLabel.textContent !== text) this.steerLabel.textContent = text
-    const pct = Math.abs(state.steering) * 50
-    this.steerFill.style.width = `${pct.toFixed(1)}%`
-    this.steerFill.style.left = state.steering >= 0 ? `${(50 - pct).toFixed(1)}%` : '50%'
-    this.wheelDisc.style.transform = `rotate(${(-state.steering * 540).toFixed(1)}deg)`
+    const pct = (Math.abs(state.steering) * 50).toFixed(1)
+    const left = state.steering >= 0 ? (50 - Number(pct)).toFixed(1) : '50'
+    const steerKey = `${pct}:${left}`
+    if (steerKey !== this.lastSteerKey) {
+      this.lastSteerKey = steerKey
+      this.steerFill.style.width = `${pct}%`
+      this.steerFill.style.left = `${left}%`
+    }
+    if (this.virtualOpen) {
+      const wheelDeg = (-state.steering * 540).toFixed(1)
+      if (wheelDeg !== this.lastWheelDeg) {
+        this.lastWheelDeg = wheelDeg
+        this.wheelDisc.style.transform = `rotate(${wheelDeg}deg)`
+      }
+    }
 
-    this.holdBtn.setAttribute('aria-pressed', String(state.steeringHoldMode))
-    this.mirrorBtn.setAttribute('aria-pressed', String(mirrorDip))
-    this.handbrakeBtn.setAttribute('aria-pressed', String(state.handbrake))
-    this.b1Btn.setAttribute('aria-pressed', String(state.transmission === 'B1'))
-    this.b2Btn.setAttribute('aria-pressed', String(state.transmission === 'B2'))
-    this.clutchRow.hidden = state.transmission !== 'B2'
+    const setPressed = (el: HTMLElement, val: boolean) => {
+      const str = String(val)
+      if (el.getAttribute('aria-pressed') !== str) el.setAttribute('aria-pressed', str)
+    }
+    setPressed(this.holdBtn, state.steeringHoldMode)
+    setPressed(this.mirrorBtn, mirrorDip)
+    setPressed(this.handbrakeBtn, state.handbrake)
+    setPressed(this.b1Btn, state.transmission === 'B1')
+    setPressed(this.b2Btn, state.transmission === 'B2')
+    const hideClutch = state.transmission !== 'B2'
+    if (this.clutchRow.hidden !== hideClutch) this.clutchRow.hidden = hideClutch
     if (state.transmission === 'B2') {
       const cp = Math.round(state.clutch * 100)
       if (this.clutchPct.textContent !== `${cp}%`) this.clutchPct.textContent = `${cp}%`
@@ -634,21 +664,32 @@ export class TrainingPanel {
     }
 
     for (const [g, btn] of this.gearButtons) {
-      btn.setAttribute('aria-pressed', String(state.gear === g))
+      setPressed(btn, state.gear === g)
     }
 
     // Live Bay Alignment Helper when near Bài 7 (Ghép dọc) or Bài 10 (Ghép ngang)
     if (bay) {
-      this.bayBox.hidden = false
-      this.bayBox.dataset.ok = String(bay.fullyInside)
-      this.bayTitle.textContent = bay.fullyInside
+      if (this.bayBox.hidden) this.bayBox.hidden = false
+      const okStr = String(bay.fullyInside)
+      if (this.bayBox.dataset.ok !== okStr) this.bayBox.dataset.ok = okStr
+      const bayTitle = bay.fullyInside
         ? `${bay.kind === 'vertical' ? t.bayVertical : t.bayParallel} · ${t.bayOk}`
         : (bay.kind === 'vertical' ? t.bayVertical : t.bayParallel)
+      if (bayTitle !== this.lastBayTitle) {
+        this.lastBayTitle = bayTitle
+        this.bayTitle.textContent = bayTitle
+      }
       const fmt = (label: string, cm: number) =>
         `<span class="bay-pill ${cm < 0 ? 'is-over' : cm < 20 ? 'is-tight' : ''}">${label}: ${cm} cm</span>`
-      this.bayMetrics.innerHTML = `${fmt(t.bayLeft, bay.leftCm)}${fmt(t.bayRight, bay.rightCm)}${fmt(t.bayBack, bay.backCm)}<span class="bay-pill">${t.bayAngle}: ${bay.angleErrorDeg}°</span>`
-    } else {
+      const bayHtml = `${fmt(t.bayLeft, bay.leftCm)}${fmt(t.bayRight, bay.rightCm)}${fmt(t.bayBack, bay.backCm)}<span class="bay-pill">${t.bayAngle}: ${bay.angleErrorDeg}°</span>`
+      if (bayHtml !== this.lastBayHtml) {
+        this.lastBayHtml = bayHtml
+        this.bayMetrics.innerHTML = bayHtml
+      }
+    } else if (!this.bayBox.hidden) {
       this.bayBox.hidden = true
+      this.lastBayHtml = ''
+      this.lastBayTitle = ''
     }
   }
 

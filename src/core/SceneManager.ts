@@ -22,6 +22,8 @@ export class SceneManager {
   private environment
   readonly sky = new WorldSky()
   private environmentStrength = .8
+  private shadowSpan = 70
+  private shadowMapRes = 2048
   timeOfDay: TimeOfDay = 'day'
   duskBlend = 0
   nightBlend = 0
@@ -56,17 +58,36 @@ export class SceneManager {
   get isNight() { return this.timeOfDay === 'night' }
   set isNight(value: boolean) { this.timeOfDay = value ? 'night' : 'day' }
 
+  /** Tune shadow map resolution & frustum by mode: Exam Mode uses a crisp 1024px ±25m shadow box (4× less GPU fillrate!). */
+  setPerformanceProfile(profile: 'exam' | 'scenic') {
+    const res = profile === 'exam' ? 1024 : 2048
+    const half = profile === 'exam' ? 25 : 35
+    this.shadowMapRes = res
+    this.shadowSpan = half * 2
+    if (this.key.shadow.mapSize.x !== res) {
+      this.key.shadow.mapSize.set(res, res)
+      this.key.shadow.map?.dispose()
+      this.key.shadow.map = null
+    }
+    const cam = this.key.shadow.camera
+    cam.left = cam.bottom = -half
+    cam.right = cam.top = half
+    cam.far = profile === 'exam' ? 105 : 130
+    cam.updateProjectionMatrix()
+  }
+
   fit(size: Vector3) {
     const span = Math.max(size.x, size.y, size.z)
     this.ground.scale.setScalar(span * 200)
     this.ground.visible = false
     this.applyLighting()
     this.key.position.copy(this.sunOffset)
+    const half = this.shadowSpan / 2
     const camera = this.key.shadow.camera
-    camera.left = camera.bottom = -35
-    camera.right = camera.top = 35
+    camera.left = camera.bottom = -half
+    camera.right = camera.top = half
     camera.near = .1
-    camera.far = 130
+    camera.far = this.shadowMapRes <= 1024 ? 105 : 130
     camera.updateProjectionMatrix()
     this.key.shadow.normalBias = span * 0.001
   }
@@ -111,7 +132,7 @@ export class SceneManager {
     this.fog.near = Math.max(baseNear * hazeFactor, overviewDistance + 100)
     this.fog.far = this.fog.near + MathUtils.lerp(MathUtils.lerp(400, 340, this.duskBlend), 300, this.nightBlend)
     // Keep the useful shadow budget near the car, aligned to shadow texels.
-    const texel = 70 / 2048
+    const texel = this.shadowSpan / this.shadowMapRes
     this.key.target.position.set(Math.round(position.x / texel) * texel, position.y, Math.round(position.z / texel) * texel)
     this.key.position.copy(this.key.target.position).add(this.sunOffset)
   }

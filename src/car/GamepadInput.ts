@@ -15,30 +15,48 @@ export interface GamepadCallbacks {
 
 const WHEEL_ID_REGEX = /wheel|g29|g920|g923|g27|g25|driving\s?force|thrustmaster|t150|t248|t300|t500|tx\b|pxn|fanatec|moza|simagic|hori\s?rwa/i
 
-function applyDeadzone(val: number, deadzone: number, curve: number): number {
-  const abs = Math.abs(val)
+/**
+ * Precision dual-zone steering curve for Hall-Effect / Xbox thumbsticks (e.g. Machenike G5):
+ * - Smooth micro-deadzone eliminates drift without a "dead step" feeling
+ * - Cubic-linear blend (`0.38*x + 0.62*x^3`) gives surgical precision around straight-ahead (±15° for Bài 4B Đôi đũa)
+ *   while still reaching full ±540° lock smoothly at the stick rim for Bài 4Z, 6B, 7B & 10B!
+ */
+export function shapeGamepadStick(raw: number, deadzone = 0.065): number {
+  const abs = Math.abs(raw)
   if (abs <= deadzone) return 0
   const norm = Math.min(1, (abs - deadzone) / (1 - deadzone))
-  return Math.sign(val) * Math.pow(norm, curve)
+  const shaped = 0.38 * norm + 0.62 * norm * norm * norm
+  return Math.sign(raw) * shaped
+}
+
+function shapeTrigger(raw: number, deadzone = 0.03, power = 1.4): number {
+  if (!Number.isFinite(raw) || raw <= deadzone) return 0
+  const norm = Math.min(1, (raw - deadzone) / (1 - deadzone))
+  return Math.pow(norm, power)
+}
+
+function applyLinearDeadzone(val: number, deadzone: number): number {
+  const abs = Math.abs(val)
+  if (abs <= deadzone) return 0
+  return Math.sign(val) * Math.min(1, (abs - deadzone) / (1 - deadzone))
 }
 
 /**
- * Zero-dependency Web Gamepad API driver supporting BOTH:
- * 1. Standard Gamepads (Xbox, PS4/PS5 DualSense, Switch Pro):
- *    - Left Stick X: smooth analog steering (progressive curve + speed-friendly damping)
- *    - R2 / RT: analog Gas (0..100%) · L2 / LT: analog Brake (0..100%)
- *    - LB / RB: Left / Right Turn Signals · D-Pad Up/Down: Shift P/R/N/D
- *    - D-Pad Left/Right: Hold 90° B-Pillar / Right Mirror glance
- *    - B / Circle: Handbrake · Start / Options: Hazards · Select / Share: Camera · L3: Dip Mirrors
- * 2. Real Steering Wheels & Pedals (Logitech G29/G920/G923, Thrustmaster, PXN, Fanatec):
- *    - 1:1 linear steering axis (`axes[0]`, 0.005 deadzone)
- *    - Auto-calibrated analog Gas / Brake / Clutch pedals (works with both trigger & DirectInput +/-1 axes,
- *      with resting-axis baseline detection so unpressed pedals NEVER stick at 100%!)
+ * Zero-dependency Web Gamepad API driver tuned for rock-solid accuracy on BOTH:
+ * 1. Precision Gamepads (Machenike G5 / Xbox / PS4 / PS5 DualSense / Switch Pro):
+ *    - Left Stick X: cubic-linear precision curve + micro-jitter deadband + hydraulic rate-limited
+ *      adaptive smoothing (crisp turn-in, calm speed-aware centering, Bài 9 high-speed stabilization)
+ *    - RT / LT: progressive analog Gas & Brake (ultra-smooth 1–4 km/h creeping & soft yellow-line stops)
+ *    - RS ↓ / A: analog / full Clutch in B2 manual mode
+ *    - LB / RB: Left / Right Turn Signals · D-Pad ↑↓ or Y/X: Shift P/R/N/D
+ *    - Hold D-Pad ◀▶: 90° B-Pillar / Right Mirror glance · B: Handbrake · Menu: Hazards · View: Camera · L3: Dip Mirrors
+ * 2. Real Steering Wheels & 3-Pedal Rigs (Logitech G29/G920/G923, Thrustmaster, PXN, Fanatec, Moza):
+ *    - 1:1 linear steering (`axes[0]`, 0.006 deadzone) with resting-baseline calibrated Gas/Brake/Clutch pedals.
  */
 export class GamepadInput {
   kind: ControllerKind = 'none'
   connectedName = ''
-  /** True while the controller is actively supplying steering/pedal input this frame. */
+  /** True while the controller owns steering/pedal inputs this tick. */
   activeInput = false
 
   private readonly state: CarState
@@ -47,6 +65,7 @@ export class GamepadInput {
   private prevButtons: boolean[] = []
   private axisRest: number[] = []
   private axisMoved: boolean[] = []
+  private filteredStick = 0
   private smoothSteer = 0
   private lastGlance: 'front' | 'left-bpillar' | 'right-mirror' = 'front'
 
@@ -72,6 +91,7 @@ export class GamepadInput {
     this.prevButtons = pad.buttons.map(b => b.pressed)
     this.axisRest = [...pad.axes]
     this.axisMoved = pad.axes.map(() => false)
+    this.filteredStick = 0
     this.cb.onConnect?.(this.kind, pad.id)
   }
 
@@ -81,6 +101,7 @@ export class GamepadInput {
     this.kind = 'none'
     this.connectedName = ''
     this.activeInput = false
+    this.filteredStick = 0
     this.prevButtons = []
     this.axisRest = []
     this.axisMoved = []
@@ -104,6 +125,7 @@ export class GamepadInput {
         this.prevButtons = p.buttons.map(b => b.pressed)
         this.axisRest = [...p.axes]
         this.axisMoved = p.axes.map(() => false)
+        this.filteredStick = 0
         this.cb.onConnect?.(this.kind, p.id)
         return p
       }
@@ -111,7 +133,7 @@ export class GamepadInput {
     return undefined
   }
 
-  /** Reads a DirectInput pedal axis normalized to [0..1] safely using its initial resting value. */
+  /** Reads a DirectInput pedal axis normalized to [0..1] safely using its initial resting baseline. */
   private readAxisPedal(pad: Gamepad, axisIdx: number): number {
     const raw = pad.axes[axisIdx]
     if (raw === undefined || !Number.isFinite(raw)) return 0
@@ -120,7 +142,6 @@ export class GamepadInput {
       if (Math.abs(raw - rest) > 0.08) this.axisMoved[axisIdx] = true
       else return 0
     }
-    // Most racing wheels rest at +1.0 and move toward -1.0 when pressed (some rest at -1.0 -> +1.0)
     if (rest > 0.35) return MathUtils.clamp((1 - raw) / 2, 0, 1)
     if (rest < -0.35) return MathUtils.clamp((raw + 1) / 2, 0, 1)
     return MathUtils.clamp(Math.abs(raw - rest), 0, 1)
@@ -136,22 +157,34 @@ export class GamepadInput {
 
     const isWheel = this.kind === 'wheel'
     const s = this.state
+    const speedKmh = Math.abs(s.speed) * 3.6
 
-    // 1. Steering: 1:1 linear for physical wheels, smooth curved analog for gamepads
+    // 1. Steering input shaping
     const rawSteer = pad.axes[0] ?? 0
-    const steerTarget = isWheel
-      ? -applyDeadzone(rawSteer, 0.006, 1.0)
-      : -applyDeadzone(rawSteer, 0.09, 1.38)
+    let steerTarget: number
+    if (isWheel) {
+      steerTarget = -applyLinearDeadzone(rawSteer, 0.006)
+    } else {
+      const shaped = -shapeGamepadStick(rawSteer, 0.065)
+      // Gentle speed-sensitive stabilization above 15 km/h (Bài 9 speed-change straight) while keeping 100% full lock <= 15 km/h
+      const speedAuthority = speedKmh <= 15 ? 1 : MathUtils.clamp(1 - (speedKmh - 15) / 55, 0.72, 1)
+      const desired = shaped * speedAuthority
+      // Stage 1: micro-tremor deadband suppresses tiny thumb jitter when holding steady angles in bends/bays
+      if (Math.abs(desired - this.filteredStick) > 0.008 || desired === 0) {
+        this.filteredStick = MathUtils.damp(this.filteredStick, desired, 24, dt)
+        if (desired === 0 && Math.abs(this.filteredStick) < 0.005) this.filteredStick = 0
+      }
+      steerTarget = this.filteredStick
+    }
 
-    // 2. Analog Gas, Brake & Clutch
+    // 2. Progressive Analog Gas, Brake & Clutch
     let gas = 0
     let brake = 0
     let clutch: number | undefined
 
     if (isWheel) {
-      // Support both XInput triggers (buttons 7/6) and DirectInput wheel pedal axes (axes 2=gas, 5 or 1=brake, 6 or 1=clutch)
-      const trigGas = pad.buttons[7]?.value ?? 0
-      const trigBrake = pad.buttons[6]?.value ?? 0
+      const trigGas = shapeTrigger(pad.buttons[7]?.value ?? 0, 0.02, 1.15)
+      const trigBrake = shapeTrigger(pad.buttons[6]?.value ?? 0, 0.02, 1.15)
       const axisGas = this.readAxisPedal(pad, 2)
       const axisBrake = Math.max(this.readAxisPedal(pad, 5), pad.axes.length <= 4 ? this.readAxisPedal(pad, 1) : 0)
       const axisClutch = pad.axes.length >= 6 ? this.readAxisPedal(pad, 1) : this.readAxisPedal(pad, 3)
@@ -159,11 +192,11 @@ export class GamepadInput {
       brake = Math.max(trigBrake, axisBrake)
       if (s.transmission === 'B2' && axisClutch > 0.02) clutch = axisClutch
     } else {
-      gas = pad.buttons[7]?.value ?? 0
-      brake = pad.buttons[6]?.value ?? 0
+      // Progressive trigger curves make 1–4 km/h creeping & smooth yellow-line stops effortless on Machenike G5 / Xbox!
+      gas = shapeTrigger(pad.buttons[7]?.value ?? 0, 0.03, 1.45)
+      brake = shapeTrigger(pad.buttons[6]?.value ?? 0, 0.03, 1.35)
       if (s.transmission === 'B2') {
-        // Right stick down or A button acts as analog/digital clutch in B2 manual mode
-        const stickClutch = Math.max(0, applyDeadzone(pad.axes[3] ?? 0, 0.12, 1.1))
+        const stickClutch = shapeTrigger(Math.max(0, pad.axes[3] ?? 0), 0.10, 1.2)
         const btnClutch = pad.buttons[0]?.pressed ? 0.92 : 0
         if (stickClutch > 0.02 || btnClutch > 0) clutch = Math.max(stickClutch, btnClutch)
       }
@@ -174,8 +207,8 @@ export class GamepadInput {
     if (justPressed(4)) s.toggleIndicator('left')      // LB / Left Paddle: Left signal
     if (justPressed(5)) s.toggleIndicator('right')     // RB / Right Paddle: Right signal
     if (justPressed(1)) s.toggleHandbrake()            // B / Circle: Handbrake
-    if (justPressed(9)) s.toggleHazards()              // Start / Options: Hazards
-    if (justPressed(8)) this.cb.onSwitchCamera?.()     // Select / Share: Switch Camera
+    if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
+    if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
     if (justPressed(10)) this.cb.onToggleMirrorDip?.() // L3: Dip Mirrors
     if (justPressed(12) || justPressed(3)) this.cb.onShiftGear?.(1)  // D-Pad Up / Y: Shift up (P->R->N->D)
     if (justPressed(13) || justPressed(2)) this.cb.onShiftGear?.(-1) // D-Pad Down / X: Shift down (D->N->R->P)
@@ -191,23 +224,42 @@ export class GamepadInput {
 
     this.prevButtons = pad.buttons.map(b => b.pressed)
 
-    // 4. Determine if controller is actively being used so it coexists cleanly with keyboard & Auto-Demo!
-    const hasMotion = Math.abs(steerTarget) > 0.015 || gas > 0.04 || brake > 0.04 || (clutch !== undefined && clutch > 0.04)
+    // 4. Smooth zero-jump ownership takeover & hydraulic rate-limited steering output
+    const hasMotion = Math.abs(steerTarget) > 0.01 || gas > 0.02 || brake > 0.02 || (clutch !== undefined && clutch > 0.02)
     if (hasMotion) {
+      if (!this.activeInput) {
+        // Seed from current wheel position so taking over from keyboard or Auto-Demo NEVER snaps!
+        this.smoothSteer = s.steeringInput
+      }
       this.cb.onManualOverride?.()
       this.activeInput = true
     }
 
     if (this.activeInput) {
-      // Smooth gamepad stick slightly (wheels stay 1:1 instant!)
-      this.smoothSteer = isWheel
-        ? steerTarget
-        : MathUtils.damp(this.smoothSteer, steerTarget, 11, dt)
+      if (isWheel) {
+        this.smoothSteer = steerTarget
+      } else {
+        // Stage 2: Realistic hydraulic rate-limited smoothing:
+        // - Crisp turn-in & counter-steer (2.15 norm/s = ~0.46s center-to-lock)
+        // - Calm, non-twitchy return toward center (1.35 norm/s while creeping, 1.75 norm/s rolling)
+        const returning = Math.abs(steerTarget) < Math.abs(this.smoothSteer) && Math.sign(steerTarget || this.smoothSteer) === Math.sign(this.smoothSteer)
+        const maxRate = returning
+          ? (speedKmh < 6 ? 1.35 : 1.75)
+          : 2.15
+        const diff = steerTarget - this.smoothSteer
+        const dampStep = MathUtils.damp(this.smoothSteer, steerTarget, returning ? 9.5 : 13.5, dt) - this.smoothSteer
+        const clampedStep = MathUtils.clamp(dampStep, -maxRate * dt, maxRate * dt)
+        this.smoothSteer = MathUtils.clamp(this.smoothSteer + clampedStep, -1, 1)
+        if (Math.abs(diff) < 0.002) this.smoothSteer = steerTarget
+      }
+
       s.steeringInput = this.smoothSteer
-      s.driveDemand = gas > 0.02 ? gas : 0
-      s.brake = brake > 0.02 ? brake : 0
+      s.driveDemand = gas > 0.015 ? gas : 0
+      s.brake = brake > 0.015 ? brake : 0
       if (clutch !== undefined) s.clutch = clutch
-      if (!hasMotion && Math.abs(this.smoothSteer) < 0.01) {
+      if (!hasMotion && Math.abs(this.smoothSteer) < 0.004) {
+        this.smoothSteer = 0
+        s.steeringInput = 0
         this.activeInput = false
       }
     }

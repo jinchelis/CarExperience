@@ -15,7 +15,7 @@ Tài liệu hướng dẫn nhanh toàn bộ phím điều khiển, cách chuyể
 | **`4`** | Vào số **`D`** (Số tiến) | Chạy tiến tới |
 | **`↑` / `↓`** | Gạt cần số lên / xuống (`P ↔ R ↔ N ↔ D`) | Ngoài phím `1/2/3/4`, có thể bấm mũi tên hoặc bấm trực tiếp nút `P R N D` góc dưới phải |
 | **`Space`** | **Kéo / Hạ Phanh tay** | Bắt buộc dùng khi **Xuất phát** và **Đề-pa ngang dốc 10%** |
-| **`W`** | Đạp ga | Nhấp nhẹ ga (tốc độ sa hình giới hạn êm `~22 km/h`) |
+| **`W`** | Đạp ga | Các bài thường giới hạn êm **`~14 km/h`** (bò tự động **`~3.5 km/h`**); riêng **Bài 9 (Tăng tốc)** tự mở lên **`32 km/h`** để bạn đệm ga vượt `20 km/h`! |
 | **`S`** | Đạp phanh chân | Rà phanh để bò cực chậm `1–2 km/h` khi căn chuồng |
 
 ### Tay lái chính xác (±540° = 1.5 vòng mỗi bên)
@@ -52,7 +52,7 @@ Tài liệu hướng dẫn nhanh toàn bộ phím điều khiển, cách chuyể
 ### Hạng B1 (Số tự động — Mặc định)
 1. Đảm bảo động cơ đã nổ (`E`, vòng tròn nguồn sáng xanh).
 2. Vào số **`D`** (bấm **`4`**) hoặc số **`R`** (bấm **`2`**).
-3. Hạ phanh tay (**`Space`**) → **không cần đạp ga**, xe tự bò êm ở `~4.5 km/h` (lùi `~3.6 km/h`).
+3. Hạ phanh tay (**`Space`**) → **không cần đạp ga**, xe tự bò êm ở `~3.5 km/h` (lùi `~2.9 km/h`).
 4. Chỉ cần rà chân phanh **`S`** để hãm chậm xuống `1–2 km/h` kết hợp đánh lái `A/D`, `F`, `Shift+A/D`.
 
 ### Hạng B2 (Số sàn — Đỡ côn + Phanh tay Đề-pa)
@@ -82,7 +82,24 @@ Bạn có thể chạy liên tục cả 11 bài hoặc chọn nhanh bất kỳ b
    - Vào số **`R` (`2`)**, đánh hết lái lùi chậm nhìn cả 2 gương (và bảng **Căn chuồng dọc** đo từng cm) tới khi thân xe song song vạch vàng → bấm **`F` (Thẳng lái)** lùi thẳng qua vạch cảm biến đáy chuồng!
 8. **Bài 8 — Tạm dừng ở chỗ có đường sắt**: Giữ làn phải mặt Đông, dừng trước vạch vàng ngang cột `STOP` đường sắt.
 9. **Bài 9 — Thay đổi số trên đường bằng**: Qua biển `BẮT ĐẦU TĂNG SỐ` đạp ga `W` vượt quá `20 km/h`, rồi giảm tốc dưới `20 km/h` trước biển `20 KẾT THÚC`.
-10. **Bài 10 — Ghép xe ngang vào nơi đỗ (Chuồng chuẩn `6.45m × 2.25m`)**:
-    - Bật **Cụp gương lùi**. Chạy song song bên trái chuồng cách vạch vàng ~30–40 cm; giữ **`V`** canh cột B/vai ngang góc trước chuồng.
-    - Vào số **`R` (`2`)**, đánh hết lái phải (`Shift + D`) lùi chậm tới khi nhìn **gương trái** thấy thẳng góc trong chuồng (cọc trắng) → bấm **`F` (Thẳng lái)** lùi thẳng cho tới khi bánh sau trái cách vạch vàng ~15–20 cm → đánh hết lái trái (`Shift + A`) lùi chậm cho xe song song gọn trong chuồng!
-11. **Bài 11 — Kết thúc**: Qua ngã tư rẽ về đường `KẾT THÚC`, bật xi-nhan phải (`R`) và giữ thẳng tay lái về đích.
+10. **Bài 10 — Ghép xe ngang vào nơi đỗ (Chuồng chuẩn `6.45m × 2.25m`) & Đèn tín hiệu rẽ phải**:
+    - Bật **Cụp gương lùi**. Ghép xe gọn trong chuồng chờ tiếng **"Bính boong!"** nhận bài.
+    - Ra khỏi chuồng chạy thẳng tới **đèn tín hiệu đếm giây** phía trước, dừng nếu đèn đỏ → khi đèn xanh bật **xi-nhan phải (`R`)** và rẽ phải về hướng vạch `KẾT THÚC`!
+11. **Bài 11 — Kết thúc & Cua trái về Khu Nhà Trường (có loa báo danh)**:
+    - Bật **xi-nhan phải (`R`)** đi thẳng qua vạch `KẾT THÚC` để nghe loa báo điểm (`>= 80/100` là **THI ĐẠT**!).
+    - Vòng cua **trái rộng** ở sân quay đầu sau vạch `KẾT THÚC` rồi đậu sát **lề phải trước Nhà trường có loa phát thanh** để chuẩn bị lượt thi xuất phát mới.
+
+---
+
+## 4. Hệ Thống Chấm Điểm 100/100 & Loa Báo Danh Chuẩn Sát Hạch VN
+
+Bấm nút **`Thi Thật`** trên **Bảng điểm góc trên trái** để thi trọn bộ 11 bài (18 phút, `>= 80/100` là Đạt), hoặc bấm nút **`Mô Phỏng`** ngay bên cạnh để xem xe **tự lái trọn bộ 11 bài đạt 100/100** (tự bật xi-nhan, dừng đúng vạch cột B, đề-pa dốc, ghép chuồng dọc & ngang, đợi đèn đỏ, tăng tốc Bài 9 và vòng trái về đậu trước Nhà trường — bấm phím lái `W/A/S/D` bất kỳ lúc nào để lấy lại tay lái!).
+- **Loa phát thanh giọng nữ & tiếng chip xe**: Ưu tiên tự động chọn giọng nữ tiếng Việt (HoaiMy / Google Tiếng Việt / Linh...) đọc báo danh (*"Xin mời xe số 01 vào vị trí xuất phát..."*), phát chuông **"Bính boong"** khi qua bài/nhận chuồng và tiếng **"Tút"** khi bị trừ điểm (có nút **`🔊 / 🔇`** ngay trên bảng điểm).
+- **Các lỗi trừ điểm tự động chuẩn QCVN**:
+  - Không bật xi-nhan trái khi Xuất phát (`-5đ`) · Không bật xi-nhan phải khi qua Kết thúc (`-5đ`)
+  - Dừng sai vạch / không dừng ở Bài 2 (Người đi bộ), Bài 3 (Dốc 10%), Bài 8 (Đường sắt) (`-5đ`)
+  - **Tụt dốc quá 50 cm** ở Bài 3 Đề-pa (**Thi trượt ngay lập tức!**)
+  - Đè vạch hàng đinh / vệt bánh xe Bài 4 (`-5đ`)
+  - **Vượt đèn đỏ** ở Ngã tư Bài 5 hoặc đèn rẽ phải sau Bài 10 (`-10đ`)
+  - Bài 9 không vượt quá `20 km/h` hoặc không giảm dưới `20 km/h` trước biển kết thúc (`-5đ`)
+  - Điểm dưới `80/100` hoặc quá `18:00` (**Thi trượt**).

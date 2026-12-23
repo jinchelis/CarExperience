@@ -1538,6 +1538,175 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   display: none;
 }
 
+/* Keep Exam Mode notifications on the bottom-left above the camera/speed cluster so they never touch the Scoreboard or top bar */
+.hud[data-exp-mode="exam"] .hud-toast {
+  position: fixed;
+  left: 22px;
+  bottom: 148px;
+  max-width: 300px;
+}
+
+/* Top-Left Vietnam B1/B2 100-Point Exam Scoreboard Card */
+.exam-score-card {
+  position: absolute;
+  top: 64px;
+  left: 20px;
+  width: 236px;
+  padding: 9px 11px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-obsidian);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+}
+.exam-score-card[data-status="demo"] {
+  border-color: rgba(139, 198, 232, 0.65);
+}
+.exam-score-card[data-status="passed"] {
+  border-color: rgba(111, 217, 178, 0.72);
+}
+.exam-score-card[data-status="failed"] {
+  border-color: rgba(234, 111, 111, 0.72);
+}
+.exam-score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.exam-score-pts {
+  font-family: var(--font-mono);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--emerald);
+  font-variant-numeric: tabular-nums;
+}
+.exam-score-card[data-status="failed"] .exam-score-pts { color: var(--crimson); }
+.exam-score-pts small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.exam-score-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.exam-score-badge {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--accent);
+}
+.exam-score-card[data-status="running"] .exam-score-badge {
+  background: rgba(111, 217, 178, 0.16);
+  color: var(--emerald);
+}
+.exam-score-card[data-status="demo"] .exam-score-badge {
+  background: rgba(139, 198, 232, 0.2);
+  color: var(--sky);
+}
+.exam-score-card[data-status="passed"] .exam-score-badge {
+  background: rgba(111, 217, 178, 0.25);
+  color: var(--emerald);
+}
+.exam-score-card[data-status="failed"] .exam-score-badge {
+  background: rgba(234, 111, 111, 0.24);
+  color: #ffb8b8;
+}
+.exam-score-timer {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.exam-score-event {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.exam-score-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.exam-action-btn, .exam-demo-btn {
+  flex: 1;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.exam-action-btn {
+  border: 1px solid var(--accent-border);
+  background: rgba(223, 211, 188, 0.14);
+  color: var(--accent);
+}
+.exam-action-btn:hover { background: rgba(223, 211, 188, 0.24); }
+.exam-demo-btn {
+  border: 1px solid rgba(139, 198, 232, 0.42);
+  background: rgba(139, 198, 232, 0.12);
+  color: var(--sky);
+}
+.exam-demo-btn:hover { background: rgba(139, 198, 232, 0.22); }
+.exam-demo-btn[aria-pressed="true"] {
+  border-color: rgba(242, 190, 114, 0.65);
+  background: rgba(242, 190, 114, 0.2);
+  color: var(--amber);
+}
+.exam-voice-btn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.exam-voice-btn[aria-pressed="true"] {
+  border-color: rgba(111, 217, 178, 0.5);
+  color: var(--emerald);
+}
+.exam-deductions {
+  list-style: none;
+  margin: 0;
+  padding: 5px 0 0;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  line-height: 1.3;
+  color: #ffb8b8;
+}
+.exam-deductions[hidden] { display: none; }
+.exam-deductions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.exam-deductions strong { font-family: var(--font-mono); flex-shrink: 0; }
+
 .training-hud {
   position: absolute;
   inset: 0;
@@ -1550,16 +1719,16 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   transform: translateY(4px);
 }
 
+/* Keep top toolbar strictly in the safe middle lane between the Left Scoreboard (20..256px) and Right Icons (right: 20..150px) */
 .training-top-bar {
   position: absolute;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 18px;
+  left: 272px;
+  right: 162px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  max-width: min(620px, calc(100vw - 380px));
+  gap: 6px;
   pointer-events: none;
 }
 
@@ -1568,36 +1737,37 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   pointer-events: auto;
 }
 
 .training-station-select {
-  height: 36px;
-  max-width: 228px;
-  padding: 0 12px;
+  height: 32px;
+  line-height: 30px;
+  max-width: 196px;
+  padding: 0 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--accent-border);
   background: var(--surface-obsidian-strong);
   backdrop-filter: var(--blur);
   box-shadow: var(--shadow-hud);
   color: var(--accent);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
 }
 .training-station-select option { background: #101620; color: var(--text-primary); }
 
 .training-chip {
-  height: 36px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-hairline);
   background: var(--surface-obsidian);
   backdrop-filter: var(--blur);
   box-shadow: var(--shadow-hud);
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -1611,16 +1781,16 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 
 .training-tip {
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-hairline);
   background: rgba(11, 15, 22, 0.72);
   backdrop-filter: var(--blur);
-  font-size: 11.5px;
-  line-height: 1.45;
+  font-size: 11px;
+  line-height: 1.4;
   color: var(--text-secondary);
   text-align: center;
-  max-width: 560px;
+  max-width: min(540px, 100%);
 }
 .training-tip-title {
   color: var(--accent);
@@ -1942,14 +2112,26 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 
 @media (max-width: 1040px) {
-  .training-top-bar { top: 64px; max-width: calc(100vw - 28px); }
+  .exam-score-card { width: 214px; padding: 8px 10px; }
+  .training-top-bar { left: 244px; right: 152px; }
+  .training-tip { font-size: 10.5px; padding: 4px 10px; }
   .training-steer-dock { bottom: 138px; width: min(360px, calc(100vw - 28px)); min-width: 0; }
+  .camera-hint { display: none; }
+}
+
+@media (max-width: 760px) {
+  .exam-score-card { top: 56px; left: 14px; right: 14px; width: auto; padding: 7px 10px; gap: 4px; }
+  .exam-score-event, .exam-deductions { display: none; }
+  .training-top-bar { top: 130px; left: 14px; right: 14px; }
+  .training-tip { display: none; }
 }
 
 @media (max-width: 640px) {
+  .exam-score-pts { font-size: 17px; }
+  .hud[data-exp-mode="exam"] .hud-toast { left: 14px; bottom: 132px; }
   .prestart-modes button { padding: 4px 8px; font-size: 10px; }
-  .training-top-bar { top: 54px; gap: 5px; }
-  .training-station-select, .training-chip { height: 30px; padding: 0 9px; font-size: 10.5px; }
+  .training-top-bar { top: 124px; gap: 5px; }
+  .training-station-select, .training-chip { height: 28px; line-height: 26px; padding: 0 8px; font-size: 10px; }
   .training-tip { display: none; }
   .training-steer-dock { display: none; }
   .training-right-dock { right: 14px; bottom: 14px; }

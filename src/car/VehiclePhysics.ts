@@ -174,32 +174,33 @@ export class VehiclePhysics {
     s.throttle = rawThrottle
     s.engineLoad = Math.max(rawThrottle, canPropel ? 0.12 * clutchEngage : 0)
 
-    // Smooth forward/reverse speed limits (sa hình default ~22 km/h forward, ~9 km/h reverse)
+    // Smooth forward/reverse speed limits (calm ~14 km/h on normal stations; auto-lifts to 32 km/h in Bài 9!)
     const maxForward = s.speedLimitKmh > 0 ? s.speedLimitKmh / 3.6 : 28
-    const maxReverse = 2.6 // ~9.4 km/h
+    const maxReverse = 2.0 // ~7.2 km/h controlled reverse
     const speedLimit = s.gear === 'R' ? maxReverse : maxForward
     const signedSpeed = s.speed * dirSign
 
-    // Compute propulsion force: Creep + Throttle (handles 10% Đề-pa hill cleanly!)
+    // Compute propulsion force: Creep + Throttle (handles 10% Đề-pa hill cleanly while staying calm on flat!)
     let engineForce = 0
     if (canPropel) {
-      // Target creep speed: B1 creeps smoothly at ~4.5 km/h forward / 3.6 km/h reverse.
-      // B2 creeps proportionally to clutch bite engagement (allowing ultra-slow 1.5–4.2 km/h half-clutch control!).
-      const baseCreepSpeed = s.gear === 'R' ? 1.02 : 1.28
+      // Target creep speed: B1 creeps smoothly at ~3.5 km/h forward / ~2.9 km/h reverse.
+      // B2 creeps proportionally to clutch bite engagement (allowing ultra-slow 1.5–3.4 km/h half-clutch control!).
+      const baseCreepSpeed = s.gear === 'R' ? 0.80 : 0.96
       const targetCreep = baseCreepSpeed * (s.transmission === 'B1' ? 1 : Math.min(1, clutchEngage * 1.15))
       const brakeAtten = Math.max(0, 1 - s.brake * 1.6)
 
-      // Gentle proportional controller for creep (gives smooth torque even on a 10% incline when lifting off brake/handbrake)
+      // Smooth proportional controller for creep (strong low-speed torque for 10% Đề-pa hill without surging on flat)
       const creepError = Math.max(0, targetCreep - signedSpeed)
-      const creepForce = Math.min(c.engineForce * 0.62, creepError * c.engineForce * 0.95) * brakeAtten * clutchEngage
+      const creepForce = Math.min(c.engineForce * 0.65, creepError * c.engineForce * 1.15) * brakeAtten * clutchEngage
 
-      // Driver throttle force on top of creep
+      // Driver throttle force on top of creep: gentle (0.48) in normal stations, brisk (0.95) in Bài 9 speed zone!
       const throttleScale = Math.max(0, 1 - Math.max(0, signedSpeed) / speedLimit)
-      const throttleForce = rawThrottle * c.engineForce * 0.85 * throttleScale * clutchEngage
+      const throttleGain = s.speedLimitKmh > 20 ? 0.95 : 0.48
+      const throttleForce = rawThrottle * c.engineForce * throttleGain * throttleScale * clutchEngage
 
       engineForce = (creepForce + throttleForce) * dirSign
       // Gentle engine braking if exceeding speed limit
-      if (signedSpeed > speedLimit + 0.15) engineForce = -420 * dirSign
+      if (signedSpeed > speedLimit + 0.12) engineForce = -480 * dirSign
     }
 
     // Wake body whenever controls or creep are active

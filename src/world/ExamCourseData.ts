@@ -31,40 +31,63 @@ export interface ParkingBayZone {
   cz: number
   width: number
   depth: number
-  /** Orientation yaw (radians, 0 = facing +Z, +PI/2 = facing +X, -PI/2 = facing -X) of a parked car. */
   yaw: number
 }
 
 export interface StopLineSensor {
   id: string
   station: ExamStationId
+  /** Center of the yellow stop line across the road. */
   x: number
   y: number
   z: number
   width: number
+  /** Travel direction yaw (0 = +Z, +PI/2 = +X, PI = -Z, -PI/2 = -X). */
   yaw: number
+  /** Position of the roadside B-pillar reference STOP pole (2.55m before the yellow line!). */
+  poleOffsetBack: number
 }
 
-export const examBounds = { minX: -72, maxX: 72, minZ: -54, maxZ: 54 }
+export const examBounds = { minX: -76, maxX: 76, minZ: -56, maxZ: 60 }
+
+/** Distance from Toyota Corolla / Vios B-pillar (shoulder) to front bumper + ~25cm safety gap before yellow line. */
+export const B_PILLAR_STOP_LEAD = 2.55
 
 /**
- * Smooth C1 elevation profile of Bài 3 (Dốc Đề-pa 10%) along the bottom straight z = +44, x ∈ [-12, +28]:
- * 16m climb (-12 -> +4, crest 1.6m = 10% grade), 8m flat top (+4 -> +12), 16m descent (+12 -> +28).
+ * Smooth C1 elevation profile of Bài 3 (Dốc Đề-pa 10%) along bottom straight z = +44, x ∈ [-10, +30]:
+ * 16m climb (-10 -> +6, crest 1.6m = 10% grade), 8m flat top (+6 -> +14), 16m descent (+14 -> +30).
  */
 export function smoothHillY(x: number): number {
-  if (x <= -12 || x >= 28) return 0
-  if (x < 4) {
-    const u = (x + 12) / 16
+  if (x <= -10 || x >= 30) return 0
+  if (x < 6) {
+    const u = (x + 10) / 16
     return 1.6 * (u * u * (3 - 2 * u) * 0.25 + u * 0.75)
   }
-  if (x <= 12) return 1.6
-  const u = (28 - x) / 16
+  if (x <= 14) return 1.6
+  const u = (30 - x) / 16
   return 1.6 * (u * u * (3 - 2 * u) * 0.25 + u * 0.75)
 }
 
 /**
- * Official 11-station Vietnam B-Class Driving Exam layout (QCVN / Thành Công 2026–2027 standard):
- * Top-down map matches the official diagram 1:1 (-Z = Top/North, +Z = Bottom/South, +X = Right/East).
+ * Wide, smooth, non-intersecting S-Curve centerline points (matching the 2nd wide S-curve in Thành Công photo!).
+ * Enters from West (+X) at (2, -24), curves gently South-East then North-East then exits smoothly South onto the East approach!
+ */
+export const sCurveControlPoints: readonly [number, number][] = [
+  [2, -24],
+  [9, -24],
+  [16, -29],
+  [24, -30],
+  [30, -25],
+  [28, -18],
+  [20, -14],
+  [17, -8],
+  [22, -2],
+  [30, 0],
+  [36, 2],
+]
+
+/**
+ * Official 11-station Vietnam B-Class Driving Exam layout (QCVN / Thành Công 2026–2027 standard).
  */
 export const examStations: readonly ExamStation[] = [
   {
@@ -72,9 +95,9 @@ export const examStations: readonly ExamStation[] = [
     number: 1,
     nameVi: '1. Xuất phát',
     nameEn: '1. Start Line',
-    tipVi: 'Bật xi-nhan trái (Q), hạ phanh tay (Space), bấm 4 (số D) rồi từ từ đi qua vạch xuất phát.',
-    tipEn: 'Left signal (Q), release handbrake (Space), press 4 (D) and roll out smoothly.',
-    spawn: { x: -51, y: 0.05, z: 45.8, yaw: Math.PI / 2 },
+    tipVi: 'Nghe loa báo danh! Bật xi-nhan trái (Q), hạ phanh tay (Space), vào D (phím 4) đi chậm qua vạch XUẤT PHÁT.',
+    tipEn: 'Listen for start chime! Left signal (Q), release handbrake (Space), shift to D (4) and roll across START.',
+    spawn: { x: -50, y: 0.05, z: 45.8, yaw: Math.PI / 2 },
     featured: true,
   },
   {
@@ -82,18 +105,18 @@ export const examStations: readonly ExamStation[] = [
     number: 2,
     nameVi: '2. Nhường người đi bộ',
     nameEn: '2. Pedestrian Yield',
-    tipVi: 'Giữ làn phải (phía dưới vạch đứt trắng), canh cột B (nhấn giữ Z) ngang cột STOP dừng trước vạch vàng.',
-    tipEn: 'Stay in right lane, hold Z to align B-pillar with the STOP post and stop before the yellow line.',
-    spawn: { x: -37, y: 0.05, z: 45.8, yaw: Math.PI / 2 },
+    tipVi: 'Giữ Z canh cột B ngang cột STOP bên phải → cản trước sẽ dừng đẹp cách vạch vàng ~25 cm!',
+    tipEn: 'Hold Z to align B-pillar with the right STOP post — your front bumper will stop cleanly ~25 cm before the yellow line!',
+    spawn: { x: -38, y: 0.05, z: 45.8, yaw: Math.PI / 2 },
   },
   {
     id: 'hill-start',
     number: 3,
     nameVi: '3. Dốc Đề-pa (10%)',
     nameEn: '3. Hill Start (10%)',
-    tipVi: 'Lên dốc 10%, dừng đúng cột STOP giữa dốc. Kéo phanh tay (Space), giữ nửa côn (B2) / mớm ga nhẹ rồi hạ phanh tay vượt dốc!',
-    tipEn: 'Stop at the mid-slope STOP post. Pull handbrake (Space), apply half-clutch/light gas, then release handbrake cleanly.',
-    spawn: { x: -17, y: 0.05, z: 45.8, yaw: Math.PI / 2 },
+    tipVi: 'Lên dốc, giữ Z canh cột B ngang cột STOP giữa dốc → kéo phanh tay (Space), giữ nửa côn/mớm ga nhẹ rồi hạ phanh tay vượt dốc!',
+    tipEn: 'Climb ramp, align B-pillar with mid-slope STOP post → pull handbrake (Space), apply half-clutch/light gas, release handbrake!',
+    spawn: { x: -16, y: 0.05, z: 45.8, yaw: Math.PI / 2 },
     featured: true,
   },
   {
@@ -102,7 +125,7 @@ export const examStations: readonly ExamStation[] = [
     nameVi: '4. Vệt bánh xe & Chữ Z',
     nameEn: '4. Wheel Track & Z-Turn',
     tipVi: 'Canh tim vô lăng thẳng hàng chấm trắng phía trước để bánh phải lọt giữa 2 thanh cảm biến, rồi cua 2 góc 90° chữ Z.',
-    tipEn: 'Align steering center with the front white target so right tires track between the two sensor bars, then take two 90° turns.',
+    tipEn: 'Align steering center with the front white target so right tires pass between the two sensor bars, then take two 90° turns.',
     spawn: { x: 52, y: 0.05, z: 25.0, yaw: -Math.PI / 2 },
     featured: true,
   },
@@ -111,8 +134,8 @@ export const examStations: readonly ExamStation[] = [
     number: 5,
     nameVi: '5. Ngã tư đèn tín hiệu',
     nameEn: '5. Traffic Light Junction',
-    tipVi: 'Dừng trước vạch vàng khi đèn đỏ, quan sát đồng hồ đếm giây và qua ngã tư khi đèn xanh.',
-    tipEn: 'Stop before the yellow line on red, watch the countdown timer, and cross cleanly on green.',
+    tipVi: 'Quan sát đèn đếm giây; dừng trước vạch vàng khi đèn đỏ và qua ngã tư khi đèn xanh.',
+    tipEn: 'Watch the countdown signal; stop before the yellow line on red and cross on green.',
     spawn: { x: -4.0, y: 0.05, z: 16.0, yaw: Math.PI },
   },
   {
@@ -120,9 +143,9 @@ export const examStations: readonly ExamStation[] = [
     number: 6,
     nameVi: '6. Đường vòng quanh co (Chữ S)',
     nameEn: '6. S-Curve Alley',
-    tipVi: 'Tiến bám lưng, lùi bám bụng — đi chậm ~5 km/h, nhấn giữ V xem gương phải và nhìn gương trái giữ bánh sau cách vỉa đỏ-trắng.',
-    tipEn: 'Hug outer curve slowly (~5 km/h); check left & right (hold V) mirrors for rear-wheel clearance.',
-    spawn: { x: 4.0, y: 0.05, z: -22.0, yaw: Math.PI / 2 },
+    tipVi: 'Tiến bám lưng, lùi bám bụng — đi chậm ~4–5 km/h bám sát mép ngoài, nhìn gương trái & giữ V xem gương phải.',
+    tipEn: 'Hug outer curve slowly (~4–5 km/h); check left & right (hold V) mirrors for rear-wheel clearance.',
+    spawn: { x: 1.0, y: 0.05, z: -24.0, yaw: Math.PI / 2 },
     featured: true,
   },
   {
@@ -130,8 +153,8 @@ export const examStations: readonly ExamStation[] = [
     number: 7,
     nameVi: '7. Ghép xe dọc (Chuồng dọc)',
     nameEn: '7. Vertical Bay Parking',
-    tipVi: 'Bật Cụp gương! Nhấn giữ Z canh cột B/vai ngang giữa chuồng → hết lái trái/phải tiến 45° → vào số R (phím 2) nhìn 2 gương cụp thấy bánh sau lọt gọn trong vạch vàng!',
-    tipEn: 'Enable Dip Mirrors! Hold Z for B-pillar mid-bay → angle 45° → shift to R (key 2) and watch rear tires inside yellow lines in both dipped mirrors.',
+    tipVi: 'Bật Cụp gương! Giữ Z canh cột B giữa chuồng → đánh lái tiến 45° → số R (phím 2) lùi nhìn gương cụp thấy bánh sau lọt gọn trong vạch vàng!',
+    tipEn: 'Enable Dip Mirrors! Hold Z for B-pillar mid-bay → angle 45° → shift to R (2) and watch rear tires inside yellow lines!',
     spawn: { x: -47.2, y: 0.05, z: -7.5, yaw: Math.PI },
     featured: true,
   },
@@ -140,17 +163,17 @@ export const examStations: readonly ExamStation[] = [
     number: 8,
     nameVi: '8. Tạm dừng đường sắt',
     nameEn: '8. Railway Crossing',
-    tipVi: 'Giữ làn phải mặt Đông, dừng trước vạch vàng ngang cột STOP đường sắt rồi đi tiếp.',
-    tipEn: 'Keep right on east straight, halt cleanly before the yellow railway stop line, then proceed.',
-    spawn: { x: 59.8, y: 0.05, z: -4.0, yaw: Math.PI },
+    tipVi: 'Giữ Z canh cột B ngang cột STOP trước đường sắt → cản trước dừng đẹp trước vạch vàng, cách đường ray an toàn 5m!',
+    tipEn: 'Hold Z to align B-pillar with the railway STOP post — stops cleanly before the yellow line, 5m clear of the rails!',
+    spawn: { x: 59.8, y: 0.05, z: 0.0, yaw: Math.PI },
   },
   {
     id: 'speed-change',
     number: 9,
     nameVi: '9. Tăng tốc đường bằng',
     nameEn: '9. Straight Speed Change',
-    tipVi: 'Qua biển TĂNG SỐ đạp ga > 20 km/h (lên số 2 ở B2), rồi giảm tốc < 20 km/h trước biển GIẢM SỐ.',
-    tipEn: 'Accelerate past 20 km/h after the blue start sign, then slow below 20 km/h before the 20 end sign.',
+    tipVi: 'Qua biển BẮT ĐẦU TĂNG SỐ đạp ga (W) vượt quá 20 km/h (sân tự mở giới hạn 32 km/h), rồi phanh giảm dưới 20 km/h trước biển KẾT THÚC!',
+    tipEn: 'Accelerate past 20 km/h after the blue sign (limit lifts to 32 km/h here), then brake below 20 km/h before the 20 end sign!',
     spawn: { x: 44, y: 0.05, z: -45.8, yaw: -Math.PI / 2 },
   },
   {
@@ -158,43 +181,49 @@ export const examStations: readonly ExamStation[] = [
     number: 10,
     nameVi: '10. Ghép xe ngang (Song song)',
     nameEn: '10. Parallel Parking Bay',
-    tipVi: 'Bật Cụp gương! Chạy song song chuồng phải → giữ V canh cột B ngang góc trước chuồng → số R (phím 2) hết lái phải nhìn gương trái thấy góc trong → trả thẳng (F) lùi bánh sau gần vạch → hết lái trái lùi gọn!',
-    tipEn: 'Enable Dip Mirrors! Align parallel → hold V for B-pillar at front corner → reverse (2) full right until left mirror shows inner corner → straighten (F) → full left lock parallel.',
+    tipVi: 'Bật Cụp gương! Ghép gọn chuồng xong chạy tới đèn tín hiệu phía trước, bật xi-nhan phải (R) rẽ phải về vạch KẾT THÚC!',
+    tipEn: 'Dip Mirrors! After parallel parking, drive to the signal ahead, turn on right signal (R) and turn right toward FINISH!',
     spawn: { x: -49.5, y: 0.05, z: 14.8, yaw: Math.PI / 2 },
     featured: true,
   },
   {
     id: 'finish',
     number: 11,
-    nameVi: '11. Kết thúc',
-    nameEn: '11. Finish Line',
-    tipVi: 'Bật xi-nhan phải (R) và giữ thẳng tay lái đi qua vạch KẾT THÚC.',
-    tipEn: 'Turn on right indicator (R) and drive straight across the FINISH line.',
+    nameVi: '11. Kết thúc & Về khu nhà trường',
+    nameEn: '11. Finish & Staging Return',
+    tipVi: 'Bật xi-nhan phải (R) đi thẳng qua KẾT THÚC → cua trái rộng vòng xuống đậu sát lề phải trước Nhà trường có loa để bắt đầu lượt thi mới!',
+    tipEn: 'Right signal (R) through FINISH → wide left loop back to the right curb beside the School House with PA speakers!',
     spawn: { x: -24, y: 0.05, z: 24.2, yaw: -Math.PI / 2 },
   },
 ]
 
-/** Authentic QCVN B-Class parking bays matching the official Thành Công 2026–2027 map. */
 export const examParkingBays: readonly ParkingBayZone[] = [
-  // Bài 7: Two vertical bays (2.35m × 5.55m) on top-left concrete apron, opening West (-X) so parked car faces -X
   { id: 'vertical-1', kind: 'vertical', cx: -39.6, cz: -14.0, width: 2.35, depth: 5.55, yaw: -Math.PI / 2 },
   { id: 'vertical-2', kind: 'vertical', cx: -39.6, cz: -29.0, width: 2.35, depth: 5.55, yaw: -Math.PI / 2 },
-  // Bài 10: Two parallel bays (6.45m × 2.25m) recessed on the right (+Z) curb of the lower-left eastbound lane
   { id: 'parallel-1', kind: 'parallel', cx: -42.0, cz: 17.65, width: 2.25, depth: 6.45, yaw: Math.PI / 2 },
   { id: 'parallel-2', kind: 'parallel', cx: -26.5, cz: 17.65, width: 2.25, depth: 6.45, yaw: Math.PI / 2 },
 ]
 
+/** All yellow stop lines span the FULL 2-lane width (7.4m) so both left and right lanes clearly see the stop line! */
 export const examStopLines: readonly StopLineSensor[] = [
-  { id: 'stop-start', station: 'start', x: -46.5, y: 0, z: 45.8, width: 3.8, yaw: Math.PI / 2 },
-  { id: 'stop-pedestrian', station: 'pedestrian', x: -29.2, y: 0, z: 45.8, width: 3.8, yaw: Math.PI / 2 },
-  { id: 'stop-hill', station: 'hill-start', x: -1.5, y: smoothHillY(-1.5), z: 44.0, width: 7.4, yaw: Math.PI / 2 },
-  { id: 'stop-int-s', station: 'intersection', x: -4.0, y: 0, z: 9.2, width: 3.8, yaw: 0 },
-  { id: 'stop-int-n', station: 'intersection', x: -8.0, y: 0, z: -5.2, width: 3.8, yaw: Math.PI },
-  { id: 'stop-int-e', station: 'intersection', x: 1.2, y: 0, z: 0.0, width: 3.8, yaw: Math.PI / 2 },
-  { id: 'stop-int-w', station: 'intersection', x: -13.2, y: 0, z: 4.0, width: 3.8, yaw: -Math.PI / 2 },
-  { id: 'stop-rail', station: 'rail-crossing', x: 59.8, y: 0, z: -14.5, width: 3.8, yaw: Math.PI },
-  { id: 'stop-finish', station: 'finish', x: -47.0, y: 0, z: 24.2, width: 3.8, yaw: -Math.PI / 2 },
+  { id: 'stop-start', station: 'start', x: -46.0, y: 0, z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-pedestrian', station: 'pedestrian', x: -29.0, y: 0, z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-hill', station: 'hill-start', x: 1.0, y: smoothHillY(1.0), z: 44.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-int-s', station: 'intersection', x: -6.0, y: 0, z: 9.2, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-int-n', station: 'intersection', x: -6.0, y: 0, z: -5.2, width: 7.4, yaw: 0, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-int-e', station: 'intersection', x: 1.2, y: 0, z: 2.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-int-w', station: 'intersection', x: -13.2, y: 0, z: 2.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  // Bài 10 exit right-turn signal stop line (facing Eastbound traffic leaving Parallel Parking!)
+  { id: 'stop-parallel-exit', station: 'parallel-parking', x: -14.2, y: 0, z: 14.0, width: 7.4, yaw: Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  // Bài 8 Railway crossing: yellow stop line sits 5.5m BEFORE the tracks (-18.0 -> -12.5)
+  { id: 'stop-rail', station: 'rail-crossing', x: 58.0, y: 0, z: -12.5, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  { id: 'stop-finish', station: 'finish', x: -45.5, y: 0, z: 26.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
 ]
+
+/** Returns true when car is inside Bài 9 Speed-Change straight (allows >20 km/h acceleration up to 32 km/h). */
+export function isInSpeedChangeZone(x: number, z: number): boolean {
+  return z < -39 && z > -50 && x > -46 && x < 42
+}
 
 export function getStationPose(id: ExamStationId): { position: Vector3; rotation: Quaternion } {
   const station = examStations.find(s => s.id === id) ?? examStations[0]!
@@ -218,7 +247,7 @@ export interface BayHelperReading {
 
 export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperReading | undefined {
   let bestBay: ParkingBayZone | undefined
-  let bestDist = 9.5
+  let bestDist = 8.5
   for (const bay of examParkingBays) {
     const d = Math.hypot(carPos.x - bay.cx, carPos.z - bay.cz)
     if (d < bestDist) {

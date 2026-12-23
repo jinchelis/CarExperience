@@ -1,10 +1,15 @@
 import type { CarState, GearPosition, TransmissionMode } from '../car/CarState'
 import { formatSteeringTurns } from '../car/TrainingSteering'
+import type { ExamSnapshot } from '../exam/ExamScoring'
 import { examStations, type BayHelperReading, type ExamStationId } from '../world/ExamCourseData'
 import type { Language } from './i18n'
 
 export interface TrainingPanelActions {
   selectStation(id: ExamStationId): void
+  startExam(): void
+  toggleDemo(): void
+  resetExam(): void
+  toggleExamVoice(): boolean
   setTransmission(mode: TransmissionMode): void
   setGear(gear: GearPosition): void
   toggleHandbrake(): void
@@ -27,15 +32,15 @@ const labels = {
     straighten: 'Thẳng lái',
     lockLeft: 'Hết trái',
     lockRight: 'Hết phải',
-    virtualWheel: 'Vô lăng ảo',
-    mirrorDip: 'Cụp gương lùi',
+    virtualWheel: 'Vô lăng',
+    mirrorDip: 'Cụp gương',
     lookBPillar: 'Cột B (Z)',
-    lookRightMirror: 'Gương phải (V)',
+    lookRightMirror: 'Gương P (V)',
     clutch: 'Chân côn (B2)',
     halfClutch: 'Nửa côn',
     pedalBrake: 'PHANH',
     pedalGas: 'GA',
-    switchScenic: 'Đổi sang Phố Nhật SLS',
+    switchScenic: 'Phố Nhật SLS',
     bayVertical: 'Căn chuồng dọc',
     bayParallel: 'Căn chuồng ngang',
     bayOk: 'GỌN TRONG CHUỒNG',
@@ -44,8 +49,19 @@ const labels = {
     bayBack: 'Sau',
     bayAngle: 'Lệch',
     tipTitle: 'Điểm canh',
-    b1Hint: 'B1 · Tự bò ~4.5 km/h',
+    b1Hint: 'B1 · Tự bò ~3.5 km/h',
     b2Hint: 'B2 · Đỡ côn + Phanh tay',
+    examStart: 'Thi Thật',
+    examRetry: 'Thi Lại',
+    demoStart: 'Mô Phỏng',
+    demoStop: 'Dừng MP',
+    voiceOn: 'Loa',
+    voiceOff: 'Tắt loa',
+    statusIdle: 'TẬP TỰ DO',
+    statusRunning: 'ĐANG THI',
+    statusDemo: 'MÔ PHỎNG',
+    statusPassed: 'THI ĐẠT',
+    statusFailed: 'THI TRƯỢT',
   },
   en: {
     station: 'Exam Station',
@@ -54,15 +70,15 @@ const labels = {
     straighten: 'Straighten',
     lockLeft: 'Full Left',
     lockRight: 'Full Right',
-    virtualWheel: 'Virtual Wheel',
+    virtualWheel: 'Wheel',
     mirrorDip: 'Dip Mirrors',
     lookBPillar: 'B-Pillar (Z)',
-    lookRightMirror: 'Right Mirror (V)',
+    lookRightMirror: 'R-Mirror (V)',
     clutch: 'Clutch (B2)',
     halfClutch: 'Half-Clutch',
     pedalBrake: 'BRAKE',
     pedalGas: 'GAS',
-    switchScenic: 'Switch to Sakura SLS',
+    switchScenic: 'Sakura SLS',
     bayVertical: 'Vertical Bay Helper',
     bayParallel: 'Parallel Bay Helper',
     bayOk: 'CLEAR INSIDE BAY',
@@ -71,8 +87,19 @@ const labels = {
     bayBack: 'Rear',
     bayAngle: 'Angle',
     tipTitle: 'Sightline Tip',
-    b1Hint: 'B1 · Auto Creep ~4.5 km/h',
+    b1Hint: 'B1 · Auto Creep ~3.5 km/h',
     b2Hint: 'B2 · Half-Clutch & Hill Hold',
+    examStart: 'Start Exam',
+    examRetry: 'Retry',
+    demoStart: 'Auto Demo',
+    demoStop: 'Stop Demo',
+    voiceOn: 'PA',
+    voiceOff: 'Muted',
+    statusIdle: 'PRACTICE',
+    statusRunning: 'IN EXAM',
+    statusDemo: 'AUTO DEMO',
+    statusPassed: 'PASSED',
+    statusFailed: 'FAILED',
   },
 } as const
 
@@ -107,10 +134,21 @@ export class TrainingPanel {
   private readonly wheelDisc: HTMLElement
   private readonly gasBtn: HTMLButtonElement
   private readonly brakeBtn: HTMLButtonElement
+  private readonly scoreCard: HTMLElement
+  private readonly scorePts: HTMLElement
+  private readonly scoreBadge: HTMLElement
+  private readonly scoreTimer: HTMLElement
+  private readonly scoreEvent: HTMLElement
+  private readonly examStartBtn: HTMLButtonElement
+  private readonly demoBtn: HTMLButtonElement
+  private readonly voiceBtn: HTMLButtonElement
+  private readonly deductionList: HTMLUListElement
   private readonly actions: TrainingPanelActions
 
   private language: Language
   private activeStation: ExamStationId = 'start'
+  private voiceMuted = false
+  private lastDeductionCount = -1
   private virtualOpen = false
   private draggingWheel = false
   private wheelPointerId = -1
@@ -129,6 +167,23 @@ export class TrainingPanel {
     this.root.dataset.visible = 'false'
     this.root.lang = language
     this.root.innerHTML = `
+      <aside class="exam-score-card" data-status="idle" aria-label="Exam scoreboard">
+        <div class="exam-score-head">
+          <div class="exam-score-pts">100<small>/100</small></div>
+          <div class="exam-score-meta">
+            <span class="exam-score-badge"></span>
+            <span class="exam-score-timer">00:00 / 18:00</span>
+          </div>
+        </div>
+        <div class="exam-score-event"></div>
+        <div class="exam-score-actions">
+          <button type="button" class="exam-action-btn"></button>
+          <button type="button" class="exam-demo-btn" aria-pressed="false"></button>
+          <button type="button" class="exam-voice-btn" aria-pressed="true"></button>
+        </div>
+        <ul class="exam-deductions" hidden></ul>
+      </aside>
+
       <div class="training-top-bar">
         <div class="training-station-row">
           <select class="training-station-select" aria-label="Exam station"></select>
@@ -223,6 +278,22 @@ export class TrainingPanel {
     this.wheelDisc = this.root.querySelector('.vwheel-disc')!
     this.gasBtn = this.root.querySelector('.vpedal-gas')!
     this.brakeBtn = this.root.querySelector('.vpedal-brake')!
+    this.scoreCard = this.root.querySelector('.exam-score-card')!
+    this.scorePts = this.root.querySelector('.exam-score-pts')!
+    this.scoreBadge = this.root.querySelector('.exam-score-badge')!
+    this.scoreTimer = this.root.querySelector('.exam-score-timer')!
+    this.scoreEvent = this.root.querySelector('.exam-score-event')!
+    this.examStartBtn = this.root.querySelector('.exam-action-btn')!
+    this.demoBtn = this.root.querySelector('.exam-demo-btn')!
+    this.voiceBtn = this.root.querySelector('.exam-voice-btn')!
+    this.deductionList = this.root.querySelector('.exam-deductions')!
+
+    this.examStartBtn.onclick = () => this.actions.startExam()
+    this.demoBtn.onclick = () => this.actions.toggleDemo()
+    this.voiceBtn.onclick = () => {
+      this.voiceMuted = this.actions.toggleExamVoice()
+      this.refreshVoiceLabel()
+    }
 
     for (const g of ['P', 'R', 'N', 'D'] as const) {
       const btn = this.root.querySelector<HTMLButtonElement>(`[data-gear="${g}"]`)!
@@ -357,7 +428,17 @@ export class TrainingPanel {
     this.brakeBtn.textContent = t.pedalBrake
     this.gasBtn.textContent = t.pedalGas
     this.root.querySelector<HTMLElement>('.training-tip-title')!.textContent = t.tipTitle
+    this.refreshVoiceLabel()
+    this.lastDeductionCount = -1
     this.refreshTip()
+  }
+
+  private refreshVoiceLabel() {
+    const t = labels[this.language]
+    this.voiceBtn.textContent = this.voiceMuted ? `🔇` : `🔊`
+    this.voiceBtn.title = this.voiceMuted ? t.voiceOff : t.voiceOn
+    this.voiceBtn.setAttribute('aria-label', this.voiceMuted ? t.voiceOff : t.voiceOn)
+    this.voiceBtn.setAttribute('aria-pressed', String(!this.voiceMuted))
   }
 
   private refreshTip() {
@@ -366,9 +447,59 @@ export class TrainingPanel {
     this.tipBanner.hidden = false
   }
 
-  update(state: CarState, mirrorDip: boolean, bay?: BayHelperReading) {
+  private formatClock(sec: number) {
+    const clamped = Math.max(0, Math.floor(sec))
+    const mm = String(Math.floor(clamped / 60)).padStart(2, '0')
+    const ss = String(clamped % 60).padStart(2, '0')
+    return `${mm}:${ss}`
+  }
+
+  update(state: CarState, mirrorDip: boolean, bay?: BayHelperReading, exam?: ExamSnapshot, demoActive = false) {
     const t = labels[this.language]
     if (!this.draggingWheel) this.wheelValue = state.steering
+
+    // Live 100-Point Vietnam Exam Scoreboard
+    if (exam) {
+      this.scoreCard.dataset.status = demoActive && exam.status === 'running' ? 'demo' : exam.status
+      const ptsHtml = `${exam.score}<small>/100</small>`
+      if (this.scorePts.innerHTML !== ptsHtml) this.scorePts.innerHTML = ptsHtml
+      const badgeText =
+        demoActive && exam.status === 'running' ? t.statusDemo :
+        exam.status === 'running' ? t.statusRunning :
+        exam.status === 'passed' ? t.statusPassed :
+        exam.status === 'failed' ? t.statusFailed :
+        t.statusIdle
+      if (this.scoreBadge.textContent !== badgeText) this.scoreBadge.textContent = badgeText
+      const timerText = `${this.formatClock(exam.elapsedSec)} / ${this.formatClock(exam.maxSec)}`
+      if (this.scoreTimer.textContent !== timerText) this.scoreTimer.textContent = timerText
+      const eventText = this.language === 'vi' ? exam.lastEventVi : exam.lastEventEn
+      if (this.scoreEvent.textContent !== eventText) this.scoreEvent.textContent = eventText
+      const btnText = exam.status === 'idle' ? t.examStart : t.examRetry
+      if (this.examStartBtn.textContent !== btnText) this.examStartBtn.textContent = btnText
+      const demoText = demoActive ? t.demoStop : t.demoStart
+      if (this.demoBtn.textContent !== demoText) this.demoBtn.textContent = demoText
+      this.demoBtn.setAttribute('aria-pressed', String(demoActive))
+
+      if (exam.status === 'running' && exam.currentStation !== this.activeStation) {
+        this.activeStation = exam.currentStation
+        this.stationSelect.value = exam.currentStation
+        this.refreshTip()
+      }
+
+      if (this.lastDeductionCount !== exam.deductions.length) {
+        this.lastDeductionCount = exam.deductions.length
+        if (exam.deductions.length === 0) {
+          this.deductionList.hidden = true
+          this.deductionList.innerHTML = ''
+        } else {
+          this.deductionList.hidden = false
+          const recent = exam.deductions.slice(-3).reverse()
+          this.deductionList.innerHTML = recent.map(d =>
+            `<li><span>${this.language === 'vi' ? d.reasonVi : d.reasonEn}</span><strong>-${d.points}</strong></li>`,
+          ).join('')
+        }
+      }
+    }
 
     // Steering bar & virtual wheel angle (±540° = ±1.5 full turns)
     const text = formatSteeringTurns(state.steering, 540, this.language)

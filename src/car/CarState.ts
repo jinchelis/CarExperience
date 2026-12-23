@@ -30,8 +30,8 @@ export class CarState {
   clutch = 0
   /** Hold steering angle when keys are released (essential for bay parking without a physical wheel). */
   steeringHoldMode = false
-  /** Soft exam-ground speed limit in km/h (0 = unlimited). */
-  speedLimitKmh = 22
+  /** Soft exam-ground speed limit in km/h (0 = unlimited; auto-lifts to 32 km/h in Bài 9). */
+  speedLimitKmh = 14
   /** Set gear safely; updates direction automatically. */
   setGear(next: GearPosition) {
     this.gear = next

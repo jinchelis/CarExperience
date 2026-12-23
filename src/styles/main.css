@@ -1875,20 +1875,31 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 
 .training-tip {
-  padding: 5px 12px;
+  padding: 6px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-hairline);
-  background: rgba(11, 15, 22, 0.72);
+  border: 1px solid rgba(223, 211, 188, 0.3);
+  background: rgba(11, 15, 22, 0.88);
   backdrop-filter: var(--blur);
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--text-secondary);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--text-primary);
   text-align: center;
   max-width: min(540px, 100%);
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+.training-tip[data-state="fading"] {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.training-tip[hidden] {
+  display: none;
 }
 .training-tip-title {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 700;
   margin-right: 6px;
 }
 

@@ -200,6 +200,9 @@ export class TrainingPanel {
   private lastWheelDeg = ''
   private lastBayHtml = ''
   private lastBayTitle = ''
+  private hudVisible = false
+  private tipFadeTimer = 0
+  private tipHideTimer = 0
 
   constructor(container: HTMLElement, language: Language, actions: TrainingPanelActions) {
     this.language = language
@@ -247,7 +250,7 @@ export class TrainingPanel {
           <button type="button" class="seat-step-btn" data-seat="height:-1">↓ Thấp</button>
           <span class="seat-hint"></span>
         </div>
-        <div class="training-tip">
+        <div class="training-tip" hidden>
           <strong class="training-tip-title"></strong>
           <span class="training-tip-text"></span>
         </div>
@@ -419,8 +422,18 @@ export class TrainingPanel {
     this.resultRetryBtn = this.root.querySelector('.exam-result-retry')!
     this.deductionList = this.root.querySelector('.exam-deductions')!
 
-    this.examStartBtn.onclick = () => this.actions.startExam()
-    this.resultRetryBtn.onclick = () => this.actions.startExam()
+    this.examStartBtn.onclick = () => {
+      this.activeStation = 'start'
+      this.stationSelect.value = 'start'
+      this.showTip()
+      this.actions.startExam()
+    }
+    this.resultRetryBtn.onclick = () => {
+      this.activeStation = 'start'
+      this.stationSelect.value = 'start'
+      this.showTip()
+      this.actions.startExam()
+    }
     this.demoBtn.onclick = () => this.actions.toggleDemo()
     this.unstickBtn.onclick = () => this.actions.unstickInPlace()
     this.emergencyBtn.onclick = () => this.actions.toggleHazards()
@@ -547,7 +560,15 @@ export class TrainingPanel {
   }
 
   setVisible(visible: boolean) {
+    const wasVisible = this.hudVisible
+    this.hudVisible = visible
     this.root.dataset.visible = String(visible)
+    if (visible && !wasVisible) {
+      this.showTip()
+    } else if (!visible) {
+      this.clearTipTimers()
+      this.tipBanner.hidden = true
+    }
   }
 
   setLanguage(language: Language) {
@@ -580,7 +601,7 @@ export class TrainingPanel {
     this.root.querySelector<HTMLElement>('.training-tip-title')!.textContent = t.tipTitle
     this.refreshVoiceLabel()
     this.lastDeductionCount = -1
-    this.refreshTip()
+    this.syncTipText()
   }
 
   private refreshVoiceLabel() {
@@ -591,10 +612,38 @@ export class TrainingPanel {
     this.voiceBtn.setAttribute('aria-pressed', String(!this.voiceMuted))
   }
 
-  private refreshTip() {
+  private clearTipTimers() {
+    if (this.tipFadeTimer) { window.clearTimeout(this.tipFadeTimer); this.tipFadeTimer = 0 }
+    if (this.tipHideTimer) { window.clearTimeout(this.tipHideTimer); this.tipHideTimer = 0 }
+  }
+
+  private syncTipText() {
     const st = examStations.find(s => s.id === this.activeStation) ?? examStations[0]!
     this.tipText.textContent = this.language === 'vi' ? st.tipVi : st.tipEn
+  }
+
+  private showTip(holdMs = 4200, fadeMs = 950) {
+    this.syncTipText()
+    this.clearTipTimers()
+    if (!this.hudVisible) {
+      this.tipBanner.hidden = true
+      return
+    }
     this.tipBanner.hidden = false
+    this.tipBanner.dataset.state = 'visible'
+    this.tipFadeTimer = window.setTimeout(() => {
+      this.tipBanner.dataset.state = 'fading'
+      this.tipFadeTimer = 0
+    }, holdMs)
+    this.tipHideTimer = window.setTimeout(() => {
+      this.tipBanner.hidden = true
+      this.tipBanner.dataset.state = ''
+      this.tipHideTimer = 0
+    }, holdMs + fadeMs)
+  }
+
+  private refreshTip() {
+    this.showTip()
   }
 
   private formatClock(sec: number) {
@@ -775,6 +824,7 @@ export class TrainingPanel {
   }
 
   dispose() {
+    this.clearTipTimers()
     this.root.remove()
   }
 }

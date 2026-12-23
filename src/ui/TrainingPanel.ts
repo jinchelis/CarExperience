@@ -267,8 +267,15 @@ export class TrainingPanel {
           <button type="button" class="steer-mini-btn hold-steer-btn" aria-pressed="true"></button>
         </div>
         <div class="steer-bar-track" aria-hidden="true">
+          <div class="steer-bar-tick" style="left:16.67%"></div>
+          <div class="steer-bar-tick" style="left:33.33%"></div>
           <div class="steer-bar-center"></div>
+          <div class="steer-bar-tick" style="left:66.67%"></div>
+          <div class="steer-bar-tick" style="left:83.33%"></div>
           <div class="steer-bar-fill"></div>
+        </div>
+        <div class="steer-scale" aria-hidden="true">
+          <span>1.5v</span><span>1.0</span><span>0.5</span><span>0°</span><span>0.5</span><span>1.0</span><span>1.5v</span>
         </div>
       </div>
 

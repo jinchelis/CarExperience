@@ -152,7 +152,8 @@ export class PreStartDirector {
                 <button type="button" class="prestart-xbox-full"></button>
               </div>
               <div class="prestart-xbox-grid">
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">LS ◀▶</kbd><span data-px-vi="Đánh lái analog" data-px-en="Analog steering">Đánh lái analog</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">LS ◀▶</kbd><span data-px-vi="Vần lái Vios (±1.5 vòng)" data-px-en="Vios ±1.5-turn steer">Vần lái Vios (±1.5 vòng)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">R3</kbd><span data-px-vi="Trả thẳng lái (0°)" data-px-en="Straighten wheel (0°)">Trả thẳng lái (0°)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">RT / LT</kbd><span data-px-vi="Ga / Phanh analog" data-px-en="Gas / Brake">Ga / Phanh analog</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">↑↓ · Y/X</kbd><span data-px-vi="Số P / R / N / D" data-px-en="Shift P / R / N / D">Số P / R / N / D</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">B</kbd><span data-px-vi="Phanh tay (Đề-pa)" data-px-en="Handbrake">Phanh tay (Đề-pa)</span></div>

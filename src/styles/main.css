@@ -1993,7 +1993,16 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   bottom: 0;
   width: 2px;
   transform: translateX(-50%);
-  background: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.48);
+  z-index: 2;
+}
+.steer-bar-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.24);
+  z-index: 2;
 }
 .steer-bar-fill {
   position: absolute;
@@ -2001,6 +2010,16 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   bottom: 0;
   background: linear-gradient(90deg, var(--accent-strong), var(--emerald));
   border-radius: 5px;
+}
+.steer-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
 }
 
 /* Gearbox, Handbrake & B2 Clutch Dock (Bottom-Right) */

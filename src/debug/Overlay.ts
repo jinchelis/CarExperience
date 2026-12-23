@@ -267,7 +267,8 @@ export class Overlay {
                 <span class="veh-xbox-chev" aria-hidden="true">▾</span>
               </summary>
               <div class="veh-xbox-body">
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">LS ◀▶</kbd><span data-x-vi="Đánh lái analog" data-x-en="Analog steering">Đánh lái analog</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">LS ◀▶</kbd><span data-x-vi="Vần lái Vios (±1.5 vòng)" data-x-en="Vios ±1.5-turn steering">Vần lái Vios (±1.5 vòng)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">R3</kbd><span data-x-vi="Trả thẳng lái (0°)" data-x-en="Straighten wheel (0°)">Trả thẳng lái (0°)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">RT</kbd><kbd class="kbd-xbox">LT</kbd><span data-x-vi="Ga / Phanh analog" data-x-en="Gas / Brake">Ga / Phanh analog</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">↑↓</kbd><kbd class="kbd-xbox">Y·X</kbd><span data-x-vi="Số P / R / N / D" data-x-en="Shift P / R / N / D">Số P / R / N / D</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">B</kbd><span data-x-vi="Phanh tay" data-x-en="Handbrake">Phanh tay</span></div>
@@ -387,7 +388,8 @@ export class Overlay {
             <div class="help-col">
               <h3 data-x-vi="Lái xe &amp; Hộp số (XInput)" data-x-en="Driving &amp; Gears (XInput)">Lái xe &amp; Hộp số (XInput)</h3>
               <ul>
-                <li><kbd class="kbd-xbox">LS ◀▶</kbd><span data-x-vi="Đánh lái analog mượt" data-x-en="Smooth analog steering">Đánh lái analog mượt</span></li>
+                <li><kbd class="kbd-xbox">LS ◀▶</kbd><span data-x-vi="Vần vô lăng Vios (±1.5 vòng / tổng 3 vòng)" data-x-en="Toyota Vios ±1.5-turn (3 turns total)">Vần vô lăng Vios (±1.5 vòng / tổng 3 vòng)</span></li>
+                <li><kbd class="kbd-xbox">R3</kbd><span data-x-vi="Trả thẳng lái về 0°" data-x-en="Smooth straighten to 0°">Trả thẳng lái về 0°</span></li>
                 <li><kbd class="kbd-xbox">RT</kbd><span data-x-vi="Đạp ga analog (0–100%)" data-x-en="Analog throttle (0–100%)">Đạp ga analog (0–100%)</span></li>
                 <li><kbd class="kbd-xbox">LT</kbd><span data-x-vi="Đạp phanh analog (0–100%)" data-x-en="Analog brake (0–100%)">Đạp phanh analog (0–100%)</span></li>
                 <li><kbd class="kbd-xbox">D-Pad ↑</kbd><kbd class="kbd-xbox">Y</kbd><span data-x-vi="Lên số (P → R → N → D)" data-x-en="Shift up (P → R → N → D)">Lên số (P → R → N → D)</span></li>

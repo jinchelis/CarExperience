@@ -10,6 +10,7 @@ export interface GamepadCallbacks {
   onQuickLook?: (preset: 'front' | 'left-bpillar' | 'right-mirror') => void
   onSwitchCamera?: () => void
   onToggleMirrorDip?: () => void
+  onStraighten?: () => void
   onManualOverride?: () => void
 }
 
@@ -67,6 +68,7 @@ export class GamepadInput {
   private axisMoved: boolean[] = []
   private filteredStick = 0
   private smoothSteer = 0
+  private autoCenter = false
   private lastGlance: 'front' | 'left-bpillar' | 'right-mirror' = 'front'
 
   constructor(state: CarState, callbacks: GamepadCallbacks = {}) {
@@ -210,6 +212,10 @@ export class GamepadInput {
     if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
     if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
     if (justPressed(10)) this.cb.onToggleMirrorDip?.() // L3: Dip Mirrors
+    if (justPressed(11)) {                             // R3: Smooth Straighten back to 0° (Toyota Vios center)
+      this.autoCenter = true
+      this.cb.onStraighten?.()
+    }
     if (justPressed(12) || justPressed(3)) this.cb.onShiftGear?.(1)  // D-Pad Up / Y: Shift up (P->R->N->D)
     if (justPressed(13) || justPressed(2)) this.cb.onShiftGear?.(-1) // D-Pad Down / X: Shift down (D->N->R->P)
 
@@ -224,24 +230,53 @@ export class GamepadInput {
 
     this.prevButtons = pad.buttons.map(b => b.pressed)
 
-    // 4. Smooth zero-jump ownership takeover & hydraulic rate-limited steering output
-    const hasMotion = Math.abs(steerTarget) > 0.01 || gas > 0.02 || brake > 0.02 || (clutch !== undefined && clutch > 0.02)
+    // 4. Smooth zero-jump ownership takeover & authentic Toyota Vios ±1.5-turn (3 turns lock-to-lock = ±540°) steering!
+    const holdViosTurns = !isWheel && s.trainingMode && s.steeringHoldMode
+    const hasStick = Math.abs(steerTarget) > 0.01
+    const hasMotion = hasStick || gas > 0.02 || brake > 0.02 || (clutch !== undefined && clutch > 0.02) || this.autoCenter
     if (hasMotion) {
       if (!this.activeInput) {
-        // Seed from current wheel position so taking over from keyboard or Auto-Demo NEVER snaps!
+        // Seed from current wheel angle so taking over from keyboard or Auto-Demo NEVER snaps!
         this.smoothSteer = s.steeringInput
       }
-      this.cb.onManualOverride?.()
+      if (hasStick || gas > 0.02 || brake > 0.02) this.cb.onManualOverride?.()
       this.activeInput = true
     }
 
     if (this.activeInput) {
       if (isWheel) {
+        this.autoCenter = false
         this.smoothSteer = steerTarget
+      } else if (holdViosTurns) {
+        // Toyota Vios 3-turn lock-to-lock (±1.5 turns = ±540°) steering wheel mode:
+        // Pushing Left Stick rotates the Vios wheel smoothly at proportional hand-over-hand speed,
+        // releasing at standstill/creep (< 6 km/h) HOLDS the exact angle (0.5 / 1.0 / 1.5 turns),
+        // rolling faster (> 6 km/h) adds real caster self-centering, and R3 unwinds smoothly to 0°!
+        if (hasStick) {
+          this.autoCenter = false
+          const speedWeight = 1 - Math.min(0.28, Math.abs(s.speed) / 22)
+          // Full stick turns 1.5 turns (0 -> 1.0) in ~0.72s (~1.44s full 3 turns lock-to-lock)
+          const spinRate = 1.40 * speedWeight
+          this.smoothSteer = MathUtils.clamp(this.smoothSteer + steerTarget * spinRate * dt, -1, 1)
+        } else if (this.autoCenter) {
+          const step = 2.25 * dt
+          if (Math.abs(this.smoothSteer) <= step) {
+            this.smoothSteer = 0
+            this.autoCenter = false
+          } else {
+            this.smoothSteer -= Math.sign(this.smoothSteer) * step
+          }
+        } else {
+          const absSpeed = Math.abs(s.speed)
+          if (absSpeed > 1.65 && Math.abs(this.smoothSteer) > 1e-4) {
+            const casterStrength = Math.min(2.1, ((absSpeed - 1.65) / 5.5) * 1.45)
+            this.smoothSteer = MathUtils.damp(this.smoothSteer, 0, casterStrength, dt)
+            if (Math.abs(this.smoothSteer) < 0.006) this.smoothSteer = 0
+          }
+        }
       } else {
-        // Stage 2: Realistic hydraulic rate-limited smoothing:
-        // - Crisp turn-in & counter-steer (2.15 norm/s = ~0.46s center-to-lock)
-        // - Calm, non-twitchy return toward center (1.35 norm/s while creeping, 1.75 norm/s rolling)
+        // Direct analog stick-to-wheel mode (±540° = ±1.5 turns) when "Giữ góc lái" is OFF
+        this.autoCenter = false
         const returning = Math.abs(steerTarget) < Math.abs(this.smoothSteer) && Math.sign(steerTarget || this.smoothSteer) === Math.sign(this.smoothSteer)
         const maxRate = returning
           ? (speedKmh < 6 ? 1.35 : 1.75)
@@ -257,9 +292,11 @@ export class GamepadInput {
       s.driveDemand = gas > 0.015 ? gas : 0
       s.brake = brake > 0.015 ? brake : 0
       if (clutch !== undefined) s.clutch = clutch
-      if (!hasMotion && Math.abs(this.smoothSteer) < 0.004) {
-        this.smoothSteer = 0
-        s.steeringInput = 0
+      if (!hasMotion && (holdViosTurns || Math.abs(this.smoothSteer) < 0.004)) {
+        if (!holdViosTurns) {
+          this.smoothSteer = 0
+          s.steeringInput = 0
+        }
         this.activeInput = false
       }
     }

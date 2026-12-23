@@ -309,6 +309,7 @@ export class Experience {
       onQuickLook: preset => this.cameras?.setCockpitLook(preset),
       onSwitchCamera: () => this.cameras?.switchMode(),
       onToggleMirrorDip: () => this.toggleExamMirrorDip(),
+      onStraighten: () => this.drivingInput?.straightenWheel(),
       onManualOverride: () => {
         if (this.examDemo?.active) {
           this.examDemo.stop(this.carState)

@@ -59,7 +59,8 @@ Trình duyệt (Chrome / Edge) hỗ trợ trực tiếp qua **Web Gamepad API** 
 ### Bảng Phím Tay Cầm Xbox / Machenike G5
 | Nút trên Machenike G5 / Xbox | Chức năng | Ghi chú khi chạy sa hình |
 |---|---|---|
-| **Cần trái (`LS ◀ / ▶`)** | **Đánh lái analog mượt** | Đã tối ưu deadzone (`0.09`) + đường cong mượt, giữ thẳng vệt bánh xe Bài 4 cực êm |
+| **Cần trái (`LS ◀ / ▶`)** | **Vần vô lăng chuẩn Toyota Vios (`±1.5 vòng` mỗi bên · tổng `3 vòng`)** | Khi bật **`Giữ góc lái`** (mặc định): gạt nhẹ để nhích từng chút, gạt sâu để vần đủ `1.5 vòng` (`540°`); **thả cần lúc đứng yên/bò `< 6 km/h` giữ nguyên góc lái**, lăn nhanh hơn tự trả lái caster. Tắt **`Giữ góc lái`** nếu muốn lái trực tiếp theo góc cần |
+| **`R3` (Ấn cần phải)** | **Trả thẳng lái mượt về `0°`** | Nhấn 1 cái là vô lăng tự xoay về thẳng bánh `0°` như bấm phím `F` |
 | **`RT` (Cò phải)** | **Đạp ga analog (`0%–100%`)** | Bóp nhẹ để bò chậm, bóp sâu để vượt `20 km/h` ở Bài 9 |
 | **`LT` (Cò trái)** | **Đạp phanh analog (`0%–100%`)** | Rà phanh êm để dừng sát vạch vàng Bài 2, Bài 3, Bài 8 |
 | **`RS ↓` (Kéo cần phải xuống)** hoặc **`A`** | **Chân côn (Hạng B2)** | Kéo nhẹ `RS ↓` để giữ **nửa côn** Đề-pa dốc; giữ **`A`** để đạp sát côn (`92%`) |

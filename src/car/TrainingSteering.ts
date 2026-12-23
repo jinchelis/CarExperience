@@ -89,15 +89,15 @@ export class TrainingSteering {
   }
 }
 
-/** Human-readable steering turns readout (e.g., "Trái 1.5 vòng", "Thẳng lái", "Right 1.0 turn"). */
+/** Human-readable Toyota Vios 3-turn lock-to-lock readout (±1.5 vòng = ±540° mỗi bên). */
 export function formatSteeringTurns(steering: number, maxDeg = 540, lang: 'en' | 'vi' = 'vi'): string {
-  const deg = Math.round(steering * maxDeg)
-  const turns = Math.abs(deg) / 360
-  if (Math.abs(deg) < 12) return lang === 'vi' ? 'Thẳng lái' : 'Straight'
-  const rounded = Math.round(turns * 4) / 4
-  const formatted = rounded % 1 === 0 ? `${rounded}` : rounded.toFixed(2).replace(/0$/, '')
+  const deg = Math.round(MathUtils.clamp(steering, -1, 1) * maxDeg)
+  const absDeg = Math.abs(deg)
+  if (absDeg < 10) return lang === 'vi' ? 'Thẳng lái · 0°' : 'Straight · 0°'
+  const turns = absDeg / 360
+  const formatted = (Math.round(turns * 20) / 20).toFixed(2).replace(/\.?0+$/, '')
   if (lang === 'vi') {
-    return `${deg > 0 ? 'Trái' : 'Phải'} ${formatted} vòng`
+    return `${deg > 0 ? 'Trái' : 'Phải'} ${formatted} vòng · ${absDeg}°`
   }
-  return `${deg > 0 ? 'Left' : 'Right'} ${formatted}t`
+  return `${deg > 0 ? 'Left' : 'Right'} ${formatted}t · ${absDeg}°`
 }

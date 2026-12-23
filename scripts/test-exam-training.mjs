@@ -31,11 +31,13 @@ assert.ok(steer.target < held * 0.6, 'caster should gently center steering at ro
 steer.fullLock('right')
 for (let i = 0; i < 60; i++) steer.update(1 / 60, 0, 0, true)
 assert.equal(steer.target, -1)
-assert.equal(formatSteeringTurns(-1, 540, 'vi'), 'Phải 1.5 vòng')
+assert.equal(formatSteeringTurns(-1, 540, 'vi'), 'Phải 1.5 vòng · 540°')
+assert.equal(formatSteeringTurns(1 / 3, 540, 'vi'), 'Trái 0.5 vòng · 180°')
+assert.equal(formatSteeringTurns(2 / 3, 540, 'vi'), 'Trái 1 vòng · 360°')
 steer.straighten()
 for (let i = 0; i < 60; i++) steer.update(1 / 60, 0, 0, true)
 assert.equal(steer.target, 0)
-assert.equal(formatSteeringTurns(0, 540, 'vi'), 'Thẳng lái')
+assert.equal(formatSteeringTurns(0, 540, 'vi'), 'Thẳng lái · 0°')
 
 // 2. Calm B1 Creep & B2 Half-Clutch + Handbrake Physics on Corolla/Vios Spec
 const physics = await VehiclePhysics.create(viosSpec)

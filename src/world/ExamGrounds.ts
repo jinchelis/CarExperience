@@ -438,13 +438,17 @@ export class ExamGrounds {
     addIsland(-41.0, -25.6, 9.0, 7.6)  // North-West S-curve flank lawn + shade trees
     addIsland(-8.8, -26.0, 5.4, 7.0)   // North-East S-curve flank lawn + shade trees
 
-    // 3. Bottom-Left islands tightly framing Bài 7B QCVN 40:2015 enclosed T-box (An Thái Image 2) & Crossroads 5 SW corner!
-    addIsland(-28.8, 9.9, 47.2, 5.4)   // Crisp green median south of Crossroads 5 & B1 lane!
-    addIsland(-46.8, 26.6, 13.6, 25.2) // West lawn flush against vertical-1 QCVN T-box dead-end wall (x = -39.68)!
-    addIsland(-32.2, 23.0, 15.0, 9.6)  // North lawn flush against vertical-1 QCVN T-box top wall (z = 28.0)!
-    addIsland(-36.7, 37.3, 5.8, 4.4)   // Pocket lawn west of vertical-1 bay (flush with SW wing!)
-    addIsland(-17.8, 37.3, 24.6, 4.4)  // Pocket lawn east of vertical-1 bay along South straight
-    addIsland(-8.0, 22.8, 5.6, 6.4)    // Pocket lawn east of vertical-2 bay next to Center NS!
+    // 3. Bottom-Left islands tightly framing the 2 parallel staggered vertical parking courts (matching Shorts drone layout!)
+    //    Approach/Exit 2-lane road stays wide open along z ∈ [12.6, 20.4]; Court 1: x ∈ [-41.8, -35.0], z ∈ [20.4, 39.2]; Court 2: x ∈ [-24.8, -18.0], z ∈ [20.4, 35.6]!
+    addIsland(-28.8, 9.9, 47.2, 5.4)     // Crisp green median south of Crossroads 5 & B1 lane (z ∈ [7.2, 12.6])
+    addIsland(-48.0, 30.2, 12.0, 19.2)   // West lawn beside Court 1 (x ∈ [-54.0, -42.0], z ∈ [20.6, 39.8])
+    addIsland(-29.9, 25.9, 9.6, 10.6)    // Median between Court 1 & Court 2 north of Bay 1 (x ∈ [-34.7, -25.1], z ∈ [20.6, 31.2])
+    addIsland(-27.0, 33.0, 3.8, 3.6, false) // Buffer directly behind Bay 1 back wall (x ∈ [-28.9, -25.1], z ∈ [31.2, 34.8])
+    addIsland(-20.4, 37.8, 28.4, 4.0)    // South buffer behind Bay 1 & below Court 2 (x ∈ [-34.6, -6.2], z ∈ [35.8, 39.8])
+    addTree(-31.8, 36.8, 1.05)           // Signature shade tree hugging Bay 1's south-back corner (as in video!)
+    addIsland(-12.0, 24.1, 11.4, 7.0)    // East lawn north of Bay 2 (x ∈ [-17.7, -6.3], z ∈ [20.6, 27.6])
+    addIsland(-9.1, 29.4, 5.6, 3.6, false) // Buffer behind Bay 2 back wall (x ∈ [-11.9, -6.3], z ∈ [27.6, 31.2])
+    addIsland(-12.0, 33.5, 11.4, 4.6)    // East lawn south of Bay 2 (x ∈ [-17.7, -6.3], z ∈ [31.2, 35.8])
 
     // 4. South-Center medians framing Bài 10B (open clean lane, no left bay!) & extended Bài 11 Finish + right-side free-practice parallel bay!
     addIsland(5.7, 24.9, 2.2, 28.2)    // Clean green median separating Center NS from Bài 10B lane
@@ -507,6 +511,9 @@ export class ExamGrounds {
     // Central East-West 2-lane axis through Crossroads 5 (z = +2)
     this.addDashedLaneDivider(-52, 2, -6.0, 2)
     this.addDashedLaneDivider(6.0, 2, 22, 2)
+
+    // Bài 7 Approach / Exit 2-lane road (z = +16.5: Westbound z=14.6 in -> Eastbound z=18.4 out toward Crossroads 5!)
+    this.addDashedLaneDivider(-48, 16.5, -6.5, 16.5)
 
     // Bài 10B Northbound lane (shifted rightward to x = +12.2!) & Bài 11 Finish straight (shifted rightward to x = +28.5!)
     this.addDashedLaneDivider(12.2, 40, 12.2, 10.0)
@@ -738,41 +745,64 @@ export class ExamGrounds {
     this.addGroundLetter('B1', -34.0, -2.5, 3.2, -Math.PI / 2)
     this.addRoadStencil('ĐI THẲNG', -2.2, -9.2, 4.6, 1.6, Math.PI)
     this.addGroundLetter('B', 26.0, -41.5, 3.8, 0)
-    this.addGroundLetter('B', -20.5, 31.4, 3.6, -Math.PI / 2)
+    this.addGroundLetter('B', -38.4, 22.8, 3.2, 0)
+    this.addGroundLetter('B', -21.4, 22.0, 3.2, 0)
     this.addGroundLetter('B', 12.4, 37.8, 3.6, Math.PI)
 
     this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -12.6], Math.PI / 2)
   }
 
   /**
-   * Bài 7B (QCVN 40:2015/BGTVT Enclosed T-Box matching An Thái Image 2 & Image 3!) & Bài 10B (Parallel Bays).
-   * vertical-1 (-32.0, 37.6, yaw = PI): Rd = 2.35m, Ld = 5.55m, Ed = 6.5m concrete T-box with ONE single East
-   * entrance (x = -24.32, yellow threshold line) and enclosed red-white curbed dead-end walls surrounded by grass!
+   * Bài 7B — Two parallel staggered dead-end vertical parking courts (matching YouTube Short overhead drone video!):
+   * - Both branch South (+Z) off the 2-lane approach/exit road (z ∈ [12.6, 20.4]).
+   * - Both recessed bays sit on the EAST (+X, driver's left on entry) and open WEST (-X, yaw = -PI/2)
+   *   so exiting ALWAYS turns RIGHT (North out the court) -> RIGHT again (East toward Crossroads 5) -> LEFT signal -> LEFT North -> LEFT into Bài 8!
    */
   private buildParkingBays() {
-    // 1. QCVN 40:2015/BGTVT Enclosed Concrete T-Box in front of vertical-1 (-32.0, 37.6):
-    //    x ∈ [-39.68, -24.32] (15.36m = Ed + Rd + Ed), z ∈ [28.0, 34.82] (6.82m >= Ed!)
-    this.addConcretePad(-32.0, 31.41, 15.36, 6.82)
-    // Concrete expansion joint lines matching An Thái Image 2 slabs
-    this.addLine(-35.8, 28.1, -35.8, 34.7, 0.04, this.materials.curbBlack, 0.017)
-    this.addLine(-28.2, 28.1, -28.2, 34.7, 0.04, this.materials.curbBlack, 0.017)
-    this.addLine(-39.5, 31.4, -24.4, 31.4, 0.04, this.materials.curbBlack, 0.017)
+    const buildVerticalCourt = (
+      xWest: number,
+      xEast: number,
+      zMouth: number,
+      zDeadEnd: number,
+      zThroatLine: number,
+      bayCenterZ: number,
+      bayHalfW: number,
+      sightlineZ: number,
+    ) => {
+      const w = xEast - xWest
+      const len = zDeadEnd - zMouth
+      const cx = (xWest + xEast) / 2
+      const cz = (zMouth + zDeadEnd) / 2
+      // Concrete court slab + realistic slab joints
+      this.addConcretePad(cx, cz, w, len)
+      this.addLine(cx, zMouth + 0.2, cx, zDeadEnd - 0.2, 0.04, this.materials.curbBlack, 0.017)
+      this.addLine(xWest + 0.2, zThroatLine, xEast - 0.2, zThroatLine, 0.16, this.materials.white, 0.020)
+      // White inner border lines along dead-end maneuvering box (matching video!)
+      this.addLine(xWest + 0.32, zThroatLine, xWest + 0.32, zDeadEnd - 0.32, 0.10, this.materials.white, 0.019)
+      this.addLine(xWest + 0.32, zDeadEnd - 0.32, xEast - 0.32, zDeadEnd - 0.32, 0.10, this.materials.white, 0.019)
+      this.addLine(xEast - 0.32, zThroatLine, xEast - 0.32, bayCenterZ - bayHalfW, 0.10, this.materials.white, 0.019)
+      this.addLine(xEast - 0.32, bayCenterZ + bayHalfW, xEast - 0.32, zDeadEnd - 0.32, 0.10, this.materials.white, 0.019)
+      // White threshold line across the bay mouth
+      this.addLine(xEast, bayCenterZ - bayHalfW, xEast, bayCenterZ + bayHalfW, 0.14, this.materials.white, 0.020)
 
-    // Enclosed red-white curbs forming the authentic dead-end QCVN T-box (ONLY East x = -24.32 is open!):
-    this.addRedWhiteCurb(-39.68, 28.0, -24.32, 28.0, 0.15, 0.24, true)   // North T-box wall
-    this.addRedWhiteCurb(-39.68, 28.0, -39.68, 34.82, 0.15, 0.24, true)  // West dead-end T-box wall
-    this.addRedWhiteCurb(-39.68, 34.82, -33.48, 34.82, 0.15, 0.24, true) // South-West wing wall
-    this.addRedWhiteCurb(-30.52, 34.82, -24.32, 34.82, 0.15, 0.24, true) // South-East wing wall
-    // Yellow threshold line across the SINGLE open East entrance of the T-box (Image 2!)
-    this.addLine(-24.32, 28.0, -24.32, 34.82, 0.20, this.materials.yellow, 0.021)
+      // Continuous red-white curbs framing West wall, South dead-end wall, and East wall (split cleanly at bay mouth!)
+      this.addRedWhiteCurb(xWest, zMouth, xWest, zDeadEnd, 0.15, 0.24, true)
+      this.addRedWhiteCurb(xWest, zDeadEnd, xEast, zDeadEnd, 0.15, 0.24, true)
+      this.addRedWhiteCurb(xEast, zMouth, xEast, bayCenterZ - bayHalfW - 0.30, 0.15, 0.24, true)
+      this.addRedWhiteCurb(xEast, bayCenterZ + bayHalfW + 0.30, xEast, zDeadEnd, 0.15, 0.24, true)
 
-    // Secondary concrete apron for vertical-2 (-14.6, 22.0) off the N-S lane (x = -20.5)
-    this.addConcretePad(-20.8, 22.0, 6.8, 12.0)
+      // Entrance posts & sightline markers (white bay-center strip on left curb + opposite corner alignment post)
+      this.addPole(xWest, 0, zMouth, 1.35, true)
+      this.addPole(xEast, 0, zMouth, 1.35, true)
+      this.addLine(xEast - 1.75, sightlineZ, xEast - 0.25, sightlineZ, 0.16, this.materials.white, 0.021)
+      this.addPole(xWest - 0.18, 0, bayCenterZ + 3.4, 1.35, true)
+      this.addBox([xWest + 0.02, 0.28, bayCenterZ + 3.4], [0.16, 0.45, 0.22], this.materials.white)
+    }
 
-    // Exact Rapier-calibrated vertical-1 sightline markers (vai giữa chuồng x = -31.65 -> hết lái phải 45° -> lùi hết lái trái 1 phát vào tâm -32.0!)
-    this.addLine(-31.65, 33.0, -31.65, 34.7, 0.16, this.materials.white, 0.020)
-    this.addPole(-35.6, 0, 27.85, 1.35, true)
-    this.addBox([-35.6, 0.28, 28.05], [0.22, 0.45, 0.16], this.materials.white)
+    // Court 1 (West — deeper throat like Car #9 in YouTube Short)
+    buildVerticalCourt(-41.8, -35.0, 20.4, 39.2, 27.4, 33.0, 1.175, 32.85)
+    // Court 2 (East — staggered slightly North like Car #1 in YouTube Short)
+    buildVerticalCourt(-24.8, -18.0, 20.4, 35.6, 23.8, 29.4, 1.175, 29.25)
 
     for (const bay of examParkingBays) {
       const cos = Math.cos(bay.yaw), sin = Math.sin(bay.yaw)
@@ -791,12 +821,20 @@ export class ExamGrounds {
       const br = toWorld(-hw, -hd)
 
       if (bay.kind === 'vertical') {
-        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.14, this.materials.yellow, 0.019)
-        this.addLine(br[0], br[1], fr[0], fr[1], 0.14, this.materials.yellow, 0.019)
-        this.addLine(bl[0], bl[1], br[0], br[1], 0.16, this.materials.yellow, 0.019)
-        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.08, this.materials.sensorBlack, 0.026)
-        this.addLine(br[0], br[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.026)
-        this.addLine(bl[0], bl[1], br[0], br[1], 0.08, this.materials.sensorBlack, 0.026)
+        // White side/rear guide border + black rubber sensor pipes ("ống su đen")
+        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.12, this.materials.white, 0.019)
+        this.addLine(br[0], br[1], fr[0], fr[1], 0.12, this.materials.white, 0.019)
+        this.addLine(bl[0], bl[1], br[0], br[1], 0.14, this.materials.white, 0.019)
+        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.07, this.materials.sensorBlack, 0.026)
+        this.addLine(br[0], br[1], fr[0], fr[1], 0.07, this.materials.sensorBlack, 0.026)
+        this.addLine(bl[0], bl[1], br[0], br[1], 0.07, this.materials.sensorBlack, 0.026)
+
+        // Authentic TWO PARALLEL YELLOW REAR SENSOR LINES inside each vertical bay (matching video step_18.png!)
+        for (const sensorZ of [-1.15, -1.65]) {
+          const sl = toWorld(hw - 0.08, sensorZ)
+          const sr = toWorld(-hw + 0.08, sensorZ)
+          this.addLine(sl[0], sl[1], sr[0], sr[1], 0.16, this.materials.yellow, 0.022)
+        }
 
         const cfl = toWorld(hw + 0.30, hd)
         const cbl = toWorld(hw + 0.30, -hd - 0.30)

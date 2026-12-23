@@ -161,11 +161,11 @@ export const examStations: readonly ExamStation[] = [
   {
     id: 'vertical-parking',
     number: 7,
-    nameVi: '7. Ghép xe dọc (QCVN 7B)',
-    nameEn: '7. Vertical Bay Parking (QCVN 7B)',
-    tipVi: 'Chuồng chữ T khép kín chuẩn QCVN (An Thái): vào cửa chuồng, bám cửa tới vai ngang vạch trắng → đánh hết lái phải tiến 45° → số R hết lái trái lùi vào (hẹp trái thì trả thẳng lùi qua góc vàng rồi hết lái trái) → song song lùi thẳng → ra khỏi chuồng tới ngã tư bật xi-nhan trái (Q) đi thẳng rồi rẽ trái qua Đường sắt!',
-    tipEn: 'Enclosed QCVN T-box bay: pull parallel → full right lock 45° → R full left in (straighten if tight left) → straighten parallel → exit to Crossroads 5 with LEFT signal (Q), go straight then left to Railway!',
-    spawn: { x: -24.5, y: 0.05, z: 33.3, yaw: -Math.PI / 2 },
+    nameVi: '7. Ghép xe dọc (2 chuồng 7B)',
+    nameEn: '7. Vertical Bay Parking (2 Courts 7B)',
+    tipVi: '2 chuồng dọc song song chuẩn sân thi: bám lề trái vào sân tới vai ngang vạch trắng giữa chuồng → đánh hết lái phải tiến 45° → số R hết lái trái lùi qua 2 vạch vàng cảm biến → tiến ra chuồng RẼ PHẢI đi thẳng ra đường → RẼ PHẢI tiếp tới ngã tư bật xi-nhan trái (Q) rẽ trái đi thẳng rồi rẽ trái qua Đường sắt!',
+    tipEn: 'Two parallel dead-end vertical courts: hug left curb to bay-center line → full right 45° → R full left over twin yellow sensor lines → pull out & turn RIGHT straight to road → turn RIGHT to junction, signal LEFT (Q), turn left straight then left to Railway!',
+    spawn: { x: -36.68, y: 0.05, z: 24.5, yaw: 0 },
     featured: true,
   },
   {
@@ -215,8 +215,10 @@ export const examStations: readonly ExamStation[] = [
  *   the extended Bài 11 Finish straight (ignored during scored exam / Auto-Demo!).
  */
 export const examParkingBays: readonly ParkingBayZone[] = [
-  { id: 'vertical-1', kind: 'vertical', cx: -32.0, cz: 37.6, width: 2.35, depth: 5.55, yaw: Math.PI },
-  { id: 'vertical-2', kind: 'vertical', cx: -14.6, cz: 22.0, width: 2.35, depth: 5.55, yaw: -Math.PI / 2 },
+  // Two parallel staggered dead-end vertical parking courts branching South off z = 20.4 (matching YouTube Short layout):
+  // Both bays sit on the EAST (+X, driver's left on entry) opening WEST (-X, yaw = -PI/2) so exiting ALWAYS turns RIGHT!
+  { id: 'vertical-1', kind: 'vertical', cx: -32.225, cz: 33.0, width: 2.35, depth: 5.55, yaw: -Math.PI / 2 },
+  { id: 'vertical-2', kind: 'vertical', cx: -15.225, cz: 29.4, width: 2.35, depth: 5.55, yaw: -Math.PI / 2 },
   { id: 'parallel-1', kind: 'parallel', side: 'right', cx: 16.0, cz: 32.0, width: 2.25, depth: 6.45, yaw: Math.PI },
   { id: 'parallel-2', kind: 'parallel', side: 'right', cx: 16.0, cz: 22.0, width: 2.25, depth: 6.45, yaw: Math.PI },
   { id: 'practice-parallel', kind: 'parallel', side: 'right', practiceOnly: true, cx: 21.8, cz: 22.0, width: 2.25, depth: 6.45, yaw: 0 },
@@ -282,8 +284,9 @@ export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperRe
 
   const dx = carPos.x - bestBay.cx
   const dz = carPos.z - bestBay.cz
-  const cos = Math.cos(-bestBay.yaw)
-  const sin = Math.sin(-bestBay.yaw)
+  // Exact inverse of Three.js Y-rotation toWorld(lx, lz) = [lx*cos + lz*sin, -lx*sin + lz*cos]
+  const cos = Math.cos(bestBay.yaw)
+  const sin = Math.sin(bestBay.yaw)
   const localX = dx * cos - dz * sin
   const localZ = dx * sin + dz * cos
 

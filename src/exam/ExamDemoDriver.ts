@@ -90,21 +90,26 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -2.2, z: -6.8, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
     { x: -2.2, z: 14.5, speedKmh: 14.0, radius: 1.8 },
 
-    // 7. Bài 7B — Exact 1-Shot Kinematic QCVN Vertical Bay Parking into vertical-1 (-32.0, 37.6, yaw = PI):
-    // Pull straight West along z = 33.15 to bay-center white line x = -31.65 -> 45° full right (-33.85, 31.33) -> R full left 45° directly to bay mouth center (-32.00, 33.35) -> straight back!
-    { x: -6.5, z: 16.2, speedKmh: 9.0, radius: 1.6 },
-    { x: -19.5, z: 16.2, speedKmh: 12.0, radius: 1.8 },
-    { x: -20.8, z: 30.8, speedKmh: 8.5, radius: 1.6 },
-    { x: -24.8, z: 33.15, speedKmh: 6.8, mirrorDip: true, radius: 1.1 },
-    { x: -31.65, z: 33.15, speedKmh: 4.8, mirrorDip: true, holdSec: 0.20, radius: 0.40 },
-    { x: -32.0, z: 37.6, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.45 },
+    // 7. Bài 7B — Authentic 2-Court Vertical Bay Parking (YouTube Short layout) into Court 1 vertical-1 (-32.225, 33.0, yaw = -PI/2):
+    // Turn RIGHT onto Westbound approach (z = 14.6) -> turn LEFT Southbound into Court 1 (x = -36.68 hugging East bay curb)
+    // -> stop at bay-center white line (z = 32.65) -> 45° full RIGHT toward SW corner -> R full LEFT straight over twin yellow sensor lines!
+    { x: -6.5, z: 14.6, speedKmh: 9.0, radius: 1.6 },
+    { x: -34.0, z: 14.6, speedKmh: 12.0, radius: 1.8 },
+    { x: -36.68, z: 22.5, speedKmh: 8.0, radius: 1.4 },
+    { x: -36.68, z: 27.5, speedKmh: 6.8, mirrorDip: true, radius: 1.0 },
+    { x: -36.68, z: 32.85, speedKmh: 4.8, mirrorDip: true, holdSec: 0.20, radius: 0.40 },
+    { x: -32.225, z: 33.0, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: -Math.PI / 2, holdSec: 0.85, radius: 0.45 },
 
-    // Exit vertical-1 -> pull straight out -> exit East through ONE T-box mouth -> Crossroads 5 with LEFT SIGNAL (Q) blinking + clicking -> straight North -> turn LEFT to Bài 8 Railway!
-    { x: -32.0, z: 31.2, speedKmh: 7.5, gear: 'D', mirrorDip: false, radius: 1.4 },
-    { x: -24.0, z: 31.0, speedKmh: 9.0, radius: 1.6 },
-    { x: -4.0, z: 30.2, speedKmh: 14.5, radius: 1.8 },
-    { x: 2.2, z: 26.5, speedKmh: 9.0, signal: 'left', radius: 1.6 },
-    { x: 2.2, z: 11.0, speedKmh: 11.5, signal: 'left', waitRedLight: true, radius: 1.3 },
+    // Exit vertical-1 (facing West -X) -> pull straight out -> TURN RIGHT Northbound up Court 1 (x = -38.4)
+    // -> TURN RIGHT again Eastbound along z = 18.4 -> arrive at Crossroads 5 intersection -> LEFT SIGNAL (Q) + TURN LEFT Northbound (x = +2.2)
+    // -> straight North past Crossroads 5 -> TURN LEFT again onto z = -45.5 -> Bài 8 Railway!
+    { x: -37.2, z: 33.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, radius: 1.1 },
+    { x: -38.8, z: 28.5, speedKmh: 8.0, radius: 1.4 },
+    { x: -38.8, z: 20.6, speedKmh: 8.5, radius: 1.4 },
+    { x: -34.5, z: 18.4, speedKmh: 9.5, radius: 1.6 },
+    { x: -4.0, z: 18.4, speedKmh: 14.5, radius: 1.8 },
+    { x: 2.2, z: 16.0, speedKmh: 9.0, signal: 'left', radius: 1.6 },
+    { x: 2.2, z: 11.0, speedKmh: 11.0, signal: 'left', waitRedLight: true, radius: 1.3 },
     { x: 2.2, z: -40.5, speedKmh: 22.0, signal: 'left', radius: 2.2 },
 
     // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto North straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
@@ -530,23 +535,24 @@ export class ExamDemoDriver {
 
     let steerCmd = 0
     if (wp.verticalManeuver) {
-      // Exact 1-Shot Kinematic Vietnamese Vertical Parking into vertical-1 (-32.0, 37.6, yaw = PI):
-      // From (-30.20, 33.15):
-      // Stage 0 (D): Full RIGHT lock (-1) until 45° NW (|yawErrFromBay| <= 0.785) -> lands at (-33.27, 31.88)!
-      // Stage 1 (R): Full LEFT lock (+1) -> single clean uninterrupted arc straight into bay mouth center (-32.00, 34.95, yaw = PI)!
-      // Stage 2 (R): Straighten & glide smoothly to (-32.0, 37.6) until "Bính boong!" (ZERO adjustments needed!)
-      const yawErrFromBay = wrapAngle(Math.PI - yaw)
+      // Exact 1-Shot Kinematic Vietnamese Vertical Parking into Court 1 vertical-1 (-32.225, 33.0, yaw = -PI/2):
+      // From (-36.68, 32.65) heading South (yaw = 0):
+      // Stage 0 (D): Full RIGHT lock (-1) until 45° SW (|yawErrFromBay| <= 0.785) -> opens cleanly toward SW court corner!
+      // Stage 1 (R): Full LEFT lock (+1) -> single clean uninterrupted arc straight into bay mouth center (-35.0, 33.0, yaw = -PI/2)!
+      // Stage 2 (R): Straighten & glide smoothly East (+X) over the two parallel yellow rear sensor lines until "Bính boong!"
+      const bayYaw = wp.alignYaw ?? -Math.PI / 2
+      const yawErrFromBay = wrapAngle(bayYaw - yaw)
       if (this.verticalStage === 0) {
         steerCmd = -1
-        if (Math.abs(yawErrFromBay) <= 0.785 || pos.z <= 29.8) {
+        if (Math.abs(yawErrFromBay) <= 0.785 || pos.x <= -40.2) {
           this.verticalStage = 1
         }
       } else if (this.verticalStage === 1) {
-        const tightLeftCorner = pos.x < -32.42 && pos.z > 33.8 && pos.z < 35.4 && Math.abs(yawErrFromBay) > 0.20
+        const tightLeftCorner = pos.z > 33.42 && pos.x > -35.8 && pos.x < -34.2 && Math.abs(yawErrFromBay) > 0.20
         if (tightLeftCorner) {
           steerCmd = 0
           this.overrideStatusVi = 'Mô Phỏng · Hẹp trái — trả thẳng lùi qua góc vàng rồi hết lái trái'
-          this.overrideStatusEn = 'Auto Demo · Tight left — straightening past yellow corner'
+          this.overrideStatusEn = 'Auto Demo · Tight left — straightening past corner'
         } else {
           steerCmd = 1
           this.overrideStatusVi = ''
@@ -558,8 +564,8 @@ export class ExamDemoDriver {
           this.overrideStatusEn = ''
         }
       } else {
-        const latErr = pos.x - wp.x
-        steerCmd = Math.max(-0.55, Math.min(0.55, latErr * 0.7 - yawErrFromBay * 1.9))
+        const latErr = pos.z - wp.z
+        steerCmd = Math.max(-0.55, Math.min(0.55, -latErr * 0.75 - yawErrFromBay * 1.95))
       }
     } else if (wp.parallelManeuver) {
       // Exact Textbook Vietnamese Parallel Parking into flush parallel-1 (cx = +16.0, cz = +32.0, yaw = PI):

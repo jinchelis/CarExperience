@@ -262,11 +262,14 @@ const addIslandBox = (cx, cz, w, d) => {
   addCurbCollider(cx + w / 2, cz + d / 2, cx - w / 2, cz + d / 2)
   addCurbCollider(cx - w / 2, cz + d / 2, cx - w / 2, cz - d / 2)
 }
-// QCVN T-box walls around vertical-1 (-32, 37.6)
-addCurbCollider(-39.68, 28.0, -24.32, 28.0)
-addCurbCollider(-39.68, 28.0, -39.68, 34.82)
-addCurbCollider(-39.68, 34.82, -33.48, 34.82)
-addCurbCollider(-30.52, 34.82, -24.32, 34.82)
+// Court 1 dead-end walls + recessed Bay 1 curbs (matching YouTube Short 2-court vertical parking!)
+addCurbCollider(-41.8, 20.4, -41.8, 39.2)
+addCurbCollider(-41.8, 39.2, -35.0, 39.2)
+addCurbCollider(-35.0, 20.4, -35.0, 31.525)
+addCurbCollider(-35.0, 34.475, -35.0, 39.2)
+addCurbCollider(-35.0, 31.525, -29.15, 31.525)
+addCurbCollider(-29.15, 31.525, -29.15, 34.475)
+addCurbCollider(-29.15, 34.475, -35.0, 34.475)
 // Hậu Giang S-curve inner/flank grass islands
 addIslandBox(-23.5, -16.8, 8.4, 7.6)
 addIslandBox(-41.0, -25.6, 9.0, 7.6)
@@ -321,16 +324,16 @@ assert.ok(demoSec < 450, `Auto-Demo should finish briskly well under 18 min, too
 
 // 5b. In-Place Demo Resume & Unstick Recovery Pose checks
 const resumeTestDriver = new ExamDemoDriver()
-resumeTestDriver.resumeInPlace(new Vector3(-25.0, 0, 33.2), demoCar)
+resumeTestDriver.resumeInPlace(new Vector3(-36.68, 0, 27.5), demoCar)
 assert.equal(resumeTestDriver.active, true, 'resumeInPlace must reactivate Auto-Demo in place')
 assert.ok(resumeTestDriver.hasProgress, 'resumeInPlace mid-course must NOT reset back to Bài 1 index 0')
-const recovery = resumeTestDriver.getInPlaceRecoveryPose(new Vector3(-25.0, 0, 33.2))
-assert.ok(recovery.position.distanceTo(new Vector3(-25.0, 0, 33.2)) < 6.0, 'in-place recovery must respawn near current location, not Bài 1')
+const recovery = resumeTestDriver.getInPlaceRecoveryPose(new Vector3(-36.68, 0, 27.5))
+assert.ok(recovery.position.distanceTo(new Vector3(-36.68, 0, 27.5)) < 6.0, 'in-place recovery must respawn near current location, not Bài 1')
 
-// 6. Human-like Adaptive Bay Self-Correction Test (deliberately crooked & tight on left side of vertical-1!)
+// 6. Human-like Adaptive Bay Self-Correction Test (deliberately crooked & tight inside Bay 1 vertical-1!)
 demoPhysics.reset(demoCar, {
-  position: new Vector3(-32.38, 0.05, 36.4),
-  rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI - 0.24),
+  position: new Vector3(-33.4, 0.05, 33.42),
+  rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2 - 0.24),
 })
 demoDriver.startAtBay('vertical', demoCar, true)
 let triggeredAdjust = false

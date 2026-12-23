@@ -50,7 +50,7 @@ const EXAM_ZONES: readonly ZoneBox[] = [
   { id: 'hill-start', minX: 53.5, maxX: 62.5, minZ: -12.0, maxZ: 10.5 },
   { id: 'wheel-track-z', minX: 22.5, maxX: 44.5, minZ: -39.5, maxZ: 3.5 },
   { id: 's-curve', minX: -43.5, maxX: -8.5, minZ: -30.0, maxZ: -13.0 },
-  { id: 'vertical-parking', minX: -40.5, maxX: -23.5, minZ: 27.5, maxZ: 41.5 },
+  { id: 'vertical-parking', minX: -43.0, maxX: -12.0, minZ: 20.0, maxZ: 40.0 },
   { id: 'rail-crossing', minX: -27.0, maxX: -12.0, minZ: -49.0, maxZ: -39.0 },
   { id: 'parallel-parking', minX: 9.0, maxX: 18.0, minZ: 17.5, maxZ: 36.5 },
 ]
@@ -106,13 +106,14 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     ...sPts,
     { x: -2.2, z: -7.0, speedKmh: 9, waitRedLight: true },
     { x: -2.2, z: 15.8, speedKmh: 12 },
-    // Bài 7B QCVN T-box vertical parking station
-    { x: -20.5, z: 16.2, speedKmh: 11 },
-    { x: -20.8, z: 31.8, speedKmh: 8 },
-    { x: -31.8, z: 32.5, speedKmh: 7, zone: 'vertical-parking', holdSec: 2.2 },
-    { x: -23.5, z: 30.8, speedKmh: 8 },
-    { x: -3.5, z: 30.2, speedKmh: 13 },
-    // Crossroads 5 Northbound with LEFT turn signal -> Bài 8 Railway stop
+    // Bài 7B Two parallel vertical courts (AI car enters Court 2 -> pauses at bay -> turns RIGHT North -> turns RIGHT East -> LEFT signal into Crossroads 5!)
+    { x: -18.0, z: 14.6, speedKmh: 11 },
+    { x: -21.4, z: 22.5, speedKmh: 8 },
+    { x: -21.4, z: 29.4, speedKmh: 7, zone: 'vertical-parking', holdSec: 2.2 },
+    { x: -21.4, z: 21.0, speedKmh: 8 },
+    { x: -15.0, z: 18.4, speedKmh: 11 },
+    { x: -3.5, z: 18.4, speedKmh: 12 },
+    // Crossroads 5 Northbound with LEFT turn signal -> straight North -> LEFT turn to Bài 8 Railway!
     { x: 2.2, z: 11.0, speedKmh: 10, signal: 'left', waitRedLight: true },
     { x: 2.2, z: -41.5, speedKmh: 16, signal: 'left' },
     { x: -4.0, z: -45.5, speedKmh: 10, signal: 'none' },

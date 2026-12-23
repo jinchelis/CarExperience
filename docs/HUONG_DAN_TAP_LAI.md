@@ -109,10 +109,10 @@ Bạn có thể chạy liên tục cả 11 bài hoặc chọn nhanh bất kỳ b
    - Tiến chậm, vai ngang góc vỉa đỏ-trắng thì đánh hết lái trái/phải (`Shift + A/D`) đi hết chữ Z.
 5. **Bài 5 — Qua ngã tư có tín hiệu giao thông**: Quan sát đồng hồ đếm giây (14s xanh · 3s vàng · 13s đỏ), dừng trước vạch vàng khi đèn đỏ. *(Sân thật bạn sẽ đi qua ngã tư này 4 lượt theo đúng mũi tên sa hình).*
 6. **Bài 6 — Đường vòng quanh co (Chữ S)**: Đi chậm `~5 km/h` (*"tiến bám lưng, lùi bám bụng"*), nhìn gương trái và giữ **`V`** xem gương phải để bánh sau không đè vỉa đỏ-trắng.
-7. **Bài 7 — Ghép xe dọc vào nơi đỗ (Chuồng chuẩn `2.35m × 5.55m`)**:
-   - Bật **Cụp gương lùi** để thấy rõ bánh sau.
-   - Chạy song song cách cửa chuồng ~30–40 cm; giữ **`Z`** canh cột B/vai giữa chuồng → đánh hết lái tiến tạo góc ~45° tới khi gương trái nhìn thẳng góc trong chuồng.
-   - Vào số **`R` (`2`)**, đánh hết lái lùi chậm nhìn cả 2 gương (và bảng **Căn chuồng dọc** đo từng cm) tới khi thân xe song song vạch vàng → bấm **`F` (Thẳng lái)** lùi thẳng qua vạch cảm biến đáy chuồng!
+7. **Bài 7 — Ghép xe dọc vào nơi đỗ (2 chuồng dọc song song `2.35m × 5.55m` chuẩn sân thi)**:
+   - Chạy bám lề trái vào sân ghép dọc (cách mép chuồng bên trái ~30–40 cm); giữ **`Z`** canh cột B/vai ngang vạch trắng giữa chuồng → đánh hết lái phải tiến tạo góc ~45° hướng về góc sân đối diện.
+   - Vào số **`R`** (`↓` / `X`), đánh hết lái trái lùi chậm nhìn gương (và bảng **Căn chuồng dọc** đo từng cm) tới khi thân xe song song → bấm **`F` / `R3` (Thẳng lái)** lùi thẳng qua **2 vạch vàng cảm biến** chờ tiếng **"Bính boong!"**.
+   - **Ra khỏi chuồng**: vào `D` tiến thẳng ra khỏi cửa chuồng rồi **rẽ phải** đi thẳng ra đường chính → **rẽ phải tiếp** tới nơi giao nhau → bật **xi-nhan trái (`Q` / `LB`)**, **rẽ trái** qua ngã tư đi thẳng một đoạn rồi **rẽ trái lần nữa** sang Bài 8 Đường sắt!
 8. **Bài 8 — Tạm dừng ở chỗ có đường sắt**: Giữ làn phải mặt Đông, dừng trước vạch vàng ngang cột `STOP` đường sắt.
 9. **Bài 9 — Thay đổi số trên đường bằng**: Qua biển `BẮT ĐẦU TĂNG SỐ` đạp ga `W` vượt quá `20 km/h`, rồi giảm tốc dưới `20 km/h` trước biển `20 KẾT THÚC`.
 10. **Bài 10 — Ghép xe ngang vào nơi đỗ (Chuồng chuẩn `6.45m × 2.25m`) & Đèn tín hiệu rẽ phải**:

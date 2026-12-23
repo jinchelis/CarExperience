@@ -1,39 +1,175 @@
-import type { CarState } from './CarState.ts'
+import type { CarState, GearPosition } from './CarState.ts'
 import type { AutoCruise } from './AutoCruise.ts'
 import { isEditingTarget } from './InputGuards.ts'
+import { TrainingSteering } from './TrainingSteering.ts'
+
+const gearOrder: readonly GearPosition[] = ['P', 'R', 'N', 'D']
+
 export class DrivingInput {
- private state:CarState
- private keys=new Set<string>()
- private recover?: () => void
- private readonly cruise?: Pick<AutoCruise, 'toggle' | 'stop'>
- constructor(state:CarState, recover?: () => void, cruise?: Pick<AutoCruise, 'toggle' | 'stop'>){this.state=state;this.recover=recover;this.cruise=cruise;window.addEventListener('keydown',this.down);window.addEventListener('keyup',this.up);window.addEventListener('blur',this.clear);document.addEventListener('visibilitychange',this.clear)}
- private down=(e:KeyboardEvent)=>{
-  if(isEditingTarget(e.target)||e.ctrlKey||e.altKey||e.metaKey)return
-  if(e.code==='KeyT'&&this.recover){
-   e.preventDefault()
-   if(!e.repeat)this.recoverHere()
-   return
+  private state: CarState
+  private keys = new Set<string>()
+  private recover?: () => void
+  private readonly cruise?: Pick<AutoCruise, 'toggle' | 'stop'>
+  readonly trainingSteering = new TrainingSteering()
+  private virtualThrottle = 0
+  private virtualBrake = 0
+  private virtualClutch?: number
+
+  constructor(state: CarState, recover?: () => void, cruise?: Pick<AutoCruise, 'toggle' | 'stop'>) {
+    this.state = state
+    this.recover = recover
+    this.cruise = cruise
+    window.addEventListener('keydown', this.down)
+    window.addEventListener('keyup', this.up)
+    window.addEventListener('blur', this.clear)
+    document.addEventListener('visibilitychange', this.clear)
   }
-  if(e.code==='KeyP'&&this.cruise){
-   e.preventDefault()
-   if(!e.repeat)this.toggleCruise()
-   return
+
+  /** Called every fixed physics tick in training mode to advance hold-angle steering smoothly. */
+  stepTraining = (dt: number) => {
+    const s = this.state
+    if (!s.trainingMode) return
+    const keyAxis = Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')) - Number(this.keys.has('KeyD') || this.keys.has('ArrowRight'))
+    s.steeringInput = this.trainingSteering.update(dt, keyAxis, s.speed, s.steeringHoldMode)
+    // In B2 mode, ShiftLeft acts as keyboard clutch pedal unless overridden by virtual clutch slider
+    if (s.transmission === 'B2' && this.virtualClutch === undefined) {
+      const targetClutch = this.keys.has('ShiftLeft') ? 0.95 : this.keys.has('ControlLeft') ? 0.52 : 0
+      s.clutch += (targetClutch - s.clutch) * Math.min(1, dt * 8)
+    }
   }
-  if(!['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
-  e.preventDefault()
-  if(e.repeat&&!this.keys.has(e.code))return
-  this.cruise?.stop()
-  if(!e.repeat&&!this.keys.has(e.code)&&Math.abs(this.state.speed)<.35){if(e.code==='KeyS')this.state.direction='REVERSE';if(e.code==='KeyW')this.state.direction='FORWARD'}
-  this.keys.add(e.code);this.apply()
- }
- toggleCruise(){ if(!this.keys.size)this.cruise?.toggle() }
- recoverHere(){
-  this.cruise?.stop()
-  this.clear()
-  this.recover?.()
- }
- private up=(e:KeyboardEvent)=>{if(this.keys.delete(e.code))this.apply()}
- private apply(){const s=this.state,w=this.keys.has('KeyW'),back=this.keys.has('KeyS');s.steeringInput=Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'))-Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'));s.driveDemand=s.direction==='FORWARD'?Number(w&&!back):Number(back&&!w);s.brake=s.direction==='FORWARD'?Number(back):Number(w)}
- private clear=()=>{this.keys.clear();this.apply()}
- dispose(){window.removeEventListener('keydown',this.down);window.removeEventListener('keyup',this.up);window.removeEventListener('blur',this.clear);document.removeEventListener('visibilitychange',this.clear);this.clear()}
+
+  setVirtualPedals(throttle: number, brake: number) {
+    this.virtualThrottle = Math.max(0, Math.min(1, throttle))
+    this.virtualBrake = Math.max(0, Math.min(1, brake))
+    this.apply()
+  }
+
+  setVirtualClutch(value?: number) {
+    this.virtualClutch = value
+    if (value !== undefined) this.state.clutch = Math.max(0, Math.min(1, value))
+  }
+
+  straightenWheel() {
+    this.trainingSteering.straighten()
+  }
+
+  fullLock(side: 'left' | 'right') {
+    this.trainingSteering.fullLock(side)
+  }
+
+  setSteeringDirect(value: number) {
+    this.trainingSteering.setDirect(value)
+    this.state.steeringInput = this.trainingSteering.target
+  }
+
+  shiftGear(delta: -1 | 1) {
+    const idx = gearOrder.indexOf(this.state.gear)
+    const next = gearOrder[Math.max(0, Math.min(gearOrder.length - 1, idx + delta))]!
+    this.state.setGear(next)
+  }
+
+  private down = (e: KeyboardEvent) => {
+    if (isEditingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.code === 'KeyT' && this.recover) {
+      e.preventDefault()
+      if (!e.repeat) this.recoverHere()
+      return
+    }
+    if (e.code === 'KeyP' && this.cruise) {
+      e.preventDefault()
+      if (!e.repeat) this.toggleCruise()
+      return
+    }
+    // Training-mode extra shortcuts: Space = handbrake, F = straighten wheel, ArrowUp/Down = shift P/R/N/D, Shift+A/D = full lock
+    if (this.state.trainingMode) {
+      if (e.code === 'Space') {
+        e.preventDefault()
+        if (!e.repeat) this.state.toggleHandbrake()
+        return
+      }
+      if (e.code === 'KeyF') {
+        e.preventDefault()
+        if (!e.repeat) this.straightenWheel()
+        return
+      }
+      if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+        e.preventDefault()
+        if (!e.repeat) this.shiftGear(e.code === 'ArrowUp' ? 1 : -1)
+        return
+      }
+      if (e.shiftKey && !e.repeat && (e.code === 'KeyA' || e.code === 'ArrowLeft')) {
+        e.preventDefault()
+        this.fullLock('left')
+        return
+      }
+      if (e.shiftKey && !e.repeat && (e.code === 'KeyD' || e.code === 'ArrowRight')) {
+        e.preventDefault()
+        this.fullLock('right')
+        return
+      }
+      if (e.code === 'ShiftLeft' || e.code === 'ControlLeft') {
+        this.keys.add(e.code)
+        return
+      }
+    }
+
+    if (!['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].includes(e.code)) return
+    e.preventDefault()
+    if (e.repeat && !this.keys.has(e.code)) return
+    this.cruise?.stop()
+    if (!this.state.trainingMode && !e.repeat && !this.keys.has(e.code) && Math.abs(this.state.speed) < .35) {
+      if (e.code === 'KeyS') this.state.direction = 'REVERSE'
+      if (e.code === 'KeyW') this.state.direction = 'FORWARD'
+    }
+    this.keys.add(e.code)
+    this.apply()
+  }
+
+  toggleCruise() {
+    if (!this.keys.size) this.cruise?.toggle()
+  }
+
+  recoverHere() {
+    this.cruise?.stop()
+    this.clear()
+    this.trainingSteering.reset()
+    this.recover?.()
+  }
+
+  private up = (e: KeyboardEvent) => {
+    if (this.keys.delete(e.code)) this.apply()
+  }
+
+  private apply() {
+    const s = this.state
+    const w = this.keys.has('KeyW')
+    const back = this.keys.has('KeyS')
+    if (s.trainingMode) {
+      // In training mode, W is always gas pedal and S is always brake pedal (gear P/R/N/D chooses direction!).
+      s.driveDemand = Math.max(Number(w && !back), this.virtualThrottle)
+      s.brake = Math.max(Number(back), this.virtualBrake)
+      if (!s.steeringHoldMode) {
+        s.steeringInput = Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')) - Number(this.keys.has('KeyD') || this.keys.has('ArrowRight'))
+      }
+    } else {
+      s.steeringInput = Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')) - Number(this.keys.has('KeyD') || this.keys.has('ArrowRight'))
+      s.driveDemand = s.direction === 'FORWARD' ? Number(w && !back) : Number(back && !w)
+      s.brake = s.direction === 'FORWARD' ? Number(back) : Number(w)
+    }
+  }
+
+  private clear = () => {
+    this.keys.clear()
+    this.virtualThrottle = 0
+    this.virtualBrake = 0
+    this.apply()
+  }
+
+  dispose() {
+    window.removeEventListener('keydown', this.down)
+    window.removeEventListener('keyup', this.up)
+    window.removeEventListener('blur', this.clear)
+    document.removeEventListener('visibilitychange', this.clear)
+    this.clear()
+  }
 }

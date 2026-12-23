@@ -5,7 +5,7 @@ import type { CarState, HeadlightMode, WiperControl } from '../car/CarState'
 import { radioTracks, type RadioTrack } from '../core/CabinRadio'
 import type { TimeOfDay } from '../core/SceneManager'
 import type { WeatherCondition } from '../world/RainWeather'
-import type { CameraMode } from '../camera/CameraManager'
+import type { CameraMode, PlayerCameraMode } from '../camera/CameraManager'
 import { copy, type Language } from '../ui/i18n'
 
 export interface OverlayActions {
@@ -19,7 +19,7 @@ export interface OverlayActions {
   wipers(mode: WiperControl): void
   music(): void
   track(track: RadioTrack): void
-  camera(mode: 'miniature' | 'cockpit'): void
+  camera(mode: PlayerCameraMode): void
   engine(): void
   door(side: 'left' | 'right'): void
   hood(): void
@@ -28,6 +28,7 @@ export interface OverlayActions {
   hazards(): void
   language(lang: Language): void
   replayIntro(): void
+  switchMode(): void
 }
 
 type PopoverId = 'atmosphere' | 'radio' | 'vehicle' | 'help'
@@ -101,6 +102,7 @@ export class Overlay {
   private readonly engineBtn: HTMLButtonElement
   private readonly cruiseBtn: HTMLButtonElement
   private readonly recoverBtn: HTMLButtonElement
+  private readonly camChaseBtn: HTMLButtonElement
   private readonly camMiniatureBtn: HTMLButtonElement
   private readonly camCockpitBtn: HTMLButtonElement
   private readonly lampLeft: HTMLElement
@@ -256,8 +258,9 @@ export class Overlay {
         <div class="hud-bottom-left">
           <div class="cluster-actions">
             <div class="cam-switcher" role="group" aria-label="Camera mode">
-              <button type="button" class="cam-btn" data-cam="miniature" aria-pressed="true" data-i18n="cameraMiniature"></button>
+              <button type="button" class="cam-btn" data-cam="chase" aria-pressed="false" data-i18n="cameraChase"></button>
               <button type="button" class="cam-btn" data-cam="cockpit" aria-pressed="false" data-i18n="cameraCockpit"></button>
+              <button type="button" class="cam-btn" data-cam="miniature" aria-pressed="true" data-i18n="cameraMiniature"></button>
             </div>
             <button type="button" class="quick-pill cruise-toggle" aria-pressed="false" aria-keyshortcuts="P">
               <kbd>P</kbd><span data-i18n="cruiseOn"></span>
@@ -341,8 +344,10 @@ export class Overlay {
             <div class="help-credits">
               <a href="${import.meta.env.BASE_URL}audio/sls/ATTRIBUTION.md" target="_blank" rel="noopener" data-i18n="creditEngine"></a>
               <a href="${import.meta.env.BASE_URL}audio/radio/ATTRIBUTION.md" target="_blank" rel="noopener" data-i18n="creditMusic"></a>
+              <a href="${import.meta.env.BASE_URL}models/cars/ATTRIBUTION.md" target="_blank" rel="noopener">Toyota Corolla E180: Armored Wave (CC BY 4.0)</a>
             </div>
             <div class="help-utility">
+              <button type="button" class="pill-action help-mode-btn"></button>
               <button type="button" class="pill-action help-lang-btn"></button>
               <button type="button" class="pill-action help-replay-btn" data-i18n="replayIntro"></button>
             </div>
@@ -452,6 +457,7 @@ export class Overlay {
     this.engineBtn = container.querySelector('.ignition-btn')!
     this.cruiseBtn = container.querySelector('.cruise-toggle')!
     this.recoverBtn = container.querySelector('.recover-car')!
+    this.camChaseBtn = container.querySelector('[data-cam="chase"]')!
     this.camMiniatureBtn = container.querySelector('[data-cam="miniature"]')!
     this.camCockpitBtn = container.querySelector('[data-cam="cockpit"]')!
     this.lampLeft = container.querySelector('.lamp-left')!
@@ -463,6 +469,7 @@ export class Overlay {
     this.engineBtn.onclick = () => this.actions.engine()
     this.cruiseBtn.onclick = () => this.actions.cruise()
     this.recoverBtn.onclick = () => this.actions.recover()
+    this.camChaseBtn.onclick = () => this.actions.camera('chase')
     this.camMiniatureBtn.onclick = () => this.actions.camera('miniature')
     this.camCockpitBtn.onclick = () => this.actions.camera('cockpit')
 
@@ -472,6 +479,10 @@ export class Overlay {
     }
     this.helpBackdrop.querySelector<HTMLButtonElement>('.help-lang-btn')!.onclick = () => {
       this.actions.language(this.language === 'en' ? 'vi' : 'en')
+    }
+    this.helpBackdrop.querySelector<HTMLButtonElement>('.help-mode-btn')!.onclick = () => {
+      this.closePopovers()
+      this.actions.switchMode()
     }
     this.helpBackdrop.querySelector<HTMLButtonElement>('.help-replay-btn')!.onclick = () => {
       this.closePopovers()
@@ -523,6 +534,18 @@ export class Overlay {
     for (const panel of Object.values(this.popovers)) panel.hidden = true
     this.helpBackdrop.hidden = true
     this.openPopover = null
+  }
+
+  setExperienceMode(mode: 'exam' | 'scenic') {
+    this.hudRoot.dataset.expMode = mode
+    const brand = this.hudRoot.querySelector<HTMLElement>('.brand-mark')
+    if (brand) brand.innerHTML = mode === 'exam' ? 'COROLLA <strong>B1/B2</strong>' : 'SLS <strong>AMG</strong>'
+    const modeBtn = this.helpBackdrop.querySelector<HTMLElement>('.help-mode-btn')
+    if (modeBtn) {
+      modeBtn.textContent = mode === 'exam'
+        ? (this.language === 'vi' ? 'Sang Phố Nhật SLS' : 'Switch to Sakura SLS')
+        : (this.language === 'vi' ? 'Sang Sân Sát Hạch VN' : 'Switch to VN Exam Grounds')
+    }
   }
 
   setHudVisible(visible: boolean) {
@@ -646,7 +669,9 @@ export class Overlay {
 
     const gear = !state.engineRunning
       ? (state.ignition === 'STARTING' ? '…' : 'OFF')
-      : kmh < 1 ? 'P' : state.direction === 'REVERSE' ? 'R' : 'D'
+      : state.trainingMode
+        ? state.gear
+        : (kmh < 1 ? 'P' : state.direction === 'REVERSE' ? 'R' : 'D')
     if (this.gearBadge.textContent !== gear) this.gearBadge.textContent = gear
     this.gearBadge.dataset.state = state.ignition
 
@@ -674,7 +699,8 @@ export class Overlay {
 
     // Camera selector
     this.hudRoot.dataset.camera = cameraMode
-    this.camMiniatureBtn.setAttribute('aria-pressed', String(cameraMode !== 'cockpit'))
+    this.camChaseBtn.setAttribute('aria-pressed', String(cameraMode === 'chase'))
+    this.camMiniatureBtn.setAttribute('aria-pressed', String(cameraMode === 'miniature' || cameraMode === 'orbit'))
     this.camCockpitBtn.setAttribute('aria-pressed', String(cameraMode === 'cockpit'))
 
     // Vehicle popover chips
@@ -718,7 +744,7 @@ export class Overlay {
         this.showToast(state.trunk.targetOpen ? t.toastTrunkOpen : t.toastTrunkClose)
       }
       if (cameraMode !== this.prevState.camera && cameraMode !== 'orbit') {
-        this.showToast(cameraMode === 'cockpit' ? t.toastCameraCockpit : t.toastCameraMiniature)
+        this.showToast(cameraMode === 'chase' ? t.toastCameraChase : cameraMode === 'cockpit' ? t.toastCameraCockpit : t.toastCameraMiniature)
       }
       if (autoWeather !== this.prevState.autoWeather) {
         this.showToast(autoWeather ? t.toastAutoWeatherOn : t.toastAutoWeatherOff)

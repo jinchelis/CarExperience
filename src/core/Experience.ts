@@ -1,94 +1,94 @@
-import { CabinRadio } from './CabinRadio'
-import { RainWeather } from '../world/RainWeather'
-import { WindshieldRain } from '../car/WindshieldRain'
-import { WorldFoundation } from '../world/WorldFoundation'
-import { WorldDiagnostics } from '../debug/WorldDiagnostics'
-import { MiniatureCalibration } from '../debug/MiniatureCalibration'
-import { DrivingDiagnostics } from '../debug/DrivingDiagnostics'
-import { VehiclePhysics } from '../car/VehiclePhysics'
-import { findRecoveryPose } from '../car/VehicleRecovery'
-import { DrivingInput } from '../car/DrivingInput'
-import { AutoCruise } from '../car/AutoCruise'
-import { createRoadWheels } from '../car/RoadWheelAssembly'
-import { createBodyPanelAssembly, type BodyPanelAssembly } from '../car/BodyPanelAssembly'
-import { BodyPanelController } from '../car/BodyPanelController'
-import { BodyPanelCalibration } from '../debug/BodyPanelCalibration'
-import { createCockpitControls } from '../car/CockpitControls'
-import { CockpitInteraction } from '../car/CockpitInteraction'
-import { CockpitHotspotInspector } from '../debug/CockpitHotspotInspector'
-import { getVehicleActions } from '../car/VehicleActions'
-import { createDoorAssembly, type DoorAssembly } from '../car/DoorAssembly'
-import { DoorController } from '../car/DoorController'
-import { DoorCalibration } from '../debug/DoorCalibration'
-import { HeadlightCalibration } from '../debug/HeadlightCalibration'
-import { ExteriorLights } from '../car/ExteriorLights'
-import { createWiperAssembly, type WiperAssembly } from '../car/WiperAssembly'
-import { WiperController } from '../car/WiperController'
-import { VehicleInput } from '../car/VehicleInput'
-import { VehicleDiagnostics } from '../debug/VehicleDiagnostics'
-import { createNeedleAssembly, type NeedleAssembly } from '../car/NeedleAssembly'
-import { DashboardController } from '../car/DashboardController'
-import { GaugeCalibration } from '../debug/GaugeCalibration'
-import { CarState } from '../car/CarState'
-import { EngineInput } from '../car/EngineInput'
-import { EngineAudioController } from '../car/EngineAudioController'
-import { WebAudioEngineVoice } from '../car/WebAudioEngineVoice'
-import { EngineAudioDiagnostics } from '../debug/EngineAudioDiagnostics'
-import { DashboardLighting } from '../car/DashboardLighting'
-import { Box3, Mesh, PerspectiveCamera, Vector3 } from 'three'
+import { Box3, Euler, Mesh, PerspectiveCamera, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { AssetManager } from './AssetManager'
+import { CabinRadio } from './CabinRadio'
 import { createRenderer } from './Renderer'
 import { SceneManager } from './SceneManager'
-import { inspectModel } from '../debug/ModelInspector'
-import { Overlay } from '../debug/Overlay'
-import { RouteMap } from '../debug/RouteMap'
-import { VisualMeshInspector } from '../debug/VisualMeshInspector'
-import { createSteeringAssembly, type SteeringAssembly } from '../car/SteeringAssembly'
-import { SteeringController } from '../car/SteeringController'
+import { CarState } from '../car/CarState'
+import { slsSpec, viosSpec } from '../car/DrivingConfig'
+import { DrivingInput } from '../car/DrivingInput'
+import { EngineAudioController } from '../car/EngineAudioController'
+import { EngineInput } from '../car/EngineInput'
+import { getVehicleActions } from '../car/VehicleActions'
+import { VehicleInput } from '../car/VehicleInput'
+import { VehiclePhysics } from '../car/VehiclePhysics'
+import { WebAudioEngineVoice } from '../car/WebAudioEngineVoice'
 import { CameraManager } from '../camera/CameraManager'
 import { MiniatureCamera } from '../camera/MiniatureCamera'
 import { WorldCameraClearance } from '../camera/WorldCameraClearance'
-import { CockpitCalibration } from '../debug/CockpitCalibration'
-import { PreStartDirector } from '../ui/PreStartDirector'
+import { inspectModel } from '../debug/ModelInspector'
+import { Overlay } from '../debug/Overlay'
+import { PreStartDirector, type ExperienceMode } from '../ui/PreStartDirector'
 import { detectLanguage, type Language } from '../ui/i18n'
+import { RainWeather } from '../world/RainWeather'
+
+// Type-only imports for lazy-loaded mode modules (keeps bundle cleanly split!)
+import type { AutoCruise } from '../car/AutoCruise'
+import type { BodyPanelAssembly } from '../car/BodyPanelAssembly'
+import type { BodyPanelController } from '../car/BodyPanelController'
+import type { CockpitInteraction } from '../car/CockpitInteraction'
+import type { DashboardController } from '../car/DashboardController'
+import type { DashboardLighting } from '../car/DashboardLighting'
+import type { DoorAssembly } from '../car/DoorAssembly'
+import type { DoorController } from '../car/DoorController'
+import type { ExteriorLights } from '../car/ExteriorLights'
+import type { NeedleAssembly } from '../car/NeedleAssembly'
+import type { PracticeSedanRig } from '../car/PracticeSedanRig'
+import type { SteeringAssembly } from '../car/SteeringAssembly'
+import type { SteeringController } from '../car/SteeringController'
+import type { WindshieldRain } from '../car/WindshieldRain'
+import type { WiperAssembly } from '../car/WiperAssembly'
+import type { WiperController } from '../car/WiperController'
+import type { RouteMap } from '../debug/RouteMap'
+import type { VisualMeshInspector } from '../debug/VisualMeshInspector'
+import type { TrainingPanel } from '../ui/TrainingPanel'
+import type { ExamStationId } from '../world/ExamCourseData'
+import type { ExamGrounds } from '../world/ExamGrounds'
+import type { WorldFoundation } from '../world/WorldFoundation'
+
+function resolveInitialMode(): ExperienceMode {
+  if (typeof window === 'undefined') return 'exam'
+  const param = new URLSearchParams(window.location.search).get('mode')
+  return param === 'scenic' ? 'scenic' : 'exam'
+}
 
 export class Experience {
+  readonly mode: ExperienceMode = resolveInitialMode()
+  readonly carState = new CarState()
+
+  // Lazy-loaded world & vehicle instances
   private world?: WorldFoundation
+  private examGrounds?: ExamGrounds
+  private practiceRig?: PracticeSedanRig
+  private trainingPanel?: TrainingPanel
+  private evaluateBay?: typeof import('../world/ExamCourseData').evaluateNearestBay
+
   private weather?: RainWeather
   private windshieldRain?: WindshieldRain
-  private worldDiagnostics?: WorldDiagnostics
-  private drivingDiagnostics?: DrivingDiagnostics
   private physics?: VehiclePhysics
   private poseRevision = 0
   private drivingInput?: DrivingInput
   private cruise?: AutoCruise
-  private roadWheels?: ReturnType<typeof createRoadWheels>
-  private miniatureCalibration?: MiniatureCalibration
+  private roadWheels?: ReturnType<typeof import('../car/RoadWheelAssembly').createRoadWheels>
   private bodyAssembly?: BodyPanelAssembly
   private bodyPanels?: BodyPanelController
-  private bodyCalibration?: BodyPanelCalibration
   private interaction?: CockpitInteraction
-  private hotspotInspector?: CockpitHotspotInspector
   private doorAssembly?: DoorAssembly
   private doors?: DoorController
-  private doorCalibration?: DoorCalibration
-  private headlightCalibration?: HeadlightCalibration
   private exteriorLights?: ExteriorLights
   private wiperAssembly?: WiperAssembly
   private wipers?: WiperController
   private vehicleInput?: VehicleInput
-  private vehicleDiagnostics?: VehicleDiagnostics
-  readonly carState = new CarState()
   private engineInput?: EngineInput
   private audioVoice = new WebAudioEngineVoice(undefined, import.meta.env.BASE_URL)
   private engineAudio = new EngineAudioController(this.audioVoice)
   private radio = new CabinRadio(import.meta.env.BASE_URL)
-  private audioDiagnostics?: EngineAudioDiagnostics
   private needleAssembly?: NeedleAssembly
   private gauges?: DashboardController
-  private gaugeCalibration?: GaugeCalibration
   private dashboard?: DashboardLighting
+  private steering?: SteeringController
+  private steeringAssembly?: SteeringAssembly
+
   private renderer
   private studio
   private camera = new PerspectiveCamera(40, 1, 0.01, 1000)
@@ -98,20 +98,29 @@ export class Experience {
   private overlay: Overlay
   private routeMap?: RouteMap
   private inspector?: VisualMeshInspector
-  private steering?: SteeringController
-  private steeringAssembly?: SteeringAssembly
+  private devDisposables: { dispose(): void; update?: (...args: never[]) => void }[] = []
   private cameras?: CameraManager
-  private calibration?: CockpitCalibration
   private previousTime = 0
   private disposed = false
   private radius = 1
   private container: HTMLElement
   private lastHudVisible = false
+  private currentStation: ExamStationId = 'start'
+  private readonly tmpEuler = new Euler(0, 0, 0, 'YXZ')
 
   constructor(container: HTMLElement) {
     this.container = container
     this.renderer = createRenderer(container)
     this.studio = new SceneManager(this.renderer)
+
+    if (this.mode === 'exam') {
+      this.carState.trainingMode = true
+      this.carState.steeringHoldMode = true
+      this.carState.transmission = 'B1'
+      this.carState.setGear('D')
+      this.carState.handbrake = true
+      this.carState.speedLimitKmh = 22
+    }
 
     this.overlay = new Overlay(container, this.language, {
       recover: () => this.drivingInput?.recoverHere(),
@@ -136,12 +145,17 @@ export class Experience {
         this.cameras?.setPlayerMode('miniature')
         this.preStart.replay()
       },
+      switchMode: () => this.navigateToMode(this.mode === 'exam' ? 'scenic' : 'exam'),
     })
+    this.overlay.setExperienceMode(this.mode)
 
-    this.preStart = new PreStartDirector(container, this.language, {
+    this.preStart = new PreStartDirector(container, this.language, this.mode, {
       onStart: () => {
-        // Warm up WebAudio context cleanly on first user gesture
         this.audioVoice.unlock()
+        // In exam mode, start the engine automatically when entering the grounds so the learner can drive right away
+        if (this.mode === 'exam' && this.carState.ignition === 'OFF') {
+          this.carState.toggleEngine()
+        }
       },
       onOpenControls: () => this.overlay.openHelp(),
       onLanguageChange: lang => this.setLanguage(lang),
@@ -149,6 +163,7 @@ export class Experience {
         this.studio.timeOfDay = time
         this.preStart.setTimeOfDay(time)
       },
+      onModeChange: nextMode => this.navigateToMode(nextMode),
     })
 
     this.camera.position.set(6, 3, 6)
@@ -160,10 +175,19 @@ export class Experience {
     this.resize()
   }
 
+  private navigateToMode(nextMode: ExperienceMode) {
+    const url = new URL(window.location.href)
+    url.searchParams.set('mode', nextMode)
+    url.searchParams.delete('skipIntro')
+    window.location.assign(url.toString())
+  }
+
   private setLanguage(lang: Language) {
     this.language = lang
     this.preStart.setLanguage(lang)
     this.overlay.setLanguage(lang)
+    this.overlay.setExperienceMode(this.mode)
+    this.trainingPanel?.setLanguage(lang)
     this.routeMap?.setLanguage(lang)
     this.cameras?.setLanguage(lang)
     this.interaction?.setLanguage(lang)
@@ -172,101 +196,270 @@ export class Experience {
   async start() {
     this.renderer.setAnimationLoop(this.animate)
     try {
-      const gltf = await new AssetManager().loadCar(event => this.preStart.setProgress(event))
-      this.studio.vehicle.add(gltf.scene)
-      if (this.disposed) { this.studio.dispose(); return }
-      const summary = inspectModel(gltf.scene)
-      const bounds = new Box3().setFromObject(gltf.scene, true)
-      const size = bounds.getSize(new Vector3())
-      if (bounds.isEmpty() || !size.toArray().every(Number.isFinite) || size.length() === 0) throw new Error('Model has no finite bounding box.')
-      const center = bounds.getCenter(new Vector3())
-      // Only the placement wrapper moves; imported mesh transforms/materials stay intact.
-      this.studio.vehicle.position.set(-center.x, -bounds.min.y, -center.z)
-      gltf.scene.traverse(node => {
-        if (node instanceof Mesh) { node.castShadow = true; node.receiveShadow = true }
-      })
-      this.studio.fit(size)
-      this.radius = size.length() / 2
-      this.controls.target.set(0, size.y / 2, 0)
-      this.camera.near = this.radius / 100
-      this.controls.minDistance = this.radius * 0.15
-      this.camera.far = this.radius * 100
-      this.frameModel()
-      this.exteriorLights = new ExteriorLights(gltf.scene)
-      this.exteriorLights.update(this.carState)
-      this.wiperAssembly = createWiperAssembly(gltf.scene)
-      this.wipers = new WiperController(this.wiperAssembly)
-      this.windshieldRain = WindshieldRain.create(gltf.scene, this.wiperAssembly)
-      this.vehicleInput = new VehicleInput(this.carState)
-      this.dashboard = new DashboardLighting(gltf.scene)
-      this.dashboard.update(this.carState)
-      this.steeringAssembly = createSteeringAssembly(gltf.scene)
-      this.needleAssembly = createNeedleAssembly(gltf.scene, this.steeringAssembly.movedTriangles)
-      this.gauges = new DashboardController(this.needleAssembly)
-      this.gauges.update(this.carState)
-      this.doorAssembly = createDoorAssembly(gltf.scene)
-      this.exteriorLights.attachMirrors(this.doorAssembly)
-      this.doors = new DoorController(this.doorAssembly)
-      this.bodyAssembly = createBodyPanelAssembly(gltf.scene)
-      this.bodyPanels = new BodyPanelController(this.bodyAssembly)
-      this.preStart.setWorldStage()
-      this.physics = await VehiclePhysics.create()
-      if (this.disposed) { this.physics.dispose(); return }
-      this.world = new WorldFoundation()
-      await this.world.loadAssets(import.meta.env.BASE_URL)
-      if (this.disposed) { this.world.dispose(); return }
-      this.weather = new RainWeather(this.world.materials.road)
-      this.studio.scene.add(this.world.root, this.weather.mesh)
-      this.controls.maxDistance = 320
-      this.camera.far = 700; this.camera.updateProjectionMatrix()
-      this.world.installPhysics(this.physics)
-      this.physics.reset(this.carState)
-      this.carState.driving = true
-      this.roadWheels = createRoadWheels(gltf.scene)
-      this.roadWheels.update(this.physics.render(this.studio.vehicle))
-      this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
-      this.cruise = new AutoCruise(this.world.network, this.physics, this.carState, this.world.wildlife)
-      this.drivingInput = new DrivingInput(this.carState, this.recoverHere, this.cruise)
-      this.engineInput = new EngineInput(this.carState)
-      this.steering = new SteeringController(this.steeringAssembly)
-      const miniature = new MiniatureCamera()
-      const roadBounds = this.world.roadGeometry
-      roadBounds.computeBoundingBox()
-      miniature.frameWorld(this.world.dioramaBounds, roadBounds.boundingBox!, this.radius)
-      miniature.resolveObstruction = new WorldCameraClearance(this.physics, this.radius).resolve
-      this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly, this.studio.vehicle, miniature)
-      this.cameras.inputBlocked = () => this.preStart.blocksDrivingInput
-      this.cameras.setLanguage(this.language)
-      this.interaction = new CockpitInteraction(this.container, this.renderer.domElement, gltf.scene, createCockpitControls(gltf.scene, getVehicleActions(this.carState), this.carState), () => this.cameras!.camera, () => this.cameras!.mode === 'cockpit', active => this.cameras!.setInteractionMode(active))
-      this.interaction.setLanguage(this.language)
-      if (import.meta.env.DEV) this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
-      if (this.inspector) this.worldDiagnostics = new WorldDiagnostics(this.inspector.element, this.world, this.renderer, pose => this.physics!.reset(this.carState, pose))
-      if (this.inspector) this.miniatureCalibration = new MiniatureCalibration(this.inspector.element, this.cameras)
-      if (this.inspector) this.calibration = new CockpitCalibration(this.inspector.element, this.cameras)
-      if (this.inspector && this.gauges) this.gaugeCalibration = new GaugeCalibration(this.inspector.element, this.gauges)
-      if (this.inspector) this.vehicleDiagnostics = new VehicleDiagnostics(this.inspector.element, this.carState)
-      if (this.inspector && this.physics) this.drivingDiagnostics = new DrivingDiagnostics(this.inspector.element, this.studio.vehicle, this.physics, this.carState, () => this.physics!.reset(this.carState))
-      if (this.inspector) this.audioDiagnostics = new EngineAudioDiagnostics(this.inspector.element, this.audioVoice)
-      if (this.inspector) this.headlightCalibration = new HeadlightCalibration(this.inspector.element, this.exteriorLights, this.carState, this.studio)
-      if (this.inspector && this.doorAssembly && this.doors) this.doorCalibration = new DoorCalibration(this.inspector.element, this.doorAssembly, this.doors, this.carState)
-      if (this.inspector && this.bodyAssembly && this.bodyPanels) this.bodyCalibration = new BodyPanelCalibration(this.inspector.element, this.bodyAssembly, this.bodyPanels, getVehicleActions(this.carState))
-      if (this.inspector && this.interaction) this.hotspotInspector = new CockpitHotspotInspector(this.inspector.element, this.interaction)
-      this.routeMap = new RouteMap(this.container, this.world.network, this.language)
-      this.overlay.ready(size, summary.nodeCount, summary.meshCount)
+      if (this.mode === 'exam') {
+        await this.startExamMode()
+      } else {
+        await this.startScenicMode()
+      }
+      if (this.disposed) return
       this.preStart.setReady()
       if (new URLSearchParams(window.location.search).has('skipIntro')) {
         this.preStart.completeImmediately()
+        if (this.mode === 'exam' && this.carState.ignition === 'OFF') this.carState.toggleEngine()
       }
-      console.info('SLS AMG dimensions (model units, X/Y/Z):', size.toArray())
     } catch (error) {
       if (this.disposed) return
-      console.error('SLS AMG loading/initialization failed:', error)
+      console.error('Vehicle experience loading/initialization failed:', error)
       this.preStart.setError()
     }
   }
 
-  private recoverHere = () => {
+  /** Lightweight Vietnam B-Class Driving Exam Grounds + Toyota Corolla E180 (zero SLS / Japanese suburb loaded!). */
+  private async startExamMode() {
+    const [gltf, { PracticeSedanRig }, { ExamGrounds }, examData, { TrainingPanel }] = await Promise.all([
+      new AssetManager().loadPracticeSedan(event => this.preStart.setProgress(event)),
+      import('../car/PracticeSedanRig'),
+      import('../world/ExamGrounds'),
+      import('../world/ExamCourseData'),
+      import('../ui/TrainingPanel'),
+    ])
+    if (this.disposed) { this.studio.dispose(); return }
+
+    this.evaluateBay = examData.evaluateNearestBay
+    const summary = inspectModel(gltf.scene)
+    this.practiceRig = new PracticeSedanRig(gltf.scene)
+    this.studio.vehicle.add(this.practiceRig.root)
+
+    const bounds = new Box3().setFromObject(this.practiceRig.root, true)
+    const size = bounds.getSize(new Vector3())
+    this.studio.fit(size)
+    this.radius = size.length() / 2
+    this.controls.target.set(0, size.y / 2, 0)
+    this.camera.near = 0.05
+    this.camera.far = 550
+    this.frameModel()
+
+    this.preStart.setWorldStage()
+    this.physics = await VehiclePhysics.create(viosSpec)
+    if (this.disposed) { this.physics.dispose(); return }
+
+    this.examGrounds = new ExamGrounds()
+    this.weather = new RainWeather(this.examGrounds.materials.road)
+    this.studio.scene.add(this.examGrounds.root, this.weather.mesh)
+    this.examGrounds.installPhysics(this.physics)
+
+    this.physics.reset(this.carState, this.examGrounds.getStationPose('start'))
+    this.carState.driving = true
+    this.practiceRig.update(this.carState, this.physics.render(this.studio.vehicle))
+    this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
+
+    this.vehicleInput = new VehicleInput(this.carState)
+    this.engineInput = new EngineInput(this.carState)
+    this.drivingInput = new DrivingInput(this.carState, this.recoverExamHere)
+
+    const miniature = new MiniatureCamera()
+    miniature.settings.distance = 22
+    miniature.settings.angle = 40
+    miniature.frameWorld(this.examGrounds.dioramaBounds, this.examGrounds.dioramaBounds, this.radius)
+    this.cameras = new CameraManager(
+      this.container,
+      this.renderer.domElement,
+      this.camera,
+      this.controls,
+      { source: this.practiceRig.root, eye: this.practiceRig.cockpitEye },
+      this.studio.vehicle,
+      miniature,
+    )
+    // Wider cockpit FOV (72°) brings both wing mirrors comfortably into view; start in normal 3rd-person Follow ("Sau Xe") view!
+    this.cameras.cockpit.fov = 72
+    this.cameras.cockpit.updateProjectionMatrix()
+    this.cameras.setPlayerMode('chase', true)
+    this.cameras.inputBlocked = () => this.preStart.blocksDrivingInput
+    this.cameras.setLanguage(this.language)
+
+    this.trainingPanel = new TrainingPanel(this.container, this.language, {
+      selectStation: id => this.teleportToStation(id),
+      setTransmission: mode => {
+        this.carState.transmission = mode
+        this.overlay.showToast(mode === 'B1' ? 'Hạng B1 · Số tự động (tự bò)' : 'Hạng B2 · Số sàn (đỡ côn)')
+      },
+      setGear: gear => { this.carState.setGear(gear) },
+      toggleHandbrake: () => { this.carState.toggleHandbrake() },
+      setClutch: value => { this.drivingInput?.setVirtualClutch(value) },
+      setHoldSteering: enabled => { this.carState.steeringHoldMode = enabled },
+      straightenWheel: () => { this.drivingInput?.straightenWheel() },
+      fullLock: side => { this.drivingInput?.fullLock(side) },
+      setSteeringDirect: value => { this.drivingInput?.setSteeringDirect(value) },
+      setVirtualPedals: (throttle, brake) => { this.drivingInput?.setVirtualPedals(throttle, brake) },
+      toggleMirrorDip: () => {
+        if (!this.practiceRig) return
+        this.practiceRig.mirrors.parkingDip = !this.practiceRig.mirrors.parkingDip
+        const on = this.practiceRig.mirrors.parkingDip
+        this.overlay.showToast(
+          this.language === 'vi'
+            ? (on ? 'Gương chiếu hậu · Đã cụp nhìn bánh sau' : 'Gương chiếu hậu · Góc nhìn bình thường')
+            : (on ? 'Side Mirrors · Dipped for Bay Parking' : 'Side Mirrors · Normal Angle'),
+        )
+      },
+      switchExperienceMode: () => this.navigateToMode('scenic'),
+    })
+
+    this.overlay.ready(size, summary.nodeCount, summary.meshCount)
+    console.info('Corolla E180 Exam Mode ready (X/Y/Z):', size.toArray())
+  }
+
+  /** Lazy-loaded Sakura Canal Japanese Suburb + SLS AMG Grand Tour (zero exam grounds loaded!). */
+  private async startScenicMode() {
+    const [
+      gltf,
+      { ExteriorLights },
+      { createWiperAssembly },
+      { WiperController },
+      { WindshieldRain },
+      { DashboardLighting },
+      { createSteeringAssembly },
+      { createNeedleAssembly },
+      { DashboardController },
+      { createDoorAssembly },
+      { DoorController },
+      { createBodyPanelAssembly },
+      { BodyPanelController },
+      { WorldFoundation },
+      { createRoadWheels },
+      { AutoCruise },
+      { SteeringController },
+      { createCockpitControls },
+      { CockpitInteraction },
+      { RouteMap },
+    ] = await Promise.all([
+      new AssetManager().loadCar(event => this.preStart.setProgress(event)),
+      import('../car/ExteriorLights'),
+      import('../car/WiperAssembly'),
+      import('../car/WiperController'),
+      import('../car/WindshieldRain'),
+      import('../car/DashboardLighting'),
+      import('../car/SteeringAssembly'),
+      import('../car/NeedleAssembly'),
+      import('../car/DashboardController'),
+      import('../car/DoorAssembly'),
+      import('../car/DoorController'),
+      import('../car/BodyPanelAssembly'),
+      import('../car/BodyPanelController'),
+      import('../world/WorldFoundation'),
+      import('../car/RoadWheelAssembly'),
+      import('../car/AutoCruise'),
+      import('../car/SteeringController'),
+      import('../car/CockpitControls'),
+      import('../car/CockpitInteraction'),
+      import('../debug/RouteMap'),
+    ])
+
+    this.studio.vehicle.add(gltf.scene)
+    if (this.disposed) { this.studio.dispose(); return }
+    const summary = inspectModel(gltf.scene)
+    const bounds = new Box3().setFromObject(gltf.scene, true)
+    const size = bounds.getSize(new Vector3())
+    if (bounds.isEmpty() || !size.toArray().every(Number.isFinite) || size.length() === 0) throw new Error('Model has no finite bounding box.')
+    const center = bounds.getCenter(new Vector3())
+    this.studio.vehicle.position.set(-center.x, -bounds.min.y, -center.z)
+    gltf.scene.traverse(node => {
+      if (node instanceof Mesh) { node.castShadow = true; node.receiveShadow = true }
+    })
+    this.studio.fit(size)
+    this.radius = size.length() / 2
+    this.controls.target.set(0, size.y / 2, 0)
+    this.camera.near = this.radius / 100
+    this.controls.minDistance = this.radius * 0.15
+    this.camera.far = this.radius * 100
+    this.frameModel()
+    this.exteriorLights = new ExteriorLights(gltf.scene)
+    this.exteriorLights.update(this.carState)
+    this.wiperAssembly = createWiperAssembly(gltf.scene)
+    this.wipers = new WiperController(this.wiperAssembly)
+    this.windshieldRain = WindshieldRain.create(gltf.scene, this.wiperAssembly)
+    this.vehicleInput = new VehicleInput(this.carState)
+    this.dashboard = new DashboardLighting(gltf.scene)
+    this.dashboard.update(this.carState)
+    this.steeringAssembly = createSteeringAssembly(gltf.scene)
+    this.needleAssembly = createNeedleAssembly(gltf.scene, this.steeringAssembly.movedTriangles)
+    this.gauges = new DashboardController(this.needleAssembly)
+    this.gauges.update(this.carState)
+    this.doorAssembly = createDoorAssembly(gltf.scene)
+    this.exteriorLights.attachMirrors(this.doorAssembly)
+    this.doors = new DoorController(this.doorAssembly)
+    this.bodyAssembly = createBodyPanelAssembly(gltf.scene)
+    this.bodyPanels = new BodyPanelController(this.bodyAssembly)
+    this.preStart.setWorldStage()
+    this.physics = await VehiclePhysics.create(slsSpec)
+    if (this.disposed) { this.physics.dispose(); return }
+    this.world = new WorldFoundation()
+    await this.world.loadAssets(import.meta.env.BASE_URL)
+    if (this.disposed) { this.world.dispose(); return }
+    this.weather = new RainWeather(this.world.materials.road)
+    this.studio.scene.add(this.world.root, this.weather.mesh)
+    this.controls.maxDistance = 320
+    this.camera.far = 700; this.camera.updateProjectionMatrix()
+    this.world.installPhysics(this.physics)
+    this.physics.reset(this.carState)
+    this.carState.driving = true
+    this.roadWheels = createRoadWheels(gltf.scene)
+    this.roadWheels.update(this.physics.render(this.studio.vehicle))
+    this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
+    this.cruise = new AutoCruise(this.world.network, this.physics, this.carState, this.world.wildlife)
+    this.drivingInput = new DrivingInput(this.carState, this.recoverScenicHere, this.cruise)
+    this.engineInput = new EngineInput(this.carState)
+    this.steering = new SteeringController(this.steeringAssembly)
+    const miniature = new MiniatureCamera()
+    const roadBounds = this.world.roadGeometry
+    roadBounds.computeBoundingBox()
+    miniature.frameWorld(this.world.dioramaBounds, roadBounds.boundingBox!, this.radius)
+    miniature.resolveObstruction = new WorldCameraClearance(this.physics, this.radius).resolve
+    this.cameras = new CameraManager(this.container, this.renderer.domElement, this.camera, this.controls, this.steeringAssembly, this.studio.vehicle, miniature)
+    this.cameras.inputBlocked = () => this.preStart.blocksDrivingInput
+    this.cameras.setLanguage(this.language)
+    this.interaction = new CockpitInteraction(
+      this.container,
+      this.renderer.domElement,
+      gltf.scene,
+      createCockpitControls(gltf.scene, getVehicleActions(this.carState), this.carState),
+      () => this.cameras!.camera,
+      () => this.cameras!.mode === 'cockpit',
+      active => this.cameras!.setInteractionMode(active),
+    )
+    this.interaction.setLanguage(this.language)
+    this.routeMap = new RouteMap(this.container, this.world.network, this.language)
+
+    if (import.meta.env.DEV) {
+      const { VisualMeshInspector } = await import('../debug/VisualMeshInspector')
+      this.inspector = new VisualMeshInspector(this.container, this.renderer.domElement, this.camera, gltf.scene)
+    }
+
+    this.overlay.ready(size, summary.nodeCount, summary.meshCount)
+    console.info('SLS AMG Scenic Mode ready (X/Y/Z):', size.toArray())
+  }
+
+  private teleportToStation(id: ExamStationId) {
+    if (!this.physics || !this.examGrounds) return
+    this.currentStation = id
+    this.drivingInput?.trainingSteering.reset()
+    this.physics.reset(this.carState, this.examGrounds.getStationPose(id))
+    // Keep engine running when jumping between practice stations
+    if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
+    // Auto-dip mirrors when jumping straight to Vertical or Parallel Parking bays!
+    if (this.practiceRig) {
+      this.practiceRig.mirrors.parkingDip = id === 'vertical-parking' || id === 'parallel-parking'
+    }
+    const station = this.examGrounds.stations.find(s => s.id === id)
+    if (station) this.overlay.showToast(this.language === 'vi' ? station.nameVi : station.nameEn)
+  }
+
+  private recoverExamHere = () => {
+    this.teleportToStation(this.currentStation)
+  }
+
+  private recoverScenicHere = async () => {
     if (!this.physics || !this.world) return
+    const { findRecoveryPose } = await import('../car/VehicleRecovery')
     const pose = findRecoveryPose(this.world.network, this.physics, this.world.wildlife)
     this.physics.reset(this.carState, pose)
     this.overlay.recovered(!!pose)
@@ -290,7 +483,9 @@ export class Experience {
     this.camera.aspect = aspect
     this.camera.updateProjectionMatrix()
     this.preStart.resize(aspect)
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    // Adaptive pixel ratio cap for smooth laptop & mobile FPS
+    const maxDpr = width <= 768 ? 1.5 : 2
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr))
     this.renderer.setSize(width, height)
     this.cameras?.resize(aspect)
   }
@@ -298,15 +493,22 @@ export class Experience {
   private animate = (time: number) => {
     const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
     this.previousTime = time
+
     if (this.physics) {
-      this.physics.update(delta, this.carState, this.cruise?.update)
-      this.roadWheels?.update(this.physics.render(this.studio.vehicle))
+      const beforeStep = this.mode === 'exam' ? this.drivingInput?.stepTraining : this.cruise?.update
+      this.physics.update(delta, this.carState, beforeStep)
+      const wheelPoses = this.physics.render(this.studio.vehicle)
+      this.roadWheels?.update(wheelPoses)
+      this.practiceRig?.update(this.carState, wheelPoses)
       if (this.poseRevision !== this.physics.poseRevision) {
         this.poseRevision = this.physics.poseRevision
         this.cameras?.reseed(false)
       }
     }
+
     this.world?.update(delta)
+    this.examGrounds?.update(delta)
+
     if (this.cameras) this.cameras.update(delta)
     else this.controls.update(Math.min(delta, 0.1))
 
@@ -318,6 +520,7 @@ export class Experience {
     if (hudVisible !== this.lastHudVisible) {
       this.lastHudVisible = hudVisible
       this.overlay.setHudVisible(hudVisible)
+      this.trainingPanel?.setVisible(hudVisible)
       this.routeMap?.setVisible(hudVisible)
       this.cameras?.setHudVisible(hudVisible)
       this.interaction?.setHudVisible(hudVisible)
@@ -329,16 +532,27 @@ export class Experience {
 
     const miniature = this.cameras?.mode === 'miniature' && !this.preStart.controlsCamera ? this.cameras.miniature : undefined
     const cockpit = this.cameras?.mode === 'cockpit' && !this.preStart.controlsCamera
+
     this.weather?.update(delta, activeCamera, cockpit)
     const overviewDist = this.preStart.controlsCamera
       ? activeCamera.position.distanceTo(this.studio.vehicle.position)
       : miniature?.camera.position.distanceTo(miniature.target)
+
     this.studio.update(this.studio.vehicle.position, overviewDist, delta, this.weather?.amount ?? 0, this.weather?.cloudAmount ?? 0)
     this.world?.setNightLighting(this.studio.nightBlend, this.studio.duskBlend, this.weather?.amount ?? 0)
+    this.examGrounds?.setNightLighting(this.studio.nightBlend)
     this.carState.setEnvironmentHeadlights(this.studio.headlightsRequested)
     this.carState.setEnvironmentWipers(this.weather?.wipersRequested ? 'LOW' : 'OFF')
+
     this.overlay.environment(this.studio.timeOfDay, this.weather?.condition ?? 'sunny', this.weather?.autoWeather ?? false, this.carState)
     this.overlay.vehicle(this.carState, this.cameras?.mode ?? 'miniature', this.weather?.autoWeather ?? false)
+
+    if (this.trainingPanel && this.practiceRig) {
+      this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion, 'YXZ')
+      const bay = this.evaluateBay?.(this.studio.vehicle.position, this.tmpEuler.y)
+      this.trainingPanel.update(this.carState, this.practiceRig.mirrors.parkingDip, bay)
+    }
+
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
     if (!this.physics) this.carState.update(delta)
     this.exteriorLights?.update(this.carState)
@@ -347,19 +561,13 @@ export class Experience {
     this.doors?.update(delta, this.carState)
     this.bodyPanels?.update(delta, this.carState)
     this.interaction?.update(delta)
-    this.hotspotInspector?.update()
     this.gauges?.update(this.carState)
     this.dashboard?.update(this.carState)
     this.engineAudio.update(this.carState, cockpit ? 'cockpit' : 'exterior')
     this.radio.update(delta, this.carState.engineLoad)
     this.overlay.music(this.radio.playing, this.radio.unavailable, this.radio.track)
-    this.audioDiagnostics?.update()
-    this.drivingDiagnostics?.update()
-    this.worldDiagnostics?.update(this.studio.vehicle.position)
-    this.headlightCalibration?.update()
-    this.calibration?.update()
     this.steering?.update(delta, this.physics ? this.carState.steering : undefined)
-    if (this.inspector && this.steering) this.inspector.setSteeringInfo(`${this.steering.debugText}\n\nE start/stop · W throttle · S brake/reverse\nIgnition: ${this.carState.ignition} · ${Math.round(this.carState.rpm)} RPM\nThrottle: ${this.carState.throttle} · Speed: ${this.carState.speed}\nAudio: ${this.engineAudio.available ? 'SLS acceleration recordings and synthesized V8 idle' : 'locked/loading or unavailable; see Audio diagnostics'}\nDashboard: ${this.dashboard?.status}\n${this.gauges?.debugText}\n\nHeadlights: ${this.carState.headlights ? 'ON' : 'OFF'} · Left: ${this.carState.leftIndicator} · Right: ${this.carState.rightIndicator}\nHazards: ${this.carState.hazardLights} · Blink: ${this.carState.blinkOn ? 'ON' : 'OFF'}\nBrake: ${this.carState.brakeLights} · Reverse: ${this.carState.reverseLights} · Wipers: ${this.carState.wiperMode}\n${this.wipers?.debugText}\n${this.exteriorLights?.debugText}\n\nDoors Z/V · left target ${this.carState.leftDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.leftDoor.openness * 100).toFixed(1)}% · right target ${this.carState.rightDoor.targetOpen ? 'OPEN' : 'CLOSED'}: ${(this.carState.rightDoor.openness * 100).toFixed(1)}%\n${this.doors?.debugText}\nHood B: ${this.carState.hood.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.hood.openness * 100).toFixed(1)}% · Trunk N: ${this.carState.trunk.targetOpen ? 'OPEN' : 'CLOSED'} ${(this.carState.trunk.openness * 100).toFixed(1)}%\n${this.bodyPanels?.debugText}`)
+
     if (this.physics && this.routeMap) {
       this.routeMap.update(time, this.studio.vehicle.position, this.studio.vehicle.quaternion,
         this.carState.speed, this.physics.poseRevision, this.cruise)
@@ -367,6 +575,11 @@ export class Experience {
     }
     if (this.cruise) this.overlay.cruise(this.cruise, this.carState.speed)
     this.overlay.update(delta)
+
+    // Render real live mirrors ONLY in Cockpit view of Exam Mode (zero cost in Miniature / Scenic!)
+    if (this.practiceRig) {
+      this.practiceRig.mirrors.render(this.renderer, this.studio.scene, cockpit, this.studio.vehicle)
+    }
     this.renderer.render(this.studio.scene, activeCamera)
   }
 
@@ -376,23 +589,16 @@ export class Experience {
     window.removeEventListener('resize', this.resize)
     this.preStart.dispose()
     this.overlay.dispose()
-    this.hotspotInspector?.dispose()
+    this.trainingPanel?.dispose()
+    for (const d of this.devDisposables) d.dispose()
     this.interaction?.dispose()
-    this.bodyCalibration?.dispose()
-    this.doorCalibration?.dispose()
-    this.headlightCalibration?.dispose()
-    this.vehicleDiagnostics?.dispose()
-    this.audioDiagnostics?.dispose()
-    this.drivingDiagnostics?.dispose()
-    this.gaugeCalibration?.dispose()
-    this.miniatureCalibration?.dispose()
-    this.calibration?.dispose()
     this.cameras?.dispose()
     this.controls.dispose()
     this.inspector?.dispose()
     this.drivingInput?.dispose()
     this.cruise?.stop()
     this.roadWheels?.dispose()
+    this.practiceRig?.dispose()
     this.routeMap?.dispose()
     this.physics?.dispose()
     this.vehicleInput?.dispose()
@@ -409,8 +615,8 @@ export class Experience {
     this.dashboard?.dispose()
     this.steering?.dispose()
     this.steeringAssembly?.dispose()
-    this.worldDiagnostics?.dispose()
     this.world?.dispose()
+    this.examGrounds?.dispose()
     this.studio.dispose()
     this.renderer.dispose()
     this.container.replaceChildren()

@@ -3,6 +3,8 @@ export type WiperMode = 'OFF' | 'LOW' | 'HIGH'
 export type WiperControl = WiperMode | 'AUTO'
 export type IndicatorSide = 'left' | 'right'
 export type IgnitionState = 'OFF' | 'STARTING' | 'RUNNING' | 'STOPPING'
+export type TransmissionMode = 'B1' | 'B2'
+export type GearPosition = 'P' | 'R' | 'N' | 'D'
 export interface EngineOptions { idleRpm: number; maxRpm: number; startDuration: number; stopDuration: number }
 
 /** Sole authority for ignition, engine and stationary simulation. No DOM dependencies. */
@@ -19,6 +21,24 @@ export class CarState {
   steeringInput = 0
   steering = 0
   direction: 'FORWARD' | 'REVERSE' = 'FORWARD'
+  /** Driving-school training controls (inactive in SLS scenic mode). */
+  trainingMode = false
+  transmission: TransmissionMode = 'B1'
+  gear: GearPosition = 'D'
+  handbrake = false
+  /** Virtual clutch pedal in B2 mode: 0 = fully released (engaged), 1 = fully pressed (disengaged). */
+  clutch = 0
+  /** Hold steering angle when keys are released (essential for bay parking without a physical wheel). */
+  steeringHoldMode = false
+  /** Soft exam-ground speed limit in km/h (0 = unlimited). */
+  speedLimitKmh = 22
+  /** Set gear safely; updates direction automatically. */
+  setGear(next: GearPosition) {
+    this.gear = next
+    if (next === 'R') this.direction = 'REVERSE'
+    else if (next === 'D') this.direction = 'FORWARD'
+  }
+  toggleHandbrake = () => { this.handbrake = !this.handbrake }
   headlightMode: HeadlightMode = 'AUTO'
   private environmentHeadlights = false
   private manualIndicator?: IndicatorSide

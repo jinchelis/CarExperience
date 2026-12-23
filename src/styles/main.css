@@ -1344,6 +1344,7 @@ button:focus-visible, select:focus-visible, a:focus-visible {
    DEV TOOLS (UNOBTRUSIVE, NEVER OVERLAPPING HUD)
    ============================================================ */
 .debug {
+  display: none;
   position: absolute;
   bottom: 22px;
   right: 22px;
@@ -1355,7 +1356,7 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   border-radius: var(--radius-sm);
   pointer-events: none;
 }
-#app:has(.route-map):not(:has(.inspector-toggle[aria-pressed="true"])) .debug { display: none; }
+#app:has(.inspector-toggle[aria-pressed="true"]) .debug { display: block; }
 #app:has(.inspector-toggle[aria-pressed="true"]) .route-map { visibility: hidden; }
 #app:has(.prestart:not([data-phase="active"])) .inspector-toggle,
 #app:has(.hud-popover:not([hidden])) .inspector-toggle { opacity: 0; pointer-events: none; }
@@ -1454,9 +1455,9 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   .hud-top-center { top: 56px; max-width: calc(100vw - 28px); }
   .nav-pill { height: 32px; padding: 0 12px; font-size: 11px; }
 
-  .hud-bottom-left { left: 14px; bottom: 14px; gap: 6px; max-width: calc(100vw - 164px); }
+  .hud-bottom-left { left: 14px; bottom: 14px; gap: 6px; max-width: calc(100vw - 196px); }
   .cluster-actions { flex-wrap: wrap; gap: 5px; }
-  .cam-btn { height: 26px; padding: 0 9px; font-size: 10.5px; }
+  .cam-btn { height: 25px; padding: 0 6.5px; font-size: 9.8px; }
   .quick-pill { height: 30px; padding: 0 8px; font-size: 10.5px; }
   .quick-pill span { display: none; }
   .quick-icon { width: 30px; height: 30px; }
@@ -1483,4 +1484,472 @@ button:focus-visible, select:focus-visible, a:focus-visible {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+
+/* ============================================================
+   PRE-START MODE SELECTOR & VIETNAM EXAM TRAINING HUD
+   ============================================================ */
+.prestart-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prestart-modes {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.04);
+}
+.prestart-modes button {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.prestart-modes button:hover { color: var(--text-primary); }
+.prestart-modes button[aria-pressed="true"] {
+  background: rgba(223, 211, 188, 0.2);
+  color: var(--accent);
+}
+
+/* Hide scenic-only Auto Cruise & Route dropdown when in Exam Mode */
+.hud[data-exp-mode="exam"] .route-select-wrap,
+.hud[data-exp-mode="exam"] .chip-divider,
+.hud[data-exp-mode="exam"] .route-next-badge,
+.hud[data-exp-mode="exam"] .nav-pill,
+.hud[data-exp-mode="exam"] .cruise-toggle {
+  display: none;
+}
+
+.training-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+.training-hud[data-visible="false"] {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.training-top-bar {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  max-width: min(620px, calc(100vw - 380px));
+  pointer-events: none;
+}
+
+.training-station-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.training-station-select {
+  height: 36px;
+  max-width: 228px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-border);
+  background: var(--surface-obsidian-strong);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-hud);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.training-station-select option { background: #101620; color: var(--text-primary); }
+
+.training-chip {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-obsidian);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-hud);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+.training-chip:hover { border-color: var(--accent-border); color: var(--text-primary); }
+.training-chip[aria-pressed="true"] {
+  border-color: rgba(111, 217, 178, 0.55);
+  background: rgba(111, 217, 178, 0.16);
+  color: var(--emerald);
+}
+
+.training-tip {
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: rgba(11, 15, 22, 0.72);
+  backdrop-filter: var(--blur);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  text-align: center;
+  max-width: 560px;
+}
+.training-tip-title {
+  color: var(--accent);
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.bay-helper {
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background: var(--surface-obsidian-strong);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.bay-helper[hidden] { display: none; }
+.bay-helper[data-ok="true"] { border-color: rgba(111, 217, 178, 0.65); }
+.bay-title { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.bay-helper[data-ok="true"] .bay-title { color: var(--emerald); }
+.bay-metrics { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.bay-pill {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-primary);
+}
+.bay-pill.is-tight { color: var(--amber); background: rgba(242, 190, 114, 0.14); }
+.bay-pill.is-over { color: var(--crimson); background: rgba(234, 111, 111, 0.2); }
+
+/* Precision Steering Angle Dock (Bottom-Center) */
+.training-steer-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 540px));
+  min-width: 310px;
+  padding: 8px 12px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-obsidian);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.steer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.steer-readout {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.steer-mini-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.steer-mini-btn:hover { border-color: var(--accent-border); color: var(--text-primary); }
+.steer-mini-btn[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.steer-bar-track {
+  position: relative;
+  height: 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.steer-bar-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.35);
+}
+.steer-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, var(--accent-strong), var(--emerald));
+  border-radius: 5px;
+}
+
+/* Gearbox, Handbrake & B2 Clutch Dock (Bottom-Right) */
+.training-right-dock {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  pointer-events: auto;
+}
+.gearbox-card {
+  width: 244px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-obsidian);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-hud);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trans-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.trans-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.trans-btn[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.handbrake-btn {
+  margin-left: auto;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.handbrake-btn[aria-pressed="true"] {
+  border-color: rgba(234, 111, 111, 0.65);
+  background: rgba(234, 111, 111, 0.2);
+  color: #ffb8b8;
+}
+
+.gear-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.gear-btn {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gear-btn[aria-pressed="true"] {
+  border-color: var(--accent-border);
+  background: rgba(223, 211, 188, 0.2);
+  color: var(--accent);
+}
+.gear-btn[data-gear="R"][aria-pressed="true"] {
+  border-color: rgba(242, 190, 114, 0.6);
+  background: rgba(242, 190, 114, 0.18);
+  color: var(--amber);
+}
+
+.clutch-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-hairline);
+}
+.clutch-row[hidden] { display: none; }
+.clutch-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.clutch-pct { font-family: var(--font-mono); color: var(--accent); }
+.half-clutch-btn {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  cursor: pointer;
+}
+.clutch-slider {
+  width: 100%;
+  accent-color: #dfd3bc;
+  cursor: pointer;
+}
+
+/* On-Screen Virtual Steering Wheel & Pedals (Desktop opt-in / Mobile default) */
+.virtual-deck {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 162px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.virtual-deck[hidden] { display: none; }
+
+.vwheel-wrap {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(11, 15, 22, 0.56);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+  box-shadow: var(--shadow-hud);
+}
+.vwheel-wrap:active { cursor: grabbing; }
+.vwheel-disc {
+  position: relative;
+  width: 106px;
+  height: 106px;
+  border-radius: 50%;
+  border: 9px solid #2b323d;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(223, 211, 188, 0.35);
+}
+.vwheel-marker {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 8px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: var(--accent);
+}
+.vwheel-hub {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #1d232c;
+  border: 1.5px solid rgba(223, 211, 188, 0.45);
+}
+.vwheel-hub::before, .vwheel-hub::after {
+  content: '';
+  position: absolute;
+  background: #2b323d;
+}
+.vwheel-hub::before { left: -34px; right: -34px; top: 50%; height: 8px; transform: translateY(-50%); z-index: -1; }
+.vwheel-hub::after { left: 50%; top: 50%; width: 8px; height: 38px; transform: translateX(-50%); z-index: -1; }
+
+.vpedals {
+  display: inline-flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+.vpedal {
+  width: 64px;
+  height: 86px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-obsidian);
+  backdrop-filter: var(--blur);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-hud);
+}
+.vpedal-brake[aria-pressed="true"] {
+  border-color: rgba(234, 111, 111, 0.75);
+  background: rgba(234, 111, 111, 0.28);
+  color: #ffc8c8;
+}
+.vpedal-gas[aria-pressed="true"] {
+  border-color: rgba(111, 217, 178, 0.75);
+  background: rgba(111, 217, 178, 0.24);
+  color: var(--emerald);
+}
+
+@media (max-width: 1040px) {
+  .training-top-bar { top: 64px; max-width: calc(100vw - 28px); }
+  .training-steer-dock { bottom: 138px; width: min(360px, calc(100vw - 28px)); min-width: 0; }
+}
+
+@media (max-width: 640px) {
+  .prestart-modes button { padding: 4px 8px; font-size: 10px; }
+  .training-top-bar { top: 54px; gap: 5px; }
+  .training-station-select, .training-chip { height: 30px; padding: 0 9px; font-size: 10.5px; }
+  .training-tip { display: none; }
+  .training-steer-dock { display: none; }
+  .training-right-dock { right: 14px; bottom: 14px; }
+  .gearbox-card { width: 162px; padding: 8px 9px; gap: 6px; }
+  .gear-btn { height: 28px; font-size: 11.5px; }
+  .handbrake-btn { padding: 3px 6px; font-size: 9.5px; }
+  .virtual-deck { left: 14px; right: 14px; bottom: 186px; }
+  .vwheel-wrap { width: 104px; height: 104px; }
+  .vwheel-disc { width: 86px; height: 86px; border-width: 8px; }
+  .vpedal { width: 54px; height: 70px; font-size: 10px; }
 }

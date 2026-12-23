@@ -3,12 +3,14 @@ import type { TimeOfDay } from '../core/SceneManager'
 import { copy, type Language } from './i18n'
 
 export type PreStartPhase = 'loading' | 'gallery' | 'flyin' | 'active'
+export type ExperienceMode = 'exam' | 'scenic'
 
 interface PreStartCallbacks {
   onStart(): void
   onOpenControls(): void
   onLanguageChange(lang: Language): void
   onTimePreview(time: TimeOfDay): void
+  onModeChange(mode: ExperienceMode): void
 }
 
 const slsSilhouetteSvg = `
@@ -23,9 +25,34 @@ const slsSilhouetteSvg = `
 </svg>
 `
 
+const modeCopy = {
+  en: {
+    examTab: 'VN Driving Exam · Corolla',
+    scenicTab: 'Sakura Canal · SLS AMG',
+    examPlate: 'VIETNAM B1 / B2 · 11-STATION EXAM GROUNDS',
+    examEyebrow: '2014 TOYOTA COROLLA E180 · B-CLASS TRAINER',
+    examBrand: 'Vietnam Driving',
+    examModel: 'B1 / B2 Exam',
+    examSubtitle: '11 Official Sa-Hình Stations · Live Mirrors & Precision Steering',
+    examCta: 'Enter Exam Grounds',
+    examLoading: 'Preparing Practice Sedan & Exam Grounds…',
+  },
+  vi: {
+    examTab: 'Sân Sát Hạch VN · Corolla',
+    scenicTab: 'Kênh Sakura · SLS AMG',
+    examPlate: 'SÁT HẠCH LÁI XE HẠNG B1 / B2 · VIỆT NAM',
+    examEyebrow: 'TOYOTA COROLLA E180 · ĐIỂM CANH CHUẨN VIOS',
+    examBrand: 'Sân Sát Hạch',
+    examModel: 'Hạng B1 · B2',
+    examSubtitle: '11 Bài Sa Hình Chuẩn VN · Gương Chiếu Hậu Thật & Ghép Dọc / Ngang',
+    examCta: 'Vào Sân Tập Lái',
+    examLoading: 'Đang chuẩn bị xe tập lái & sân sa hình…',
+  },
+} as const
+
 /**
- * Original architectural diorama gallery pre-start + live 3D camera fly-in
- * from the Sakura Canal bridge overlook seamlessly down to the parked SLS AMG.
+ * Architectural gallery Pre-Start + live 3D camera fly-in for both
+ * Vietnam B-Class Driving Exam Grounds and Sakura Canal SLS AMG modes.
  */
 export class PreStartDirector {
   phase: PreStartPhase = 'loading'
@@ -39,40 +66,51 @@ export class PreStartDirector {
   private readonly langButton: HTMLButtonElement
   private readonly skipButton: HTMLButtonElement
   private readonly timeButtons: Map<TimeOfDay, HTMLButtonElement> = new Map()
+  private readonly modeButtons: Map<ExperienceMode, HTMLButtonElement> = new Map()
   private readonly eyebrowEl: HTMLElement
+  private readonly titleBrandEl: HTMLElement
+  private readonly titleModelEl: HTMLElement
   private readonly subtitleEl: HTMLElement
   private readonly plateEl: HTMLElement
   private readonly callbacks: PreStartCallbacks
 
   private language: Language
+  private mode: ExperienceMode
   private elapsed = 0
   private flyinTime = 0
-  private readonly flyinDuration = 2.45
+  private readonly flyinDuration = 2.2
   private readonly reducedMotion: boolean
 
-  // Hero overlook above Sakura Canal & Bridge looking toward the town & SLS
-  private readonly galleryAnchor = new Vector3(78, 18.5, 76)
-  private readonly galleryLookAt = new Vector3(45, 2.6, 46)
+  private readonly galleryAnchor = new Vector3()
+  private readonly galleryLookAt = new Vector3()
   private readonly flyStartPos = new Vector3()
   private readonly flyStartTarget = new Vector3()
-  private readonly flyMidPos1 = new Vector3(50, 12.5, 52)
-  private readonly flyMidPos2 = new Vector3(22, 13.5, 29)
-  private readonly flyMidTarget = new Vector3(18, 1.4, 24)
+  private readonly flyMidPos1 = new Vector3()
+  private readonly flyMidPos2 = new Vector3()
+  private readonly flyMidTarget = new Vector3()
   private readonly currentPos = new Vector3()
   private readonly currentTarget = new Vector3()
 
-  constructor(container: HTMLElement, language: Language, callbacks: PreStartCallbacks) {
+  constructor(container: HTMLElement, language: Language, mode: ExperienceMode, callbacks: PreStartCallbacks) {
     this.language = language
+    this.mode = mode
     this.callbacks = callbacks
     this.reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    this.configureCameraAnchors(mode)
 
     this.root.className = 'prestart'
     this.root.dataset.phase = 'loading'
-    this.root.setAttribute('aria-label', 'Mercedes-Benz SLS AMG Experience')
+    this.root.setAttribute('aria-label', 'Driving Experience')
     this.root.innerHTML = `
       <div class="prestart-topbar">
         <span class="prestart-plate"></span>
-        <button type="button" class="prestart-lang" aria-label="Switch language"></button>
+        <div class="prestart-top-actions">
+          <div class="prestart-modes" role="group" aria-label="Experience mode">
+            <button type="button" data-mode="exam" aria-pressed="${mode === 'exam'}"></button>
+            <button type="button" data-mode="scenic" aria-pressed="${mode === 'scenic'}"></button>
+          </div>
+          <button type="button" class="prestart-lang" aria-label="Switch language"></button>
+        </div>
       </div>
       <div class="prestart-stage">
         <div class="prestart-frame" aria-hidden="true">
@@ -89,7 +127,7 @@ export class PreStartDirector {
       </div>
       <div class="prestart-editorial">
         <p class="prestart-eyebrow"></p>
-        <h1 class="prestart-title"><span>Mercedes-Benz</span> <strong>SLS AMG</strong></h1>
+        <h1 class="prestart-title"><span class="prestart-brand"></span> <strong class="prestart-model"></strong></h1>
         <p class="prestart-subtitle"></p>
         <div class="prestart-actions">
           <button type="button" class="prestart-cta" disabled></button>
@@ -110,6 +148,8 @@ export class PreStartDirector {
     container.append(this.root)
     this.plateEl = this.root.querySelector('.prestart-plate')!
     this.eyebrowEl = this.root.querySelector('.prestart-eyebrow')!
+    this.titleBrandEl = this.root.querySelector('.prestart-brand')!
+    this.titleModelEl = this.root.querySelector('.prestart-model')!
     this.subtitleEl = this.root.querySelector('.prestart-subtitle')!
     this.statusText = this.root.querySelector('.prestart-status')!
     this.progressFill = this.root.querySelector('.prestart-progress-fill')!
@@ -124,6 +164,13 @@ export class PreStartDirector {
       btn.onclick = () => this.callbacks.onTimePreview(time)
       this.timeButtons.set(time, btn)
     }
+    for (const m of ['exam', 'scenic'] as const) {
+      const btn = this.root.querySelector<HTMLButtonElement>(`[data-mode="${m}"]`)!
+      btn.onclick = () => {
+        if (m !== this.mode) this.callbacks.onModeChange(m)
+      }
+      this.modeButtons.set(m, btn)
+    }
 
     this.startButton.onclick = () => this.beginFlyin()
     this.controlsButton.onclick = () => this.callbacks.onOpenControls()
@@ -137,17 +184,51 @@ export class PreStartDirector {
     window.addEventListener('keydown', this.onKeyDown)
   }
 
+  private configureCameraAnchors(mode: ExperienceMode) {
+    if (mode === 'exam') {
+      // Sweeping overlook over the 10% Đề-pa ramp, Start gantry & exam lanes
+      this.galleryAnchor.set(-22, 24, -18)
+      this.galleryLookAt.set(-54, 1.5, -24)
+      this.flyMidPos1.set(-38, 16, -34)
+      this.flyMidPos2.set(-48, 12, -52)
+      this.flyMidTarget.set(-56, 1.2, -43)
+    } else {
+      // Overlook above Sakura Canal & Bridge looking toward the town & SLS
+      this.galleryAnchor.set(78, 18.5, 76)
+      this.galleryLookAt.set(45, 2.6, 46)
+      this.flyMidPos1.set(50, 12.5, 52)
+      this.flyMidPos2.set(22, 13.5, 29)
+      this.flyMidTarget.set(18, 1.4, 24)
+    }
+  }
+
   get blocksDrivingInput() { return this.phase === 'loading' || this.phase === 'gallery' }
   get controlsCamera() { return this.phase === 'gallery' || this.phase === 'flyin' }
 
   setLanguage(language: Language) {
     this.language = language
     const t = copy[language]
+    const mc = modeCopy[language]
     this.root.lang = language
-    this.plateEl.textContent = t.plate
-    this.eyebrowEl.textContent = t.eyebrow
-    this.subtitleEl.textContent = t.subtitle
-    this.startButton.textContent = t.startCta
+    this.modeButtons.get('exam')!.textContent = mc.examTab
+    this.modeButtons.get('scenic')!.textContent = mc.scenicTab
+
+    if (this.mode === 'exam') {
+      this.plateEl.textContent = mc.examPlate
+      this.eyebrowEl.textContent = mc.examEyebrow
+      this.titleBrandEl.textContent = mc.examBrand
+      this.titleModelEl.textContent = mc.examModel
+      this.subtitleEl.textContent = mc.examSubtitle
+      this.startButton.textContent = mc.examCta
+    } else {
+      this.plateEl.textContent = t.plate
+      this.eyebrowEl.textContent = t.eyebrow
+      this.titleBrandEl.textContent = t.brand
+      this.titleModelEl.textContent = t.model
+      this.subtitleEl.textContent = t.subtitle
+      this.startButton.textContent = t.startCta
+    }
+
     this.controlsButton.textContent = t.controlsLink
     this.langButton.textContent = language === 'en' ? 'VI' : 'EN'
     this.skipButton.textContent = t.skipFlyin
@@ -155,7 +236,7 @@ export class PreStartDirector {
     this.timeButtons.get('dusk')!.textContent = t.timeDusk
     this.timeButtons.get('night')!.textContent = t.timeNight
     if (this.phase === 'loading' && !this.statusText.dataset.error) {
-      this.statusText.textContent = t.loadingCar
+      this.statusText.textContent = this.mode === 'exam' ? mc.examLoading : t.loadingCar
     }
   }
 
@@ -167,21 +248,21 @@ export class PreStartDirector {
 
   setProgress(event: ProgressEvent) {
     if (this.phase !== 'loading') return
-    const t = copy[this.language]
+    const label = this.mode === 'exam' ? modeCopy[this.language].examLoading : copy[this.language].loadingCar
     if (event.lengthComputable && event.total > 0) {
       const pct = Math.min(96, Math.round(event.loaded / event.total * 100))
       this.progressFill.style.width = `${pct}%`
-      this.statusText.textContent = `${t.loadingCar} ${pct}%`
+      this.statusText.textContent = `${label} ${pct}%`
     } else {
       this.progressFill.style.width = '68%'
-      this.statusText.textContent = `${t.loadingCar} ${(event.loaded / 1e6).toFixed(1)} MB`
+      this.statusText.textContent = `${label} ${(event.loaded / 1e6).toFixed(1)} MB`
     }
   }
 
   setWorldStage() {
     if (this.phase !== 'loading') return
     this.progressFill.style.width = '92%'
-    this.statusText.textContent = copy[this.language].loadingWorld
+    this.statusText.textContent = this.mode === 'exam' ? modeCopy[this.language].examLoading : copy[this.language].loadingWorld
   }
 
   setReady() {
@@ -229,7 +310,6 @@ export class PreStartDirector {
     this.phase = 'active'
     this.root.dataset.phase = 'active'
     this.skipButton.hidden = true
-    // Allow fade-out transition before hiding
     window.setTimeout(() => {
       if (this.phase === 'active') this.root.hidden = true
     }, 520)
@@ -258,10 +338,8 @@ export class PreStartDirector {
     if (this.phase === 'flyin') {
       this.flyinTime += dt
       const u = MathUtils.clamp(this.flyinTime / this.flyinDuration, 0, 1)
-      // Smooth quintic ease-in-out
       const t = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2
       const inv = 1 - t
-      // Cubic Bézier position from Sakura Canal Bridge -> Canal glide -> Car follow
       const p0 = this.flyStartPos
       const p1 = this.flyMidPos1
       const p2 = this.flyMidPos2
@@ -271,7 +349,6 @@ export class PreStartDirector {
         inv * inv * inv * p0.y + 3 * inv * inv * t * p1.y + 3 * inv * t * t * p2.y + t * t * t * p3.y,
         inv * inv * inv * p0.z + 3 * inv * inv * t * p1.z + 3 * inv * t * t * p2.z + t * t * t * p3.z,
       )
-      // Quadratic Bézier lookAt target from bridge -> street curve -> SLS AMG
       const t0 = this.flyStartTarget
       const t1 = this.flyMidTarget
       const t2 = destinationTarget

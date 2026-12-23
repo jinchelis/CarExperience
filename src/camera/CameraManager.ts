@@ -1,14 +1,17 @@
 import { MiniatureCamera } from './MiniatureCamera.ts'
-import { Euler, PerspectiveCamera, Vector3, MathUtils, type Mesh, type Object3D } from 'three'
+import { Euler, PerspectiveCamera, Vector3, MathUtils, type Object3D } from 'three'
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { SteeringAssembly } from '../car/SteeringAssembly'
 import { copy, detectLanguage, type Language } from '../ui/i18n.ts'
 
-export type CameraMode = 'orbit' | 'cockpit' | 'miniature'
+export type CameraMode = 'orbit' | 'chase' | 'cockpit' | 'miniature'
+export type PlayerCameraMode = 'chase' | 'cockpit' | 'miniature'
 export class CameraManager {
   mode: CameraMode = 'miniature'
   readonly miniature: MiniatureCamera
-  private playerMode: 'cockpit' | 'miniature' = 'miniature'
+  private playerMode: PlayerCameraMode = 'miniature'
+  private readonly miniaturePreset = { distance: 27, angle: 43, azimuth: 135, heading: 'fixed' as const }
+  private readonly chasePreset = { distance: 6.8, angle: 16, azimuth: 180, heading: 'direct' as const }
   private vehicle: Object3D
   private lastOrbitPosition = new Vector3()
   private movement = new Vector3()
@@ -18,7 +21,7 @@ export class CameraManager {
   readonly cockpit = new PerspectiveCamera(64, 1, 0.005, 1000)
   readonly eye: Vector3
   readonly limits = { yaw: 100, pitchUp: 45, pitchDown: 50 }
-  private source: Mesh
+  private source: Object3D
   private orbit: PerspectiveCamera
   private controls: OrbitControls
   private canvas: HTMLCanvasElement
@@ -33,14 +36,17 @@ export class CameraManager {
   private hint = document.createElement('div')
   private toggle = document.createElement('button')
   private fade = document.createElement('div')
-  private pendingMode?: 'cockpit' | 'miniature'
+  private pendingMode?: PlayerCameraMode
   private fadeOpacity = 0
   private language: Language = detectLanguage()
   private hudVisible = false
   inputBlocked = () => false
 
-  constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly, vehicle: Object3D, miniature = new MiniatureCamera()) {
+  constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly | { source: Object3D; eye: Vector3 }, vehicle: Object3D, miniature = new MiniatureCamera()) {
     this.miniature = miniature
+    this.miniaturePreset.distance = miniature.settings.distance
+    this.miniaturePreset.angle = miniature.settings.angle
+    this.miniaturePreset.azimuth = miniature.settings.azimuth
     this.vehicle = vehicle
     controls.enabled = false
     this.miniature.reseed(vehicle)
@@ -48,9 +54,10 @@ export class CameraManager {
     this.orbit = orbit
     this.controls = controls
     this.canvas = canvas
-    // Eye estimate: 50 cm back along the measured column axis + 8 cm vertically.
-    // Uses Object_20 local units and its full imported/placement transform chain.
-    this.eye = assembly.fit.pivot.clone().addScaledVector(assembly.fit.axis, 0.50).add(new Vector3(0, 0.08, 0))
+    // Eye estimate: 50 cm back along the measured column axis + 8 cm vertically for SLS, or calibrated eye for custom rigs.
+    this.eye = 'eye' in assembly
+      ? assembly.eye.clone()
+      : assembly.fit.pivot.clone().addScaledVector(assembly.fit.axis, 0.50).add(new Vector3(0, 0.08, 0))
     this.cockpit.far = orbit.far
     this.resize(orbit.aspect)
     this.toggle.className = 'camera-toggle'
@@ -82,11 +89,16 @@ export class CameraManager {
   switchMode() {
     if (this.pendingMode) { this.pendingMode = undefined; return }
     this.releaseLook()
-    this.pendingMode = this.playerMode === 'cockpit' ? 'miniature' : 'cockpit'
+    this.pendingMode = this.playerMode === 'chase' ? 'cockpit' : this.playerMode === 'cockpit' ? 'miniature' : 'chase'
   }
-  setPlayerMode(mode: 'cockpit' | 'miniature') {
+  setPlayerMode(mode: PlayerCameraMode, immediate = false) {
     if (this.mode === mode && !this.pendingMode) return
     this.releaseLook()
+    if (immediate) {
+      this.pendingMode = undefined
+      this.setMode(mode)
+      return
+    }
     this.pendingMode = mode
   }
   setLanguage(language: Language) {
@@ -114,7 +126,19 @@ export class CameraManager {
       this.controls.target.copy(this.lastOrbitPosition).add(new Vector3(0, .65, 0))
       this.orbit.position.copy(this.controls.target).add(this.movement)
     }
-    if (mode === 'miniature') this.miniature.reseed(this.vehicle)
+    if (mode === 'miniature') {
+      this.miniature.settings.distance = this.miniaturePreset.distance
+      this.miniature.settings.angle = this.miniaturePreset.angle
+      this.miniature.settings.azimuth = this.miniaturePreset.azimuth
+      this.miniature.settings.heading = this.miniaturePreset.heading
+      this.miniature.reseed(this.vehicle, true)
+    } else if (mode === 'chase') {
+      this.miniature.settings.distance = this.chasePreset.distance
+      this.miniature.settings.angle = this.chasePreset.angle
+      this.miniature.settings.azimuth = this.chasePreset.azimuth
+      this.miniature.settings.heading = this.chasePreset.heading
+      this.miniature.reseed(this.vehicle, true)
+    }
     this.refreshUI()
   }
   reseed(snapControls = true) {
@@ -129,7 +153,7 @@ export class CameraManager {
     this.toggle.textContent = `C — ${this.playerMode === 'miniature' ? t.cameraCockpit : t.cameraMiniature}`
     this.toggle.setAttribute('aria-pressed', String(this.mode === 'cockpit'))
     this.hint.hidden = !this.hudVisible || this.mode === 'orbit'
-    this.hint.textContent = this.mode === 'miniature' ? t.hintMiniature : this.interacting && !this.inspecting ? t.hintCockpitInteract : this.inspecting ? t.hintCockpitInspect : document.pointerLockElement === this.canvas ? t.hintCockpitLocked : t.hintCockpitLook
+    this.hint.textContent = this.mode === 'chase' ? t.hintChase : this.mode === 'miniature' ? t.hintMiniature : this.interacting && !this.inspecting ? t.hintCockpitInteract : this.inspecting ? t.hintCockpitInspect : document.pointerLockElement === this.canvas ? t.hintCockpitLocked : t.hintCockpitLook
   }
   private keyDown = (event: KeyboardEvent) => {
     if (event.code === 'Escape') { this.releaseLook(); return }
@@ -164,18 +188,18 @@ export class CameraManager {
   private pointerDown = (event: PointerEvent) => {
     if (this.inputBlocked()) return
     if (this.mode === 'orbit' || this.pendingMode || this.inspecting || this.drag || document.pointerLockElement) return
-    const miniature = this.mode === 'miniature'
-    if (event.button !== (!miniature && this.interacting ? 2 : 0) || (miniature && event.pointerType !== 'mouse')) return
+    const exterior = this.mode === 'miniature' || this.mode === 'chase'
+    if (event.button !== (!exterior && this.interacting ? 2 : 0) || (exterior && event.pointerType !== 'mouse')) return
     this.dragged = false
     this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
-    if (miniature) event.preventDefault()
+    if (exterior) event.preventDefault()
     else this.canvas.setPointerCapture(event.pointerId)
   }
   private pointerMove = (event: PointerEvent) => {
     if (!this.drag || event.pointerId !== this.drag.id || document.pointerLockElement) return
     const dx = event.clientX-this.drag.x, dy = event.clientY-this.drag.y
     if (dx || dy) this.dragged = true
-    if (this.mode === 'miniature') {
+    if (this.mode === 'miniature' || this.mode === 'chase') {
       if (!(event.buttons & 1)) { this.endDrag(); return }
       this.miniature.orbit(dx, dy)
     } else this.look(dx, dy)
@@ -185,7 +209,7 @@ export class CameraManager {
     if (event.pointerId === this.drag?.id) this.endDrag()
   }
   private pointerLeave = (event: PointerEvent) => {
-    if (this.mode === 'miniature') this.pointerUp(event)
+    if (this.mode === 'miniature' || this.mode === 'chase') this.pointerUp(event)
   }
   private endDrag() {
     const id = this.drag?.id
@@ -195,7 +219,7 @@ export class CameraManager {
   private blur = () => this.releaseLook()
   private wheel = (event: WheelEvent) => {
     if (this.inputBlocked()) return
-    if (this.mode !== 'miniature' || this.inspecting || this.pendingMode || event.ctrlKey) return
+    if ((this.mode !== 'miniature' && this.mode !== 'chase') || this.inspecting || this.pendingMode || event.ctrlKey) return
     event.preventDefault()
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.canvas.clientHeight : 1
     this.miniature.zoom(MathUtils.clamp(event.deltaY * unit, -1000, 1000))
@@ -226,7 +250,7 @@ export class CameraManager {
       this.vehicle.getWorldPosition(this.lastOrbitPosition)
       this.controls.update(Math.min(delta, .1))
     }
-    if (this.mode === 'miniature') this.miniature.update(delta, this.vehicle)
+    if (this.mode === 'miniature' || this.mode === 'chase') this.miniature.update(delta, this.vehicle)
     const blend = 1 - Math.exp(-18 * Math.min(delta, 0.1))
     this.yaw = MathUtils.lerp(this.yaw, this.targetYaw, blend)
     this.pitch = MathUtils.lerp(this.pitch, this.targetPitch, blend)

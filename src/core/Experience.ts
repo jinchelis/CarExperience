@@ -127,7 +127,7 @@ export class Experience {
       this.carState.transmission = 'B1'
       this.carState.setGear('D')
       this.carState.handbrake = true
-      this.carState.speedLimitKmh = 14
+      this.carState.speedLimitKmh = 15
     } else {
       document.title = 'Mercedes-Benz SLS AMG — Sakura Canal Diorama'
     }
@@ -584,10 +584,10 @@ export class Experience {
     this.previousTime = time
 
     if (this.physics) {
-      // Calm ~14 km/h limit for manual practice (~24 km/h brisk straights in Auto Demo); auto-lifts to 32 km/h in Bài 9!
+      // Calm ~15 km/h limit for manual practice (~24 km/h brisk straights in Auto Demo); auto-lifts to 32 km/h in Bài 9!
       if (this.mode === 'exam' && this.inSpeedZone) {
         const p = this.studio.vehicle.position
-        const baseLimit = this.examDemo?.active ? 24 : 14
+        const baseLimit = this.examDemo?.active ? 24 : 15
         this.carState.speedLimitKmh = this.inSpeedZone(p.x, p.z) ? 32 : baseLimit
       }
       const beforeStep = this.mode === 'exam'
@@ -668,11 +668,16 @@ export class Experience {
           bay,
         )
       }
+      const snapshot = this.examScoring?.getSnapshot()
+      if (snapshot && this.examDemo?.isSelfCorrecting) {
+        snapshot.lastEventVi = this.examDemo.overrideStatusVi || snapshot.lastEventVi
+        snapshot.lastEventEn = this.examDemo.overrideStatusEn || snapshot.lastEventEn
+      }
       this.trainingPanel.update(
         this.carState,
         this.practiceRig.mirrors.parkingDip,
         bay,
-        this.examScoring?.getSnapshot(),
+        snapshot,
         this.examDemo?.active ?? false,
       )
     }

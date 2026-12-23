@@ -15,7 +15,7 @@ Tài liệu hướng dẫn nhanh toàn bộ phím điều khiển, cách chuyể
 | **`4`** | Vào số **`D`** (Số tiến) | Chạy tiến tới |
 | **`↑` / `↓`** | Gạt cần số lên / xuống (`P ↔ R ↔ N ↔ D`) | Ngoài phím `1/2/3/4`, có thể bấm mũi tên hoặc bấm trực tiếp nút `P R N D` góc dưới phải |
 | **`Space`** | **Kéo / Hạ Phanh tay** | Bắt buộc dùng khi **Xuất phát** và **Đề-pa ngang dốc 10%** |
-| **`W`** | Đạp ga | Các bài thường giới hạn êm **`~14 km/h`** (bò tự động **`~3.5 km/h`**); riêng **Bài 9 (Tăng tốc)** tự mở lên **`32 km/h`** để bạn đệm ga vượt `20 km/h`! |
+| **`W`** | Đạp ga | Các bài thường giới hạn êm **`~15 km/h`** (bò tự động **`~3.5 km/h`**); riêng **Bài 9 (Tăng tốc)** tự mở lên **`32 km/h`** để bạn đệm ga vượt `20 km/h`! |
 | **`S`** | Đạp phanh chân | Rà phanh để bò cực chậm `1–2 km/h` khi căn chuồng |
 
 ### Tay lái chính xác (±540° = 1.5 vòng mỗi bên)
@@ -93,7 +93,7 @@ Bạn có thể chạy liên tục cả 11 bài hoặc chọn nhanh bất kỳ b
 
 ## 4. Hệ Thống Chấm Điểm 100/100 & Loa Báo Danh Chuẩn Sát Hạch VN
 
-Bấm nút **`Thi Thật`** trên **Bảng điểm góc trên trái** để thi trọn bộ 11 bài (18 phút, `>= 80/100` là Đạt), hoặc bấm nút **`Mô Phỏng`** ngay bên cạnh để xem xe **tự lái trọn bộ 11 bài đạt 100/100** (tự bật xi-nhan, dừng đúng vạch cột B, đề-pa dốc, ghép chuồng dọc & ngang, đợi đèn đỏ, tăng tốc Bài 9 và vòng trái về đậu trước Nhà trường — bấm phím lái `W/A/S/D` bất kỳ lúc nào để lấy lại tay lái!).
+Bấm nút **`Thi Thật`** trên **Bảng điểm góc trên trái** để thi trọn bộ 11 bài (18 phút, `>= 80/100` là Đạt), hoặc bấm nút **`Mô Phỏng`** ngay bên cạnh để xem xe **tự lái trọn bộ 11 bài đạt 100/100** (tự bật xi-nhan, dừng đúng vạch cột B, đề-pa dốc, ghép chuồng dọc & ngang **có tự tiến sửa hẹp chuồng / lùi sửa lái khi kẹt vỉa như người thật**, đợi đèn đỏ, tăng tốc Bài 9 và vòng trái trước Nhà điều hành về Xuất phát — bấm phím lái `W/A/S/D` bất kỳ lúc nào để lấy lại tay lái!).
 - **Loa phát thanh giọng nữ & tiếng chip xe**: Ưu tiên tự động chọn giọng nữ tiếng Việt (HoaiMy / Google Tiếng Việt / Linh...) đọc báo danh (*"Xin mời xe số 01 vào vị trí xuất phát..."*), phát chuông **"Bính boong"** khi qua bài/nhận chuồng và tiếng **"Tút"** khi bị trừ điểm (có nút **`🔊 / 🔇`** ngay trên bảng điểm).
 - **Các lỗi trừ điểm tự động chuẩn QCVN**:
   - Không bật xi-nhan trái khi Xuất phát (`-5đ`) · Không bật xi-nhan phải khi qua Kết thúc (`-5đ`)

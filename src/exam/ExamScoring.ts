@@ -27,9 +27,9 @@ export interface ExamSnapshot {
 }
 
 const PASS_THRESHOLD = 80
-const MAX_EXAM_SECONDS = 18 * 60 // Standard 18 minutes for Vietnam B1/B2 practical exam
+const MAX_EXAM_SECONDS = 18 * 60
 const CAR_BPILLAR_OFFSET = -0.05 // Corolla E180 driver B-pillar / cockpitEye local Z
-const CAR_HALF_TRACK = 0.74      // Wheel track half-width
+const CAR_HALF_TRACK = 0.74
 
 interface RedLightGate {
   id: string
@@ -41,18 +41,19 @@ interface RedLightGate {
 }
 
 const redLightGates: readonly RedLightGate[] = [
-  { id: 'stop-int-s', axis: 'z', linePos: 9.2, dir: -1, minPerp: -10.5, maxPerp: -1.5 },
-  { id: 'stop-int-n', axis: 'z', linePos: -5.2, dir: 1, minPerp: -10.5, maxPerp: -1.5 },
-  { id: 'stop-int-e', axis: 'x', linePos: 1.2, dir: -1, minPerp: -2.5, maxPerp: 6.5 },
-  { id: 'stop-int-w', axis: 'x', linePos: -13.2, dir: 1, minPerp: -2.5, maxPerp: 6.5 },
-  // Bài 10 exit right-turn traffic light (Eastbound traffic leaving Parallel Parking)
-  { id: 'stop-parallel-exit', axis: 'x', linePos: -14.2, dir: 1, minPerp: 9.5, maxPerp: 18.5 },
+  { id: 'stop-int-s', axis: 'z', linePos: 9.2, dir: -1, minPerp: -4.5, maxPerp: 4.5 },
+  { id: 'stop-int-n', axis: 'z', linePos: -5.2, dir: 1, minPerp: -4.5, maxPerp: 4.5 },
+  { id: 'stop-int-e', axis: 'x', linePos: 7.2, dir: -1, minPerp: -2.5, maxPerp: 6.5 },
+  { id: 'stop-int-w', axis: 'x', linePos: -7.2, dir: 1, minPerp: -2.5, maxPerp: 6.5 },
+  // Bài 10B exit traffic light (Northbound traffic leaving Parallel Parking!)
+  { id: 'stop-parallel-exit', axis: 'z', linePos: 11.2, dir: -1, minPerp: 6.5, maxPerp: 15.0 },
 ]
 
 /**
- * Official 100-Point Vietnam B1/B2 Practical Exam Scoring Engine (QCVN standard).
- * Evaluates all 11 stations live using exact vehicle world pose, speed, indicators,
- * traffic signal phase, and bay alignment readings. Pure TypeScript — runs identically in browser & Node tests.
+ * Official 100-Point Vietnam B1/B2 Practical Exam Scoring Engine (Image 1 & Image 2 layout).
+ * Checks exact B-pillar alignment on yellow stop lines, Bài 4B đôi đũa wheel-track rails,
+ * Bài 5 & 10B traffic signals, Bài 6B 180° S-curve, Bài 7B & 10B parking bays, Bài 8 railway,
+ * Bài 9 speed change, and Bài 11 finish signal.
  */
 export class ExamScoring {
   status: ExamRunStatus = 'idle'
@@ -62,16 +63,15 @@ export class ExamScoring {
   currentStation: ExamStationId = 'start'
   readonly completed = new Set<ExamStationId>()
   readonly deductions: ExamDeduction[] = []
-  lastEventVi = 'Bấm "Thi Thật" để bắt đầu chấm điểm 100/100'
-  lastEventEn = 'Click "Start Exam" for live 100-point scoring'
+  lastEventVi = 'Bấm "Thi Thật" hoặc "Mô Phỏng" để chấm điểm 100/100'
+  lastEventEn = 'Click "Start Exam" or "Auto Demo" for 100-point scoring'
 
   private readonly voice?: ExamVoiceOutput
 
-  // Per-station transient trackers
   private prevX = Number.NaN
   private prevZ = Number.NaN
   private pedStopHold = 0
-  private hillPeakX = -100
+  private hillMinZ = 100 // Heading -Z uphill: smaller Z = further uphill!
   private hillStopHold = 0
   private hillStopped = false
   private wheelTrackPenalized = false
@@ -113,7 +113,7 @@ export class ExamScoring {
     this.prevX = Number.NaN
     this.prevZ = Number.NaN
     this.pedStopHold = 0
-    this.hillPeakX = -100
+    this.hillMinZ = 100
     this.hillStopHold = 0
     this.hillStopped = false
     this.wheelTrackPenalized = false
@@ -191,8 +191,8 @@ export class ExamScoring {
     const speedKmh = absSpeed * 3.6
     const hasPrev = Number.isFinite(this.prevX) && Number.isFinite(this.prevZ)
 
-    // 1. Bài 1 — Xuất phát (cross x = -46.0 heading +X on bottom straight z ∈ [39, 49])
-    if (!this.completed.has('start') && z > 39 && z < 49 && x >= -45.5 && (!hasPrev || this.prevX < -45.5 || x < -42)) {
+    // 1. Bài 1 — Xuất phát (East straight x ∈ [53.5, 63.5], heading -Z across z = +36.0)
+    if (!this.completed.has('start') && x > 53.5 && x < 63.5 && z <= 35.5 && (!hasPrev || this.prevZ > 35.5 || z > 32.0)) {
       if (!state.leftIndicator) {
         this.deduct(5, 'start', 'Không bật xi-nhan trái khi xuất phát', 'No left turn signal at Start')
       }
@@ -201,53 +201,53 @@ export class ExamScoring {
       }
     }
 
-    // 2. Bài 2 — Dừng xe nhường đường cho người đi bộ (YELLOW B-pillar line at x = -30.5, WHITE front line at -28.05)
-    if (!this.completed.has('pedestrian') && z > 39 && z < 49) {
-      if (x > -34.5 && x < -27.5 && absSpeed < 0.20) {
+    // 2. Bài 2 — Nhường người đi bộ (East straight heading -Z, YELLOW B-pillar line z = +22.0, WHITE line +19.55)
+    if (!this.completed.has('pedestrian') && x > 53.5 && x < 63.5) {
+      if (z > 19.0 && z < 26.0 && absSpeed < 0.20) {
         this.pedStopHold += dt
         if (this.pedStopHold >= 0.25) {
-          const bPillarX = x + CAR_BPILLAR_OFFSET
-          const diff = bPillarX - (-30.5)
-          if (diff < -0.68) {
+          const bPillarZ = z - CAR_BPILLAR_OFFSET
+          const overshoot = 22.0 - bPillarZ // positive if passed past +22.0 toward -Z
+          if (overshoot < -0.68) {
             this.deduct(5, 'pedestrian', 'Dừng chưa đến vạch vàng người đi bộ', 'Stopped too early before yellow line')
-          } else if (diff > 0.68) {
+          } else if (overshoot > 0.68) {
             this.deduct(5, 'pedestrian', 'Dừng quá vạch người đi bộ', 'Stopped past pedestrian stop line')
           }
           if (this.status === 'running') {
-            this.completeStation('pedestrian', 'hill-start', 'Hoàn thành Bài 2! Tiếp theo: Dốc Đề-pa 10%', 'Passed Pedestrian! Next: 10% Hill Start')
+            this.completeStation('pedestrian', 'hill-start', 'Hoàn thành Bài 2! Tiếp theo: Dốc Đề-pa', 'Passed Pedestrian! Next: Hill Start')
           }
         }
       } else {
         this.pedStopHold = 0
-        if (x >= -27.0 && x < -14) {
+        if (z <= 18.5 && z > 10.0) {
           this.deduct(5, 'pedestrian', 'Không dừng xe nhường người đi bộ', 'Skipped pedestrian stop')
           if (this.status === 'running') {
-            this.completeStation('pedestrian', 'hill-start', 'Tiếp theo: Dốc Đề-pa 10%', 'Next: 10% Hill Start')
+            this.completeStation('pedestrian', 'hill-start', 'Tiếp theo: Dốc Đề-pa', 'Next: Hill Start')
           }
         }
       }
     }
 
-    // 3. Bài 3 — Dừng & khởi hành ngang dốc 10% (YELLOW B-pillar line at x = 0.0, WHITE front line at +2.45)
-    if (!this.completed.has('hill-start') && z > 39 && z < 49) {
-      if (x > -8.5 && x < 5.5) {
-        if (x > this.hillPeakX) this.hillPeakX = x
-        if (this.hillPeakX - x > 0.50) {
+    // 3. Bài 3 — Dừng & khởi hành ngang dốc (East straight heading -Z, ramp z ∈ [+10, -26], YELLOW B-pillar line z = +1.0)
+    if (!this.completed.has('hill-start') && x > 53.5 && x < 63.5) {
+      if (z < 8.5 && z > -3.5) {
+        if (z < this.hillMinZ) this.hillMinZ = z
+        if (z - this.hillMinZ > 0.50) {
           this.deduct(25, 'hill-start', 'Tụt dốc quá 50 cm — Thi trượt', 'Rolled back > 50 cm on hill — Failed', true)
           this.prevX = x
           this.prevZ = z
           return
         }
       }
-      if (!this.hillStopped && x > -4.5 && x < 3.2 && absSpeed < 0.20) {
+      if (!this.hillStopped && z > -2.5 && z < 5.5 && absSpeed < 0.20) {
         this.hillStopHold += dt
         if (this.hillStopHold >= 0.25) {
           this.hillStopped = true
-          const bPillarX = x + CAR_BPILLAR_OFFSET
-          const diff = bPillarX - 0.0
-          if (diff < -0.68) {
+          const bPillarZ = z - CAR_BPILLAR_OFFSET
+          const overshoot = 1.0 - bPillarZ
+          if (overshoot < -0.68) {
             this.deduct(5, 'hill-start', 'Dừng ngang dốc chưa tới vạch vàng', 'Stopped too early on hill')
-          } else if (diff > 0.68) {
+          } else if (overshoot > 0.68) {
             this.deduct(5, 'hill-start', 'Dừng ngang dốc quá vạch', 'Stopped past hill line')
           } else {
             this.lastEventVi = 'Dừng dốc đẹp! Nhả phanh tay khởi hành vượt dốc'
@@ -259,7 +259,7 @@ export class ExamScoring {
         this.hillStopHold = 0
       }
 
-      if (x >= 7.5 && x < 34) {
+      if (z <= -6.5 && z > -32) {
         if (!this.hillStopped) {
           this.deduct(5, 'hill-start', 'Không dừng xe ngang dốc', 'Skipped hill stop')
         }
@@ -269,22 +269,22 @@ export class ExamScoring {
       }
     }
 
-    // 4. Bài 4 — Đôi đũa (Vệt bánh xe) & Đường vuông góc chữ Z (rails at z = 23.22 & 23.68, center 23.45, x ∈ [30, 42])
+    // 4. Bài 4B — Đôi đũa & Chữ Z rộng 5.2m (Southbound x ∈ [23.2, 28.8], z ∈ [-34, -22], rails at x = 23.82 & 24.28)
     if (!this.completed.has('wheel-track-z')) {
-      if (x > 30 && x < 42 && z > 22.4 && z < 27.5 && !this.wheelTrackPenalized) {
-        // Right wheel world Z for local (-CAR_HALF_TRACK, 0, 0) rotated by yaw
-        const rightWheelZ = z + CAR_HALF_TRACK * Math.sin(yaw)
-        if (rightWheelZ < 23.02 || rightWheelZ > 23.88) {
+      if (z > -34 && z < -22 && x > 23.0 && x < 29.0 && !this.wheelTrackPenalized) {
+        // Heading +Z (yaw ≈ 0): local (-0.74, 0, 0) rotated by yaw -> wx = x - 0.74 * cos(yaw)
+        const rightWheelX = x - CAR_HALF_TRACK * Math.cos(yaw)
+        if (rightWheelX < 23.62 || rightWheelX > 24.48) {
           this.wheelTrackPenalized = true
-          this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track sensor rails')
+          this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track rails')
         }
       }
-      if (x <= 4.0 && x > -2.0 && z > 31.2 && z < 36.8) {
-        this.completeStation('wheel-track-z', 'intersection', 'Qua bài Chữ Z! Tiếp theo: Ngã tư đèn tín hiệu', 'Z-turn cleared! Next: Traffic Light Junction')
+      if (x <= 15.0 && x > 7.5 && z > -8.5 && z < -1.5) {
+        this.completeStation('wheel-track-z', 'intersection', 'Qua bài 4B Chữ Z! Tiếp theo: Ngã tư đèn tín hiệu', 'Z-turn cleared! Next: Traffic Light Junction')
       }
     }
 
-    // 5. Red-Light Crossing Check (applies to main Bài 5 crossroads AND Bài 10 exit traffic light!)
+    // 5. Red-Light Crossing Check (Center Crossroads 5 AND Bài 10B exit signal!)
     if (hasPrev && signalPhase === 'R') {
       for (const gate of redLightGates) {
         const lastPen = this.redLightCooldown.get(gate.id) ?? -999
@@ -304,27 +304,27 @@ export class ExamScoring {
       }
     }
 
-    // Complete Bài 5 when entering main crossroads center on green/yellow
-    if (!this.completed.has('intersection') && Math.abs(x - (-6)) < 5.5 && Math.abs(z - 2) < 5.5 && signalPhase !== 'R') {
-      this.completeStation('intersection', 's-curve', 'Qua ngã tư an toàn! Tiếp theo: Đường vòng Chữ S', 'Junction cleared! Next: S-Curve Alley')
+    // Complete Bài 5 when crossing Center Crossroads (0, +2) on green/yellow
+    if (!this.completed.has('intersection') && Math.abs(x) < 5.5 && Math.abs(z - 2) < 5.5 && signalPhase !== 'R') {
+      this.completeStation('intersection', 's-curve', 'Qua ngã tư an toàn! Tiếp theo: Đường vòng 6B (Bo phải 180°)', 'Junction cleared! Next: S-Curve 6B')
     }
 
-    // 6. Bài 6 — Đường vòng quanh co (Chữ S)
+    // 6. Bài 6B — Đường vòng quanh co (180° right hairpin entry at x < -42, exit right onto Southbound x ≈ -2.2!)
     if (!this.completed.has('s-curve')) {
-      if (x >= 1 && x <= 14 && z >= -28 && z <= -20) this.sCurveEntered = true
-      if (this.sCurveEntered && x >= 24 && z >= -4 && z <= 6) {
-        this.completeStation('s-curve', 'vertical-parking', 'Qua vòng Chữ S! Tiếp theo: Ghép xe dọc', 'S-Curve cleared! Next: Vertical Bay Parking')
+      if (x < -42 && z < -4 && z > -22) this.sCurveEntered = true
+      if (this.sCurveEntered && x > -9 && x < 2 && z > -15 && z < -4) {
+        this.completeStation('s-curve', 'vertical-parking', 'Qua vòng Chữ S 6B! Đi thẳng đèn đỏ vào Ghép dọc 7B', 'S-Curve 6B cleared! Go straight to Vertical Parking 7B')
       }
     }
 
-    // 7. Bài 7 — Ghép xe dọc vào nơi đỗ
+    // 7. Bài 7B — Ghép xe dọc vào nơi đỗ (Image 2 T-shaped bays!)
     if (!this.completed.has('vertical-parking')) {
       if (bayReading?.kind === 'vertical' && bayReading.fullyInside && absSpeed < 0.25) {
         this.verticalBayHold += dt
         if (this.verticalBayHold >= 0.5) {
           this.completed.add('vertical-parking')
           this.currentStation = 'rail-crossing'
-          this.lastEventVi = 'Bính boong! Đã nhận bài ghép dọc — Tiếp theo: Đường sắt'
+          this.lastEventVi = 'Bính boong! Đã nhận bài ghép dọc 7B — Tiếp theo: Đường sắt'
           this.lastEventEn = 'Vertical bay accepted! Next: Railway Crossing'
           this.voice?.announceBayAccepted('vertical')
         }
@@ -333,13 +333,13 @@ export class ExamScoring {
       }
     }
 
-    // 8. Bài 8 — Tạm dừng ở chỗ có đường sắt chạy qua (YELLOW B-pillar line at z = -10.5, WHITE front line at -12.95, heading -Z)
-    if (!this.completed.has('rail-crossing') && x > 53.5 && x < 63.5) {
-      if (z > -13.5 && z < -6.5 && absSpeed < 0.20) {
+    // 8. Bài 8 — Tạm dừng đường sắt (North straight z ∈ [-49, -39], heading -X, YELLOW B-pillar line x = -16.0)
+    if (!this.completed.has('rail-crossing') && z < -39 && z > -49) {
+      if (x > -19.0 && x < -12.0 && absSpeed < 0.20) {
         this.railStopHold += dt
         if (this.railStopHold >= 0.25) {
-          const bPillarZ = z - CAR_BPILLAR_OFFSET // heading -Z: local z=-0.05 sits at +0.05 in world Z
-          const overshoot = -10.5 - bPillarZ      // positive if B-pillar passed past -10.5 toward rails (-18)
+          const bPillarX = x - CAR_BPILLAR_OFFSET // heading -X: local -0.05 is +0.05 world X
+          const overshoot = -16.0 - bPillarX      // positive if B-pillar passed past -16.0 toward rails (-24.5)
           if (overshoot < -0.68) {
             this.deduct(5, 'rail-crossing', 'Dừng quá xa vạch vàng đường sắt', 'Stopped too far from railway yellow line')
           } else if (overshoot > 0.68) {
@@ -351,7 +351,7 @@ export class ExamScoring {
         }
       } else {
         this.railStopHold = 0
-        if (z <= -14.2 && z > -24) {
+        if (x <= -19.5 && x > -28) {
           this.deduct(5, 'rail-crossing', 'Không dừng xe trước đường sắt', 'Skipped railway stop')
           if (this.status === 'running') {
             this.completeStation('rail-crossing', 'speed-change', 'Tiếp theo: Tăng tốc đường bằng', 'Next: Straight Speed Change')
@@ -360,11 +360,11 @@ export class ExamScoring {
       }
     }
 
-    // 9. Bài 9 — Thay đổi số trên đường bằng (top straight z ∈ [-50, -39], x ∈ [-46, 42])
+    // 9. Bài 9 — Thay đổi số trên đường bằng (West straight heading +Z: x ∈ [-63, -53], z ∈ [-36, +34])
     if (!this.completed.has('speed-change') && isInSpeedChangeZone(x, z)) {
       this.speedZoneEntered = true
       if (speedKmh > this.speedZonePeakKmh) this.speedZonePeakKmh = speedKmh
-      if (this.speedZoneEntered && x <= -34) {
+      if (this.speedZoneEntered && z >= 25.5) {
         if (this.speedZonePeakKmh < 20) {
           this.deduct(5, 'speed-change', 'Không đạt tốc độ trên 20 km/h ở bài tăng tốc', 'Did not exceed 20 km/h in speed zone')
         }
@@ -372,19 +372,19 @@ export class ExamScoring {
           this.deduct(5, 'speed-change', 'Chưa giảm tốc độ dưới 20 km/h trước biển kết thúc', 'Did not slow below 20 km/h before end sign')
         }
         if (this.status === 'running') {
-          this.completeStation('speed-change', 'parallel-parking', 'Qua bài tăng tốc! Tiếp theo: Ghép xe ngang', 'Speed change cleared! Next: Parallel Parking')
+          this.completeStation('speed-change', 'parallel-parking', 'Qua bài tăng tốc! Tiếp theo: Ghép xe ngang 10B', 'Speed change cleared! Next: Parallel Parking 10B')
         }
       }
     }
 
-    // 10. Bài 10 — Ghép xe ngang vào nơi đỗ
+    // 10. Bài 10B — Ghép xe ngang vào nơi đỗ
     if (!this.completed.has('parallel-parking')) {
       if (bayReading?.kind === 'parallel' && bayReading.fullyInside && absSpeed < 0.25) {
         this.parallelBayHold += dt
         if (this.parallelBayHold >= 0.5) {
           this.completed.add('parallel-parking')
           this.currentStation = 'finish'
-          this.lastEventVi = 'Bính boong! Đã nhận bài ghép ngang — Tới đèn bật xi-nhan phải về KẾT THÚC'
+          this.lastEventVi = 'Bính boong! Đã nhận bài ghép ngang 10B — Tới đèn bật xi-nhan phải về KẾT THÚC'
           this.lastEventEn = 'Parallel bay accepted! Signal right at traffic light to FINISH'
           this.voice?.announceBayAccepted('parallel')
         }
@@ -393,8 +393,8 @@ export class ExamScoring {
       }
     }
 
-    // 11. Bài 11 — Kết thúc (cross x = -45.5 heading -X on Finish straight z ∈ [22, 30.5])
-    if (!this.completed.has('finish') && z > 22 && z < 30.5 && x <= -45.5 && (!hasPrev || this.prevX > -45.5)) {
+    // 11. Bài 11 — Kết thúc (Southbound Finish straight x ∈ [21.5, 30.5], heading +Z across z = +26.0)
+    if (!this.completed.has('finish') && x > 21.5 && x < 30.5 && z >= 26.0 && (!hasPrev || this.prevZ < 26.0)) {
       if (!state.rightIndicator) {
         this.deduct(5, 'finish', 'Không bật xi-nhan phải khi qua vạch kết thúc', 'No right turn signal at Finish line')
       }
@@ -403,10 +403,10 @@ export class ExamScoring {
         const passed = this.score >= PASS_THRESHOLD
         this.status = passed ? 'passed' : 'failed'
         this.lastEventVi = passed
-          ? `THI ĐẠT ${this.score}/100! Cua trái vòng về đậu trước nhà trường`
+          ? `THI ĐẠT ${this.score}/100! Cua trái trước Nhà điều hành về Xuất phát`
           : `THI TRƯỢT (${this.score}/100) · Đưa xe về bãi đỗ`
         this.lastEventEn = passed
-          ? `PASSED ${this.score}/100! Loop left back to the School House curb`
+          ? `PASSED ${this.score}/100! Turn left past Admin Hall back to Start`
           : `FAILED (${this.score}/100) · Return to staging area`
         this.voice?.announceResult(passed, this.score)
       }

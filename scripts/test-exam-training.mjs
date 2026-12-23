@@ -21,16 +21,13 @@ import {
 
 // 1. Hold-Angle Precision Steering
 const steer = new TrainingSteering()
-for (let i = 0; i < 60; i++) steer.update(1 / 60, 1, 0, true) // 1s holding Left
+for (let i = 0; i < 60; i++) steer.update(1 / 60, 1, 0, true)
 assert.ok(steer.target > 0.95, `expected near full left lock, got ${steer.target}`)
 const held = steer.target
-// Releasing key while stopped or creeping (< 8 km/h = 2.22 m/s) MUST hold exact angle!
 for (let i = 0; i < 120; i++) steer.update(1 / 60, 0, 1.2, true)
 assert.equal(steer.target, held, 'steering angle must stay held while creeping')
-// At road speed (> 8 km/h), gentle caster self-centers gradually
 for (let i = 0; i < 120; i++) steer.update(1 / 60, 0, 6.0, true)
 assert.ok(steer.target < held * 0.6, 'caster should gently center steering at road speed')
-// 1-tap Straighten returns cleanly to 0
 steer.fullLock('right')
 for (let i = 0; i < 60; i++) steer.update(1 / 60, 0, 0, true)
 assert.equal(steer.target, -1)
@@ -40,51 +37,45 @@ for (let i = 0; i < 60; i++) steer.update(1 / 60, 0, 0, true)
 assert.equal(steer.target, 0)
 assert.equal(formatSteeringTurns(0, 540, 'vi'), 'Thẳng lái')
 
-// 2. Calm B1 Creep & B2 Half-Clutch + Handbrake Physics on Vios/Corolla Spec
+// 2. Calm B1 Creep & B2 Half-Clutch + Handbrake Physics on Corolla/Vios Spec
 const physics = await VehiclePhysics.create(viosSpec)
 const state = new CarState()
 state.trainingMode = true
 state.steeringHoldMode = true
 state.transmission = 'B1'
-state.speedLimitKmh = 14
+state.speedLimitKmh = 15
 state.toggleEngine()
 for (let i = 0; i < 120; i++) state.update(1 / 60)
 assert.equal(state.engineRunning, true)
 
-// Reset engages handbrake -> car stays stationary
 physics.reset(state)
 assert.equal(state.handbrake, true)
 for (let i = 0; i < 60; i++) physics.update(1 / 60, state)
 assert.ok(Math.abs(state.speed) < 0.05, `handbrake should hold car still, got ${state.speed}`)
 
-// Release handbrake in D (B1) -> calm automatic creep ~3.5 km/h
 state.handbrake = false
 state.setGear('D')
 for (let i = 0; i < 240; i++) physics.update(1 / 60, state)
 const creepKmh = state.speed * 3.6
 assert.ok(creepKmh > 2.6 && creepKmh < 4.5, `expected calm B1 creep ~3.5 km/h, got ${creepKmh.toFixed(2)} km/h`)
 
-// Normal station throttle stays calmly capped around 14 km/h
 state.driveDemand = 1
 for (let i = 0; i < 360; i++) physics.update(1 / 60, state)
 const cappedKmh = state.speed * 3.6
-assert.ok(cappedKmh > 11.5 && cappedKmh < 15.5, `expected normal exam cap ~14 km/h, got ${cappedKmh.toFixed(2)} km/h`)
+assert.ok(cappedKmh > 12.0 && cappedKmh < 16.5, `expected normal exam cap ~15 km/h, got ${cappedKmh.toFixed(2)} km/h`)
 
-// Inside Bài 9 Speed Zone (limit lifted to 32 km/h), throttle accelerates easily past 20 km/h!
 state.speedLimitKmh = 32
 for (let i = 0; i < 300; i++) physics.update(1 / 60, state)
 const speedZoneKmh = state.speed * 3.6
 assert.ok(speedZoneKmh > 22, `expected Bài 9 throttle to exceed 20 km/h, got ${speedZoneKmh.toFixed(2)} km/h`)
 state.driveDemand = 0
 
-// Shift to R -> calm reverse creep (~2.9 km/h)
 physics.reset(state)
 state.handbrake = false
 state.setGear('R')
 for (let i = 0; i < 240; i++) physics.update(1 / 60, state)
 assert.ok(state.speed < -0.5 && state.speed > -1.2, `expected calm B1 reverse creep, got ${state.speed.toFixed(2)} m/s`)
 
-// B2 Manual: clutch pressed (0.95) prevents creep; half-clutch (0.45) creeps smoothly
 physics.reset(state)
 state.transmission = 'B2'
 state.handbrake = false
@@ -97,26 +88,26 @@ for (let i = 0; i < 240; i++) physics.update(1 / 60, state)
 assert.ok(state.speed > 0.45, `half-clutch should creep forward smoothly, got ${state.speed}`)
 physics.dispose()
 
-// 3. Exam Course Data, B-pillar lead, S-curve, full-width stop lines & Bay Helper
+// 3. Exam Course Data (Image 1 & Image 2 layout), Gentle Hill, 180° S-curve & Bay Helper
 assert.equal(examStations.length, 11)
 assert.equal(examParkingBays.length, 4)
 assert.equal(B_PILLAR_STOP_LEAD, 2.45)
-assert.ok(sCurveControlPoints.length >= 10, 'wide S-curve spline points should be defined')
+assert.ok(sCurveControlPoints.length >= 10, '180° right-loop S-curve spline points should be defined')
 assert.ok(examStopLines.every(sl => sl.width >= 7.0), 'all yellow stop lines must span full 2 lanes')
-assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10 exit traffic signal stop line must exist')
-assert.equal(smoothHillY(-10), 0)
-assert.equal(smoothHillY(10), 1.6)
-assert.equal(smoothHillY(30), 0)
-assert.equal(isInSpeedChangeZone(10, -44), true)
-assert.equal(isInSpeedChangeZone(10, 44), false)
+assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10B exit traffic signal stop line must exist')
+assert.equal(smoothHillY(10), 0)
+assert.equal(smoothHillY(-9), 1.35)
+assert.equal(smoothHillY(-28), 0)
+assert.equal(isInSpeedChangeZone(-58, 0), true)
+assert.equal(isInSpeedChangeZone(58, 0), false)
 
 const vBay = examParkingBays[0]
 const centered = evaluateNearestBay(new Vector3(vBay.cx, 0, vBay.cz), vBay.yaw)
 assert.ok(centered && centered.fullyInside, `centered car should be inside vertical bay: ${JSON.stringify(centered)}`)
-const overLine = evaluateNearestBay(new Vector3(vBay.cx, 0, vBay.cz + 1.0), vBay.yaw)
+const overLine = evaluateNearestBay(new Vector3(vBay.cx + 1.0, 0, vBay.cz), vBay.yaw)
 assert.ok(overLine && !overLine.fullyInside, `offset car should detect crossing line: ${JSON.stringify(overLine)}`)
 
-// 4. 100-Point Vietnam B1/B2 Exam Scoring Engine
+// 4. 100-Point Vietnam B1/B2 Exam Scoring Engine (Image 1 coordinates)
 const events = []
 const mockVoice = {
   muted: false,
@@ -139,60 +130,60 @@ assert.equal(scorer.score, 100)
 assert.equal(scorer.status, 'running')
 assert.ok(events.includes('start'))
 
-// Bài 1: Crossing start WITHOUT left indicator -> -5 pts
+// Bài 1: Crossing start WITHOUT left indicator -> -5 pts (East straight heading -Z across z = +36)
 car.speed = 1.0
-scorer.update(0.1, new Vector3(-47, 0, 45.8), Math.PI / 2, car, 'G')
-scorer.update(0.1, new Vector3(-45.2, 0, 45.8), Math.PI / 2, car, 'G')
+scorer.update(0.1, new Vector3(59.8, 0, 37.5), Math.PI, car, 'G')
+scorer.update(0.1, new Vector3(59.8, 0, 35.0), Math.PI, car, 'G')
 assert.equal(scorer.score, 95, 'missing left signal at Start should deduct 5 pts')
 assert.equal(scorer.currentStation, 'pedestrian')
 
-// Bài 2: Aligning B-pillar directly over YELLOW line (x = -30.5) -> clean 0-deduction stop!
+// Bài 2: Aligning B-pillar directly over YELLOW line (z = +22.0) -> clean 0-deduction stop!
 car.speed = 0
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(-30.45, 0, 45.8), Math.PI / 2, car, 'G')
+  scorer.update(0.1, new Vector3(59.8, 0, 21.95), Math.PI, car, 'G')
 }
-assert.equal(scorer.score, 95, 'B-pillar stop over yellow line -30.5 must pass Bài 2 with 0 deduction')
+assert.equal(scorer.score, 95, 'B-pillar stop over yellow line +22.0 must pass Bài 2 with 0 deduction')
 assert.equal(scorer.currentStation, 'hill-start')
 
-// Bài 3: Clean stop with B-pillar directly over hill YELLOW line (x = 0.0) then climb over crest
+// Bài 3: Clean stop with B-pillar directly over hill YELLOW line (z = +1.0) then climb over crest (-6.5)
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(0.05, smoothHillY(0.05), 45.8), Math.PI / 2, car, 'G')
+  scorer.update(0.1, new Vector3(59.8, smoothHillY(0.95), 0.95), Math.PI, car, 'G')
 }
 car.speed = 1.2
-scorer.update(0.1, new Vector3(8.0, 1.6, 45.8), Math.PI / 2, car, 'G')
-assert.equal(scorer.score, 95, 'clean hill stop over yellow line 0.0 and climb should keep 95 pts')
+scorer.update(0.1, new Vector3(59.8, 1.35, -7.5), Math.PI, car, 'G')
+assert.equal(scorer.score, 95, 'clean hill stop over yellow line +1.0 and climb should keep 95 pts')
 assert.equal(scorer.currentStation, 'wheel-track-z')
 
-// Bài 5 / Bài 10 exit: Running red light at Bài 10 exit (-14.2, 14.0) -> -10 pts
-scorer.update(0.1, new Vector3(-15.0, 0, 14.0), Math.PI / 2, car, 'R')
-scorer.update(0.1, new Vector3(-13.8, 0, 14.0), Math.PI / 2, car, 'R')
-assert.equal(scorer.score, 85, 'running Bài 10 exit red light should deduct 10 pts')
+// Bài 10B exit: Running red light at (10.8, 11.2) heading -Z -> -10 pts
+scorer.update(0.1, new Vector3(10.8, 0, 12.2), Math.PI, car, 'R')
+scorer.update(0.1, new Vector3(10.8, 0, 10.6), Math.PI, car, 'R')
+assert.equal(scorer.score, 85, 'running Bài 10B exit red light should deduct 10 pts')
 
-// Bài 7: Parking centered inside vertical bay for 0.6s -> accepted!
+// Bài 7B: Parking centered inside vertical bay for 0.6s -> accepted!
 car.speed = 0
 for (let i = 0; i < 7; i++) {
   scorer.update(0.1, new Vector3(vBay.cx, 0, vBay.cz), vBay.yaw, car, 'G', centered)
 }
 assert.ok(events.includes('bay:vertical'), 'centered vertical bay stop should trigger bay acceptance')
 
-// Bài 8: Aligning B-pillar directly over railway YELLOW line (z = -10.5) -> clean 0-deduction stop!
+// Bài 8: Aligning B-pillar directly over railway YELLOW line (x = -16.0) -> clean 0-deduction stop!
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(59.8, 0, -10.55), Math.PI, car, 'G')
+  scorer.update(0.1, new Vector3(-16.05, 0, -45.5), -Math.PI / 2, car, 'G')
 }
-assert.equal(scorer.score, 85, 'clean railway stop over yellow line -10.5 should keep 85 pts')
+assert.equal(scorer.score, 85, 'clean railway stop over yellow line -16.0 should keep 85 pts')
 
-// Bài 9: Accelerating to 25 km/h then slowing to 14 km/h before x = -34 -> clean!
+// Bài 9: Accelerating to 25 km/h then slowing to 14 km/h before z = +26 -> clean!
 car.speed = 25 / 3.6
-scorer.update(0.1, new Vector3(0, 0, -45.8), -Math.PI / 2, car, 'G')
+scorer.update(0.1, new Vector3(-59.5, 0, 0), 0, car, 'G')
 car.speed = 14 / 3.6
-scorer.update(0.1, new Vector3(-35, 0, -45.8), -Math.PI / 2, car, 'G')
+scorer.update(0.1, new Vector3(-59.5, 0, 26.0), 0, car, 'G')
 assert.equal(scorer.score, 85, 'proper Bài 9 acceleration & slowdown should keep 85 pts')
 
-// Bài 11: Crossing Finish with right signal active -> PASSED with 85/100!
+// Bài 11: Crossing Finish (z = +26 heading +Z) with right signal active -> PASSED with 85/100!
 car.toggleIndicator('right')
 car.speed = 1.5
-scorer.update(0.1, new Vector3(-44.0, 0, 26.0), -Math.PI / 2, car, 'G')
-scorer.update(0.1, new Vector3(-46.0, 0, 26.0), -Math.PI / 2, car, 'G')
+scorer.update(0.1, new Vector3(25.2, 0, 24.5), 0, car, 'G')
+scorer.update(0.1, new Vector3(25.2, 0, 26.8), 0, car, 'G')
 assert.equal(scorer.status, 'passed')
 assert.equal(scorer.score, 85)
 assert.ok(events.includes('PASS:85'))
@@ -200,9 +191,9 @@ assert.ok(events.includes('PASS:85'))
 // Hill rollback > 50cm test -> immediate FAIL!
 const rollbackScorer = new ExamScoring(mockVoice)
 rollbackScorer.startExam()
-rollbackScorer.update(0.1, new Vector3(-2.0, smoothHillY(-2.0), 45.8), Math.PI / 2, car, 'G')
-rollbackScorer.update(0.1, new Vector3(-2.7, smoothHillY(-2.7), 45.8), Math.PI / 2, car, 'G')
-assert.equal(rollbackScorer.status, 'failed', 'rolling back > 50cm on 10% hill must immediately fail exam')
+rollbackScorer.update(0.1, new Vector3(59.8, smoothHillY(2.0), 2.0), Math.PI, car, 'G')
+rollbackScorer.update(0.1, new Vector3(59.8, smoothHillY(2.7), 2.7), Math.PI, car, 'G')
+assert.equal(rollbackScorer.status, 'failed', 'rolling back > 50cm on hill must immediately fail exam')
 
 // 5. Full 11-Station Autonomous Exam Demo ("Mô Phỏng") in Real Rapier 3D Physics -> 100/100 PASS!
 const demoPhysics = await VehiclePhysics.create(viosSpec)
@@ -210,12 +201,12 @@ const hillSteps = 40
 const hillVerts = []
 const hillIdx = []
 for (let i = 0; i <= hillSteps; i++) {
-  const x = -10 + (40 * i) / hillSteps
-  const y = smoothHillY(x)
-  hillVerts.push(x, y, 44 + 3.8, x, y, 44 - 3.8)
+  const z = 10 - (38 * i) / hillSteps
+  const y = smoothHillY(z)
+  hillVerts.push(58 - 3.8, y, z, 58 + 3.8, y, z)
   if (i < hillSteps) {
     const k = i * 2
-    hillIdx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
+    hillIdx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
   }
 }
 demoPhysics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(hillVerts), new Uint32Array(hillIdx)).setFriction(0.95))
@@ -256,6 +247,32 @@ assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoS
 assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score}`)
 assert.equal(demoScorer.completed.size, 11, `Auto-Demo must complete all 11 stations, got ${demoScorer.completed.size}`)
 assert.ok(demoSec < 420, `Auto-Demo should finish briskly well under 18 min, took ${Math.round(demoSec)}s`)
+
+// 6. Human-like Adaptive Bay Self-Correction Test (deliberately crooked & tight on left side of vertical-1!)
+demoPhysics.reset(demoCar, {
+  position: new Vector3(-32.38, 0.05, 36.4),
+  rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI - 0.24),
+})
+demoDriver.startAtBay('vertical', demoCar)
+let triggeredAdjust = false
+let fixedInside = false
+for (let step = 0; step < 60 * 30; step++) {
+  const t = demoPhysics.body.translation()
+  const r = demoPhysics.body.rotation()
+  pos.set(t.x, t.y, t.z)
+  quat.set(r.x, r.y, r.z, r.w)
+  euler.setFromQuaternion(quat, 'YXZ')
+  const bay = evaluateNearestBay(pos, euler.y)
+  demoCar.speedLimitKmh = 15
+  demoPhysics.update(1 / 60, demoCar, dt => demoDriver.step(dt, pos, euler.y, demoCar, 'G', bay))
+  if (demoDriver.isSelfCorrecting) triggeredAdjust = true
+  if (bay?.kind === 'vertical' && bay.fullyInside) {
+    fixedInside = true
+    break
+  }
+}
+assert.equal(triggeredAdjust, true, 'Demo driver must detect tight/crooked bay and trigger human forward adjustment')
+assert.equal(fixedInside, true, 'Demo driver must successfully pull forward, straighten, and park cleanly inside bay')
 demoPhysics.dispose()
 
-console.log(`PASS B1/B2 training physics, 11 stations, 100-point ExamScoring & full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100)`)
+console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

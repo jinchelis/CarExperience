@@ -15,6 +15,10 @@ export class DrivingInput {
   private virtualBrake = 0
   private virtualClutch?: number
   onQuickLook?: (preset: 'front' | 'left-bpillar' | 'right-mirror') => void
+  /** When true, W/S and ArrowUp/Down adjust the cockpit seat instead of driving/shifting! */
+  seatAdjustMode = false
+  onSeatAdjust?: (axis: 'forward' | 'height', delta: -1 | 1) => void
+  onExitSeatAdjust?: () => void
 
   constructor(state: CarState, recover?: () => void, cruise?: Pick<AutoCruise, 'toggle' | 'stop'>) {
     this.state = state
@@ -71,6 +75,17 @@ export class DrivingInput {
 
   private down = (e: KeyboardEvent) => {
     if (isEditingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+    if (this.seatAdjustMode) {
+      if (e.code === 'Escape') {
+        e.preventDefault()
+        this.onExitSeatAdjust?.()
+        return
+      }
+      if (e.code === 'KeyW') { e.preventDefault(); this.onSeatAdjust?.('forward', 1); return }
+      if (e.code === 'KeyS') { e.preventDefault(); this.onSeatAdjust?.('forward', -1); return }
+      if (e.code === 'ArrowUp') { e.preventDefault(); this.onSeatAdjust?.('height', 1); return }
+      if (e.code === 'ArrowDown') { e.preventDefault(); this.onSeatAdjust?.('height', -1); return }
+    }
     if (e.code === 'KeyT' && this.recover) {
       e.preventDefault()
       if (!e.repeat) this.recoverHere()

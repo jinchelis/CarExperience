@@ -23,7 +23,8 @@ export interface TrainingPanelActions {
   setSteeringDirect(value: number): void
   setVirtualPedals(throttle: number, brake: number): void
   toggleMirrorDip(): void
-  quickLook(preset: 'front' | 'left-bpillar' | 'right-mirror'): void
+  toggleSeatAdjust(): boolean
+  adjustSeat(axis: 'forward' | 'height', delta: -1 | 1): void
   switchExperienceMode(): void
 }
 
@@ -37,8 +38,8 @@ const labels = {
     lockRight: 'Hết phải',
     virtualWheel: 'Vô lăng',
     mirrorDip: 'Cụp gương',
-    lookBPillar: 'Cột B (Z)',
-    lookRightMirror: 'Gương P (V)',
+    seatAdjust: 'Chỉnh ghế',
+    seatHint: 'W/S: Tiến/Lùi · ↑/↓: Cao/Thấp · Esc xong',
     clutch: 'Chân côn (B2)',
     halfClutch: 'Nửa côn',
     pedalBrake: 'PHANH',
@@ -84,8 +85,8 @@ const labels = {
     lockRight: 'Full Right',
     virtualWheel: 'Wheel',
     mirrorDip: 'Dip Mirrors',
-    lookBPillar: 'B-Pillar (Z)',
-    lookRightMirror: 'R-Mirror (V)',
+    seatAdjust: 'Seat',
+    seatHint: 'W/S: Fwd/Back · ↑/↓: Up/Down · Esc done',
     clutch: 'Clutch (B2)',
     halfClutch: 'Half-Clutch',
     pedalBrake: 'BRAKE',
@@ -142,6 +143,9 @@ export class TrainingPanel {
   private readonly steerFill: HTMLElement
   private readonly holdBtn: HTMLButtonElement
   private readonly mirrorBtn: HTMLButtonElement
+  private readonly seatBtn: HTMLButtonElement
+  private readonly seatPopover: HTMLElement
+  private readonly seatHintEl: HTMLElement
   private readonly wheelToggleBtn: HTMLButtonElement
   private readonly handbrakeBtn: HTMLButtonElement
   private readonly b1Btn: HTMLButtonElement
@@ -220,11 +224,17 @@ export class TrainingPanel {
         <div class="training-station-row">
           <select class="training-station-select" aria-label="Exam station"></select>
           <button type="button" class="training-chip mirror-dip-btn" aria-pressed="false"></button>
-          <button type="button" class="training-chip look-bpillar-btn"></button>
-          <button type="button" class="training-chip look-right-btn"></button>
           <button type="button" class="training-chip traffic-toggle-btn" aria-pressed="true"></button>
           <button type="button" class="training-chip wheel-toggle-btn" aria-pressed="${this.virtualOpen}"></button>
+          <button type="button" class="training-chip seat-adjust-btn" aria-pressed="false"></button>
           <button type="button" class="training-chip switch-scenic-btn"></button>
+        </div>
+        <div class="seat-popover" hidden>
+          <button type="button" class="seat-step-btn" data-seat="forward:1">W Tiến</button>
+          <button type="button" class="seat-step-btn" data-seat="forward:-1">S Lùi</button>
+          <button type="button" class="seat-step-btn" data-seat="height:1">↑ Cao</button>
+          <button type="button" class="seat-step-btn" data-seat="height:-1">↓ Thấp</button>
+          <span class="seat-hint"></span>
         </div>
         <div class="training-tip">
           <strong class="training-tip-title"></strong>
@@ -303,6 +313,9 @@ export class TrainingPanel {
     this.steerFill = this.root.querySelector('.steer-bar-fill')!
     this.holdBtn = this.root.querySelector('.hold-steer-btn')!
     this.mirrorBtn = this.root.querySelector('.mirror-dip-btn')!
+    this.seatBtn = this.root.querySelector('.seat-adjust-btn')!
+    this.seatPopover = this.root.querySelector('.seat-popover')!
+    this.seatHintEl = this.root.querySelector('.seat-hint')!
     this.wheelToggleBtn = this.root.querySelector('.wheel-toggle-btn')!
     this.handbrakeBtn = this.root.querySelector('.handbrake-btn')!
     this.b1Btn = this.root.querySelector('[data-trans="B1"]')!
@@ -357,14 +370,18 @@ export class TrainingPanel {
       this.actions.selectStation(id)
     }
     this.mirrorBtn.onclick = () => this.actions.toggleMirrorDip()
-    const bindGlance = (selector: string, preset: 'left-bpillar' | 'right-mirror') => {
-      const btn = this.root.querySelector<HTMLButtonElement>(selector)!
-      btn.addEventListener('pointerdown', () => this.actions.quickLook(preset))
-      btn.addEventListener('pointerup', () => this.actions.quickLook('front'))
-      btn.addEventListener('pointerleave', () => this.actions.quickLook('front'))
+    this.seatBtn.onclick = () => {
+      const open = this.actions.toggleSeatAdjust()
+      this.setSeatAdjustOpen(open)
     }
-    bindGlance('.look-bpillar-btn', 'left-bpillar')
-    bindGlance('.look-right-btn', 'right-mirror')
+    this.root.querySelectorAll<HTMLButtonElement>('.seat-step-btn').forEach(btn => {
+      btn.onclick = () => {
+        const [axis, dir] = (btn.dataset.seat ?? '').split(':')
+        if ((axis === 'forward' || axis === 'height') && (dir === '1' || dir === '-1')) {
+          this.actions.adjustSeat(axis, Number(dir) as -1 | 1)
+        }
+      }
+    })
     this.wheelToggleBtn.onclick = () => {
       this.virtualOpen = !this.virtualOpen
       this.virtualDeck.hidden = !this.virtualOpen
@@ -449,6 +466,11 @@ export class TrainingPanel {
     hook(this.brakeBtn, 'brake')
   }
 
+  setSeatAdjustOpen(open: boolean) {
+    this.seatBtn.setAttribute('aria-pressed', String(open))
+    this.seatPopover.hidden = !open
+  }
+
   setVisible(visible: boolean) {
     this.root.dataset.visible = String(visible)
   }
@@ -463,8 +485,8 @@ export class TrainingPanel {
     this.stationSelect.value = this.activeStation
     this.stationSelect.setAttribute('aria-label', t.station)
     this.mirrorBtn.textContent = t.mirrorDip
-    this.root.querySelector<HTMLElement>('.look-bpillar-btn')!.textContent = t.lookBPillar
-    this.root.querySelector<HTMLElement>('.look-right-btn')!.textContent = t.lookRightMirror
+    this.seatBtn.textContent = t.seatAdjust
+    this.seatHintEl.textContent = t.seatHint
     this.trafficBtn.textContent = t.trafficCars
     this.trafficBtn.setAttribute('aria-pressed', String(this.trafficEnabled))
     this.unstickBtn.title = t.unstickTitle

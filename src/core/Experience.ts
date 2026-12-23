@@ -286,6 +286,8 @@ export class Experience {
     this.engineInput = new EngineInput(this.carState)
     this.drivingInput = new DrivingInput(this.carState, this.recoverExamHere)
     this.drivingInput.onQuickLook = preset => this.cameras?.setCockpitLook(preset)
+    this.drivingInput.onSeatAdjust = (axis, delta) => this.adjustExamSeat(axis, delta)
+    this.drivingInput.onExitSeatAdjust = () => this.setExamSeatAdjustMode(false)
 
     const miniature = new MiniatureCamera()
     miniature.settings.distance = 22
@@ -306,6 +308,18 @@ export class Experience {
     this.cameras.setPlayerMode('chase', true)
     this.cameras.inputBlocked = () => this.preStart.blocksDrivingInput
     this.cameras.setLanguage(this.language)
+
+    // Restore saved driver seat preference if user adjusted it previously
+    try {
+      const saved = localStorage.getItem('exam-seat-pos')
+      if (saved) {
+        const parsed = JSON.parse(saved) as { y?: number; z?: number }
+        if (typeof parsed.y === 'number' && typeof parsed.z === 'number') {
+          this.practiceRig.cockpitEye.set(0.345, Math.max(1.08, Math.min(1.26, parsed.y)), Math.max(-0.10, Math.min(0.24, parsed.z)))
+          this.cameras.eye.copy(this.practiceRig.cockpitEye)
+        }
+      }
+    } catch { /* ignore storage errors */ }
 
     this.trainingPanel = new TrainingPanel(this.container, this.language, {
       selectStation: id => this.teleportToStation(id),
@@ -343,7 +357,8 @@ export class Experience {
       setSteeringDirect: value => { this.drivingInput?.setSteeringDirect(value) },
       setVirtualPedals: (throttle, brake) => { this.drivingInput?.setVirtualPedals(throttle, brake) },
       toggleMirrorDip: () => this.toggleExamMirrorDip(),
-      quickLook: preset => this.cameras?.setCockpitLook(preset),
+      toggleSeatAdjust: () => this.setExamSeatAdjustMode(!(this.drivingInput?.seatAdjustMode ?? false)),
+      adjustSeat: (axis, delta) => this.adjustExamSeat(axis, delta),
       switchExperienceMode: () => this.navigateToMode('scenic'),
     })
 
@@ -479,6 +494,37 @@ export class Experience {
 
     this.overlay.ready(size, summary.nodeCount, summary.meshCount)
     console.info('SLS AMG Scenic Mode ready (X/Y/Z):', size.toArray())
+  }
+
+  private setExamSeatAdjustMode(open: boolean): boolean {
+    if (!this.drivingInput) return false
+    this.drivingInput.seatAdjustMode = open
+    this.trainingPanel?.setSeatAdjustOpen(open)
+    if (open) {
+      this.cameras?.setPlayerMode('cockpit')
+      this.overlay.showToast(
+        this.language === 'vi'
+          ? 'Chỉnh ghế: W/S (tiến/lùi) · ↑/↓ (cao/thấp) · Esc hoặc bấm lại để xong'
+          : 'Seat Adjust: W/S (fwd/back) · ↑/↓ (up/down) · Esc to finish',
+      )
+    } else {
+      this.overlay.showToast(this.language === 'vi' ? 'Đã lưu vị trí ghế lái' : 'Driver seat saved')
+    }
+    return open
+  }
+
+  private adjustExamSeat(axis: 'forward' | 'height', delta: -1 | 1) {
+    if (!this.practiceRig || !this.cameras) return
+    const eye = this.practiceRig.cockpitEye
+    if (axis === 'forward') {
+      eye.z = Math.max(-0.10, Math.min(0.24, Number((eye.z + delta * 0.025).toFixed(3))))
+    } else {
+      eye.y = Math.max(1.08, Math.min(1.26, Number((eye.y + delta * 0.015).toFixed(3))))
+    }
+    this.cameras.eye.copy(eye)
+    try {
+      localStorage.setItem('exam-seat-pos', JSON.stringify({ y: eye.y, z: eye.z }))
+    } catch { /* ignore storage errors */ }
   }
 
   private toggleExamMirrorDip() {

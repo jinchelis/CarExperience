@@ -231,6 +231,19 @@ export class CameraManager {
   }
   resize(aspect: number) { this.cockpit.aspect = aspect; this.cockpit.updateProjectionMatrix(); this.miniature.resize(aspect) }
   resetLook() { this.targetYaw = this.yaw = 0; this.targetPitch = this.pitch = MathUtils.degToRad(-5) }
+  /** Smooth cockpit glance presets for B-pillar / wing-mirror parking sightlines. */
+  setCockpitLook(preset: 'front' | 'left-bpillar' | 'right-mirror') {
+    if (preset === 'front') {
+      this.targetYaw = 0
+      this.targetPitch = MathUtils.degToRad(-5)
+    } else if (preset === 'left-bpillar') {
+      this.targetYaw = MathUtils.degToRad(76)
+      this.targetPitch = MathUtils.degToRad(-9)
+    } else {
+      this.targetYaw = MathUtils.degToRad(-38)
+      this.targetPitch = MathUtils.degToRad(-9)
+    }
+  }
   update(delta: number) {
     if (this.pendingMode || this.fadeOpacity > 0) {
       const step = Math.min(delta, .1) / .11

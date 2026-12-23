@@ -15,6 +15,7 @@ export interface TrainingPanelActions {
   setSteeringDirect(value: number): void
   setVirtualPedals(throttle: number, brake: number): void
   toggleMirrorDip(): void
+  quickLook(preset: 'front' | 'left-bpillar' | 'right-mirror'): void
   switchExperienceMode(): void
 }
 
@@ -28,6 +29,8 @@ const labels = {
     lockRight: 'Hết phải',
     virtualWheel: 'Vô lăng ảo',
     mirrorDip: 'Cụp gương lùi',
+    lookBPillar: 'Cột B (Z)',
+    lookRightMirror: 'Gương phải (V)',
     clutch: 'Chân côn (B2)',
     halfClutch: 'Nửa côn',
     pedalBrake: 'PHANH',
@@ -53,6 +56,8 @@ const labels = {
     lockRight: 'Full Right',
     virtualWheel: 'Virtual Wheel',
     mirrorDip: 'Dip Mirrors',
+    lookBPillar: 'B-Pillar (Z)',
+    lookRightMirror: 'Right Mirror (V)',
     clutch: 'Clutch (B2)',
     halfClutch: 'Half-Clutch',
     pedalBrake: 'BRAKE',
@@ -128,6 +133,8 @@ export class TrainingPanel {
         <div class="training-station-row">
           <select class="training-station-select" aria-label="Exam station"></select>
           <button type="button" class="training-chip mirror-dip-btn" aria-pressed="false"></button>
+          <button type="button" class="training-chip look-bpillar-btn"></button>
+          <button type="button" class="training-chip look-right-btn"></button>
           <button type="button" class="training-chip wheel-toggle-btn" aria-pressed="${this.virtualOpen}"></button>
           <button type="button" class="training-chip switch-scenic-btn"></button>
         </div>
@@ -230,6 +237,14 @@ export class TrainingPanel {
       this.actions.selectStation(id)
     }
     this.mirrorBtn.onclick = () => this.actions.toggleMirrorDip()
+    const bindGlance = (selector: string, preset: 'left-bpillar' | 'right-mirror') => {
+      const btn = this.root.querySelector<HTMLButtonElement>(selector)!
+      btn.addEventListener('pointerdown', () => this.actions.quickLook(preset))
+      btn.addEventListener('pointerup', () => this.actions.quickLook('front'))
+      btn.addEventListener('pointerleave', () => this.actions.quickLook('front'))
+    }
+    bindGlance('.look-bpillar-btn', 'left-bpillar')
+    bindGlance('.look-right-btn', 'right-mirror')
     this.wheelToggleBtn.onclick = () => {
       this.virtualOpen = !this.virtualOpen
       this.virtualDeck.hidden = !this.virtualOpen
@@ -328,6 +343,8 @@ export class TrainingPanel {
     this.stationSelect.value = this.activeStation
     this.stationSelect.setAttribute('aria-label', t.station)
     this.mirrorBtn.textContent = t.mirrorDip
+    this.root.querySelector<HTMLElement>('.look-bpillar-btn')!.textContent = t.lookBPillar
+    this.root.querySelector<HTMLElement>('.look-right-btn')!.textContent = t.lookRightMirror
     this.wheelToggleBtn.textContent = t.virtualWheel
     this.root.querySelector<HTMLElement>('.switch-scenic-btn')!.textContent = t.switchScenic
     this.root.querySelector<HTMLElement>('[data-lock="left"]')!.textContent = `⟲ ${t.lockLeft}`

@@ -114,12 +114,15 @@ export class Experience {
     this.studio = new SceneManager(this.renderer)
 
     if (this.mode === 'exam') {
+      document.title = 'Sân Sát Hạch Hạng B1/B2 — Toyota Corolla E180'
       this.carState.trainingMode = true
       this.carState.steeringHoldMode = true
       this.carState.transmission = 'B1'
       this.carState.setGear('D')
       this.carState.handbrake = true
       this.carState.speedLimitKmh = 22
+    } else {
+      document.title = 'Mercedes-Benz SLS AMG — Sakura Canal Diorama'
     }
 
     this.overlay = new Overlay(container, this.language, {
@@ -142,10 +145,12 @@ export class Experience {
       hazards: () => { this.carState.toggleHazards() },
       language: lang => this.setLanguage(lang),
       replayIntro: () => {
-        this.cameras?.setPlayerMode('miniature')
+        this.cameras?.setPlayerMode(this.mode === 'exam' ? 'chase' : 'miniature')
         this.preStart.replay()
       },
       switchMode: () => this.navigateToMode(this.mode === 'exam' ? 'scenic' : 'exam'),
+      toggleHandbrake: () => { this.carState.toggleHandbrake() },
+      toggleMirrorDip: () => this.toggleExamMirrorDip(),
     })
     this.overlay.setExperienceMode(this.mode)
 
@@ -244,8 +249,7 @@ export class Experience {
     if (this.disposed) { this.physics.dispose(); return }
 
     this.examGrounds = new ExamGrounds()
-    this.weather = new RainWeather(this.examGrounds.materials.road)
-    this.studio.scene.add(this.examGrounds.root, this.weather.mesh)
+    this.studio.scene.add(this.examGrounds.root)
     this.examGrounds.installPhysics(this.physics)
 
     this.physics.reset(this.carState, this.examGrounds.getStationPose('start'))
@@ -256,6 +260,7 @@ export class Experience {
     this.vehicleInput = new VehicleInput(this.carState)
     this.engineInput = new EngineInput(this.carState)
     this.drivingInput = new DrivingInput(this.carState, this.recoverExamHere)
+    this.drivingInput.onQuickLook = preset => this.cameras?.setCockpitLook(preset)
 
     const miniature = new MiniatureCamera()
     miniature.settings.distance = 22
@@ -291,16 +296,8 @@ export class Experience {
       fullLock: side => { this.drivingInput?.fullLock(side) },
       setSteeringDirect: value => { this.drivingInput?.setSteeringDirect(value) },
       setVirtualPedals: (throttle, brake) => { this.drivingInput?.setVirtualPedals(throttle, brake) },
-      toggleMirrorDip: () => {
-        if (!this.practiceRig) return
-        this.practiceRig.mirrors.parkingDip = !this.practiceRig.mirrors.parkingDip
-        const on = this.practiceRig.mirrors.parkingDip
-        this.overlay.showToast(
-          this.language === 'vi'
-            ? (on ? 'Gương chiếu hậu · Đã cụp nhìn bánh sau' : 'Gương chiếu hậu · Góc nhìn bình thường')
-            : (on ? 'Side Mirrors · Dipped for Bay Parking' : 'Side Mirrors · Normal Angle'),
-        )
-      },
+      toggleMirrorDip: () => this.toggleExamMirrorDip(),
+      quickLook: preset => this.cameras?.setCockpitLook(preset),
       switchExperienceMode: () => this.navigateToMode('scenic'),
     })
 
@@ -438,6 +435,17 @@ export class Experience {
     console.info('SLS AMG Scenic Mode ready (X/Y/Z):', size.toArray())
   }
 
+  private toggleExamMirrorDip() {
+    if (!this.practiceRig) return
+    this.practiceRig.mirrors.parkingDip = !this.practiceRig.mirrors.parkingDip
+    const on = this.practiceRig.mirrors.parkingDip
+    this.overlay.showToast(
+      this.language === 'vi'
+        ? (on ? 'Gương chiếu hậu · Đã cụp nhìn bánh sau' : 'Gương chiếu hậu · Góc nhìn bình thường')
+        : (on ? 'Side Mirrors · Dipped for Bay Parking' : 'Side Mirrors · Normal Angle'),
+    )
+  }
+
   private teleportToStation(id: ExamStationId) {
     if (!this.physics || !this.examGrounds) return
     this.currentStation = id
@@ -540,7 +548,6 @@ export class Experience {
 
     this.studio.update(this.studio.vehicle.position, overviewDist, delta, this.weather?.amount ?? 0, this.weather?.cloudAmount ?? 0)
     this.world?.setNightLighting(this.studio.nightBlend, this.studio.duskBlend, this.weather?.amount ?? 0)
-    this.examGrounds?.setNightLighting(this.studio.nightBlend)
     this.carState.setEnvironmentHeadlights(this.studio.headlightsRequested)
     this.carState.setEnvironmentWipers(this.weather?.wipersRequested ? 'LOW' : 'OFF')
 

@@ -1521,7 +1521,15 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   color: var(--accent);
 }
 
-/* Hide scenic-only Auto Cruise & Route dropdown when in Exam Mode */
+/* Hide Day/Dusk/Night preview & Atmosphere icon in Exam Mode; keep Exam HUD clean and fast */
+.prestart[data-exp-mode="exam"] .prestart-moods,
+.prestart[data-exp-mode="exam"] .prestart-dot,
+.hud[data-exp-mode="exam"] [data-popover="atmosphere"],
+.hud[data-exp-mode="exam"] [data-panel="atmosphere"],
+.hud[data-exp-mode="exam"] .scenic-only-chip,
+.hud[data-exp-mode="scenic"] .exam-only-chip,
+.help-backdrop[data-exp-mode="exam"] .scenic-only-row,
+.help-backdrop[data-exp-mode="scenic"] .exam-only-row,
 .hud[data-exp-mode="exam"] .route-select-wrap,
 .hud[data-exp-mode="exam"] .chip-divider,
 .hud[data-exp-mode="exam"] .route-next-badge,

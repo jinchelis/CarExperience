@@ -29,6 +29,8 @@ export interface OverlayActions {
   language(lang: Language): void
   replayIntro(): void
   switchMode(): void
+  toggleHandbrake(): void
+  toggleMirrorDip(): void
 }
 
 type PopoverId = 'atmosphere' | 'radio' | 'vehicle' | 'help'
@@ -155,6 +157,7 @@ export class Overlay {
             </label>
           </div>
           <span class="route-next-badge" hidden></span>
+          <div class="hud-toast" role="status" aria-live="polite"></div>
         </div>
 
         <div class="hud-top-center">
@@ -163,7 +166,6 @@ export class Overlay {
             <span class="nav-text" role="status"></span>
             <span class="nav-metric"></span>
           </button>
-          <div class="hud-toast" role="status" aria-live="polite"></div>
         </div>
 
         <div class="hud-top-right">
@@ -246,10 +248,13 @@ export class Overlay {
               <button type="button" class="veh-chip" data-veh="hazards" aria-pressed="false"><span data-i18n="hazards"></span><kbd>H</kbd></button>
               <button type="button" class="veh-chip" data-veh="leftSignal" aria-pressed="false"><span data-i18n="leftSignal"></span><kbd>Q</kbd></button>
               <button type="button" class="veh-chip" data-veh="rightSignal" aria-pressed="false"><span data-i18n="rightSignal"></span><kbd>R</kbd></button>
-              <button type="button" class="veh-chip" data-veh="leftDoor" aria-pressed="false"><span data-i18n="leftDoor"></span><kbd>Z</kbd></button>
-              <button type="button" class="veh-chip" data-veh="rightDoor" aria-pressed="false"><span data-i18n="rightDoor"></span><kbd>V</kbd></button>
-              <button type="button" class="veh-chip" data-veh="hood" aria-pressed="false"><span data-i18n="hood"></span><kbd>B</kbd></button>
-              <button type="button" class="veh-chip" data-veh="trunk" aria-pressed="false"><span data-i18n="trunk"></span><kbd>N</kbd></button>
+              <button type="button" class="veh-chip exam-only-chip" data-veh-exam="lights" aria-pressed="false"><span data-i18n="headlights"></span><kbd>L</kbd></button>
+              <button type="button" class="veh-chip exam-only-chip" data-veh-exam="handbrake" aria-pressed="false"><span class="exam-hb-label">Phanh tay</span><kbd>Space</kbd></button>
+              <button type="button" class="veh-chip exam-only-chip" data-veh-exam="mirrorDip" aria-pressed="false"><span class="exam-mirror-label">Cụp gương</span></button>
+              <button type="button" class="veh-chip scenic-only-chip" data-veh="leftDoor" aria-pressed="false"><span data-i18n="leftDoor"></span><kbd>Z</kbd></button>
+              <button type="button" class="veh-chip scenic-only-chip" data-veh="rightDoor" aria-pressed="false"><span data-i18n="rightDoor"></span><kbd>V</kbd></button>
+              <button type="button" class="veh-chip scenic-only-chip" data-veh="hood" aria-pressed="false"><span data-i18n="hood"></span><kbd>B</kbd></button>
+              <button type="button" class="veh-chip scenic-only-chip" data-veh="trunk" aria-pressed="false"><span data-i18n="trunk"></span><kbd>N</kbd></button>
             </div>
             <button type="button" class="veh-recover-btn" data-action="veh-recover"><span class="btn-icon">${icons.recover}</span><span data-i18n="recover"></span><kbd>T</kbd></button>
           </section>
@@ -314,7 +319,11 @@ export class Overlay {
                 <li><kbd>W</kbd><span data-i18n="helpThrottle"></span></li>
                 <li><kbd>S</kbd><span data-i18n="helpBrake"></span></li>
                 <li><kbd>A</kbd><kbd>D</kbd><span data-i18n="helpSteer"></span></li>
-                <li><kbd>P</kbd><span data-i18n="helpCruise"></span></li>
+                <li class="exam-only-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><span class="help-gears-txt">Số P / R / N / D (hoặc ↑ / ↓)</span></li>
+                <li class="exam-only-row"><kbd>Space</kbd><span class="help-hb-txt">Phanh tay (Đề-pa)</span></li>
+                <li class="exam-only-row"><kbd>F</kbd><span class="help-str-txt">Trả thẳng lái</span></li>
+                <li class="exam-only-row"><kbd>Shift</kbd><kbd>A/D</kbd><span class="help-lock-txt">Đánh hết lái 1.5 vòng</span></li>
+                <li class="scenic-only-row"><kbd>P</kbd><span data-i18n="helpCruise"></span></li>
                 <li><kbd>T</kbd><span data-i18n="helpRecover"></span></li>
               </ul>
             </div>
@@ -325,9 +334,10 @@ export class Overlay {
                 <li><kbd>L</kbd><span data-i18n="helpLights"></span></li>
                 <li><kbd>Q</kbd><kbd>R</kbd><span data-i18n="helpSignals"></span></li>
                 <li><kbd>H</kbd><span data-i18n="helpHazards"></span></li>
-                <li><kbd>X</kbd><span data-i18n="helpWipers"></span></li>
-                <li><kbd>Z</kbd><kbd>V</kbd><span data-i18n="helpDoors"></span></li>
-                <li><kbd>B</kbd><kbd>N</kbd><span data-i18n="helpHoodTrunk"></span></li>
+                <li class="exam-only-row"><kbd>Z</kbd><kbd>V</kbd><span class="help-look-txt">Giữ liếc Cột B trái / Gương phải</span></li>
+                <li class="scenic-only-row"><kbd>X</kbd><span data-i18n="helpWipers"></span></li>
+                <li class="scenic-only-row"><kbd>Z</kbd><kbd>V</kbd><span data-i18n="helpDoors"></span></li>
+                <li class="scenic-only-row"><kbd>B</kbd><kbd>N</kbd><span data-i18n="helpHoodTrunk"></span></li>
               </ul>
             </div>
             <div class="help-col">
@@ -445,6 +455,9 @@ export class Overlay {
     this.vehButtons.rightDoor.onclick = () => this.actions.door('right')
     this.vehButtons.hood.onclick = () => this.actions.hood()
     this.vehButtons.trunk.onclick = () => this.actions.trunk()
+    container.querySelector<HTMLButtonElement>('[data-veh-exam="lights"]')!.onclick = () => this.actions.headlights(this.prevState.headlightMode === 'ON' ? 'OFF' : 'ON')
+    container.querySelector<HTMLButtonElement>('[data-veh-exam="handbrake"]')!.onclick = () => this.actions.toggleHandbrake()
+    container.querySelector<HTMLButtonElement>('[data-veh-exam="mirrorDip"]')!.onclick = () => this.actions.toggleMirrorDip()
     container.querySelector<HTMLButtonElement>('[data-action="veh-recover"]')!.onclick = () => {
       this.actions.recover()
       this.closePopovers()
@@ -538,6 +551,7 @@ export class Overlay {
 
   setExperienceMode(mode: 'exam' | 'scenic') {
     this.hudRoot.dataset.expMode = mode
+    this.helpBackdrop.dataset.expMode = mode
     const brand = this.hudRoot.querySelector<HTMLElement>('.brand-mark')
     if (brand) brand.innerHTML = mode === 'exam' ? 'COROLLA <strong>B1/B2</strong>' : 'SLS <strong>AMG</strong>'
     const modeBtn = this.helpBackdrop.querySelector<HTMLElement>('.help-mode-btn')
@@ -712,7 +726,13 @@ export class Overlay {
     this.vehButtons.rightDoor.setAttribute('aria-pressed', String(state.rightDoor.targetOpen))
     this.vehButtons.hood.setAttribute('aria-pressed', String(state.hood.targetOpen))
     this.vehButtons.trunk.setAttribute('aria-pressed', String(state.trunk.targetOpen))
-    const anyPanelOpen = state.leftDoor.targetOpen || state.rightDoor.targetOpen || state.hood.targetOpen || state.trunk.targetOpen || state.hazardLights
+    const exLights = this.hudRoot.querySelector<HTMLElement>('[data-veh-exam="lights"]')
+    const exHb = this.hudRoot.querySelector<HTMLElement>('[data-veh-exam="handbrake"]')
+    if (exLights) exLights.setAttribute('aria-pressed', String(state.headlights))
+    if (exHb) exHb.setAttribute('aria-pressed', String(state.handbrake))
+    const anyPanelOpen = state.trainingMode
+      ? (state.hazardLights || state.handbrake)
+      : (state.leftDoor.targetOpen || state.rightDoor.targetOpen || state.hood.targetOpen || state.trunk.targetOpen || state.hazardLights)
     this.vehicleDot.hidden = !anyPanelOpen
 
     // Interaction feedback toasts on state transitions

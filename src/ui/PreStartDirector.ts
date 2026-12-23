@@ -100,6 +100,7 @@ export class PreStartDirector {
 
     this.root.className = 'prestart'
     this.root.dataset.phase = 'loading'
+    this.root.dataset.expMode = mode
     this.root.setAttribute('aria-label', 'Driving Experience')
     this.root.innerHTML = `
       <div class="prestart-topbar">
@@ -186,12 +187,12 @@ export class PreStartDirector {
 
   private configureCameraAnchors(mode: ExperienceMode) {
     if (mode === 'exam') {
-      // Sweeping overlook over the 10% Đề-pa ramp, Start gantry & exam lanes
-      this.galleryAnchor.set(-22, 24, -18)
-      this.galleryLookAt.set(-54, 1.5, -24)
-      this.flyMidPos1.set(-38, 16, -34)
-      this.flyMidPos2.set(-48, 12, -52)
-      this.flyMidTarget.set(-56, 1.2, -43)
+      // Elevated overlook across the authentic bottom straight (Start, Pedestrian, 10% Đề-pa ramp & 2-lane markings)
+      this.galleryAnchor.set(-22, 24, 70)
+      this.galleryLookAt.set(-24, 1.2, 42)
+      this.flyMidPos1.set(-38, 16, 56)
+      this.flyMidPos2.set(-57, 10, 46)
+      this.flyMidTarget.set(-51, 1.2, 45.8)
     } else {
       // Overlook above Sakura Canal & Bridge looking toward the town & SLS
       this.galleryAnchor.set(78, 18.5, 76)

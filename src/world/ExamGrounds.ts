@@ -4,9 +4,13 @@ import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import { examBounds, examParkingBays, examStations, examStopLines, getStationPose, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
 
 /**
- * Lightweight, authentic Vietnam B-Class Driving Exam Facility ("Sân Sát Hạch Lái Xe Hạng B").
- * Uses instanced batches & procedural signs to stay under ~65 draw calls for silky 60-120 FPS
- * on laptops and phones while covering all 11 official QCVN sa-hình stations.
+ * Authentic Vietnam 2026–2027 B-Class Driving Exam Facility ("Sân Sát Hạch Hạng B").
+ * Built 1:1 from the official QCVN / Thành Công 11-station map & real ground references:
+ * - Two-lane charcoal asphalt with dashed white lane dividers and solid yellow outer edges.
+ * - Red-white painted curbs framing green infield lawns.
+ * - Light-gray concrete pads for Z-turn, S-curve, Vertical Parking & Parallel Parking bays.
+ * - Working 4-way countdown traffic light, 10% Đề-pa concrete ramp, pneumatic sensor pipes,
+ *   blue "P" signs, painted asphalt stencils ("XUẤT PHÁT", "KẾT THÚC"), and <65 draw calls!
  */
 export class ExamGrounds {
   readonly root = new Group()
@@ -25,24 +29,23 @@ export class ExamGrounds {
   private readonly colliders: { half: [number, number, number]; pos: [number, number, number]; yaw?: number }[] = []
   private hillGeometry!: BufferGeometry
 
-  // Animated Vietnamese countdown traffic light state
+  // Animated 4-way Vietnamese countdown traffic light
   private signalTimer = 0
   private signalCanvas!: HTMLCanvasElement
   private signalCtx!: CanvasRenderingContext2D
   private signalTexture!: CanvasTexture
   private lastSignalKey = ''
   private lightMats!: { red: MeshStandardMaterial; yellow: MeshStandardMaterial; green: MeshStandardMaterial }
-  private nightAmount = 0
 
   readonly materials: {
     road: MeshStandardMaterial
-    concrete: MeshStandardMaterial
+    concretePad: MeshStandardMaterial
+    concreteWall: MeshStandardMaterial
     grass: MeshStandardMaterial
     white: MeshStandardMaterial
     yellow: MeshStandardMaterial
-    curbYellow: MeshStandardMaterial
-    curbBlack: MeshStandardMaterial
     curbRed: MeshStandardMaterial
+    curbBlack: MeshStandardMaterial
     sensorBlack: MeshStandardMaterial
     metal: MeshStandardMaterial
     wood: MeshStandardMaterial
@@ -50,57 +53,61 @@ export class ExamGrounds {
   }
 
   constructor() {
-    this.root.name = 'Vietnam B-Class Driving Exam Grounds'
+    this.root.name = 'Vietnam 2026-2027 B-Class Driving Exam Grounds'
     this.ownedGeometries.push(this.boxGeo, this.cylGeo)
 
-    const asphaltTex = this.makeAsphaltTexture()
+    const asphaltTex = this.makeNoiseTexture('#3e454d', 18, 52)
+    const concreteTex = this.makeNoiseTexture('#aeb3b8', 14, 24)
     const grassTex = this.makeGrassTexture()
 
     this.materials = {
-      road: new MeshStandardMaterial({ color: 0x4b535b, map: asphaltTex, roughness: 0.90, metalness: 0.02 }),
-      concrete: new MeshStandardMaterial({ color: 0xc2c5be, roughness: 0.94 }),
-      grass: new MeshStandardMaterial({ color: 0x5c8442, map: grassTex, roughness: 0.96 }),
-      white: new MeshStandardMaterial({ color: 0xf4f5f0, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
-      yellow: new MeshStandardMaterial({ color: 0xf2c138, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
-      curbYellow: new MeshStandardMaterial({ color: 0xe6b82e, roughness: 0.85 }),
-      curbBlack: new MeshStandardMaterial({ color: 0x252a30, roughness: 0.88 }),
-      curbRed: new MeshStandardMaterial({ color: 0xc8372d, roughness: 0.82 }),
-      sensorBlack: new MeshStandardMaterial({ color: 0x15181c, roughness: 0.55, metalness: 0.15 }),
-      metal: new MeshStandardMaterial({ color: 0x7a838c, roughness: 0.45, metalness: 0.65 }),
-      wood: new MeshStandardMaterial({ color: 0x5e4736, roughness: 0.92 }),
-      roof: new MeshStandardMaterial({ color: 0x274c77, roughness: 0.65 }),
+      road: new MeshStandardMaterial({ color: 0xffffff, map: asphaltTex, roughness: 0.90, metalness: 0.02 }),
+      concretePad: new MeshStandardMaterial({ color: 0xffffff, map: concreteTex, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      concreteWall: new MeshStandardMaterial({ color: 0xc8cbc4, roughness: 0.94 }),
+      grass: new MeshStandardMaterial({ color: 0x56823e, map: grassTex, roughness: 0.96 }),
+      white: new MeshStandardMaterial({ color: 0xf5f6f2, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+      yellow: new MeshStandardMaterial({ color: 0xf4c430, roughness: 0.74, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+      curbRed: new MeshStandardMaterial({ color: 0xc9322b, roughness: 0.80 }),
+      curbBlack: new MeshStandardMaterial({ color: 0x22262c, roughness: 0.88 }),
+      sensorBlack: new MeshStandardMaterial({ color: 0x121519, roughness: 0.50, metalness: 0.16 }),
+      metal: new MeshStandardMaterial({ color: 0x7b848e, roughness: 0.45, metalness: 0.65 }),
+      wood: new MeshStandardMaterial({ color: 0x5e4635, roughness: 0.92 }),
+      roof: new MeshStandardMaterial({ color: 0x214a78, roughness: 0.65 }),
     }
     this.ownedMaterials.push(...Object.values(this.materials))
 
-    this.buildBasePad()
+    this.buildBaseAndIslands()
+    this.buildTwoLaneMarkings()
     this.buildHillRamp()
-    this.buildCourseMarkings()
     this.buildWheelTrackAndZ()
     this.buildSCurve()
     this.buildParkingBays()
     this.buildRailwayCrossing()
     this.buildTrafficIntersection()
-    this.buildGantriesAndSigns()
+    this.buildGantriesSignsAndStencils()
     this.buildPerimeterAndAdmin()
     this.flushBatches()
   }
 
-  private makeAsphaltTexture() {
+  private makeNoiseTexture(baseHex: string, spread: number, repeat: number) {
     const c = document.createElement('canvas')
     c.width = c.height = 128
     const ctx = c.getContext('2d')!
-    const img = ctx.createImageData(128, 128)
+    ctx.fillStyle = baseHex
+    ctx.fillRect(0, 0, 128, 128)
+    const img = ctx.getImageData(0, 0, 128, 128)
     let seed = 421
     for (let i = 0; i < img.data.length; i += 4) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-      const v = 205 + (seed >>> 27)
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = v
-      img.data[i + 3] = 255
+      const d = ((seed >>> 24) % (spread * 2 + 1)) - spread
+      img.data[i] = Math.max(0, Math.min(255, img.data[i]! + d))
+      img.data[i + 1] = Math.max(0, Math.min(255, img.data[i + 1]! + d))
+      img.data[i + 2] = Math.max(0, Math.min(255, img.data[i + 2]! + d))
     }
     ctx.putImageData(img, 0, 0)
     const tex = new CanvasTexture(c)
     tex.wrapS = tex.wrapT = RepeatWrapping
-    tex.repeat.set(52, 46)
+    tex.repeat.set(repeat, repeat)
     tex.colorSpace = SRGBColorSpace
     this.ownedTextures.push(tex)
     return tex
@@ -110,19 +117,19 @@ export class ExamGrounds {
     const c = document.createElement('canvas')
     c.width = c.height = 128
     const ctx = c.getContext('2d')!
-    ctx.fillStyle = '#5c8442'
+    ctx.fillStyle = '#56823e'
     ctx.fillRect(0, 0, 128, 128)
     let seed = 919
     for (let i = 0; i < 240; i++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
       const x = (seed & 0xff) % 128
       const y = ((seed >>> 8) & 0xff) % 128
-      ctx.fillStyle = i % 2 ? 'rgba(130,162,76,0.22)' : 'rgba(65,98,42,0.22)'
+      ctx.fillStyle = i % 2 ? 'rgba(130,166,78,0.22)' : 'rgba(62,96,40,0.22)'
       ctx.fillRect(x, y, 5, 5)
     }
     const tex = new CanvasTexture(c)
     tex.wrapS = tex.wrapT = RepeatWrapping
-    tex.repeat.set(36, 32)
+    tex.repeat.set(34, 28)
     tex.colorSpace = SRGBColorSpace
     this.ownedTextures.push(tex)
     return tex
@@ -150,23 +157,17 @@ export class ExamGrounds {
     batch.matrices.push(this.dummy.matrix.clone())
   }
 
-  /** Draws a painted yellow-black (or red-white) segmented curb along a line segment. */
-  private addStripedCurb(
-    x1: number, z1: number, x2: number, z2: number,
-    height = 0.14, width = 0.24, redWhite = false, withCollider = true,
-  ) {
+  /** Authentic Vietnamese red-white painted concrete curb along a segment. */
+  private addRedWhiteCurb(x1: number, z1: number, x2: number, z2: number, height = 0.14, width = 0.24, withCollider = true) {
     const dx = x2 - x1, dz = z2 - z1
     const len = Math.hypot(dx, dz)
     if (len < 0.2) return
     const yaw = Math.atan2(dx, dz)
-    const segLen = 1.1
-    const count = Math.max(1, Math.round(len / segLen))
+    const count = Math.max(1, Math.round(len / 0.95))
     const step = len / count
     for (let i = 0; i < count; i++) {
       const t = (i + 0.5) / count
-      const mat = redWhite
-        ? (i % 2 === 0 ? this.materials.curbRed : this.materials.white)
-        : (i % 2 === 0 ? this.materials.curbYellow : this.materials.curbBlack)
+      const mat = i % 2 === 0 ? this.materials.curbRed : this.materials.white
       this.addBox([x1 + dx * t, height / 2, z1 + dz * t], [width, height, step - 0.02], mat, yaw, true)
     }
     if (withCollider) {
@@ -185,19 +186,59 @@ export class ExamGrounds {
     this.addBox([(x1 + x2) / 2, y, (z1 + z2) / 2], [width, 0.012, len], mat, Math.atan2(dx, dz), false)
   }
 
-  private addPole(x: number, y: number, z: number, height = 1.25, redWhite = true) {
-    const half = height / 2
-    if (redWhite) {
-      this.addCyl([x, y + height * 0.25, z], 0.045, half, this.materials.curbRed, true)
-      this.addCyl([x, y + height * 0.75, z], 0.045, half, this.materials.white, true)
-    } else {
-      this.addCyl([x, y + half, z], 0.04, height, this.materials.white, true)
+  /** Dashed white two-lane center divider matching real Vietnam exam roads! */
+  private addDashedLaneDivider(x1: number, z1: number, x2: number, z2: number, y = 0.013) {
+    const dx = x2 - x1, dz = z2 - z1
+    const len = Math.hypot(dx, dz)
+    if (len < 2) return
+    const yaw = Math.atan2(dx, dz)
+    const dash = 2.4, gap = 2.4, pitch = dash + gap
+    for (let d = dash / 2; d < len - 0.6; d += pitch) {
+      const t = d / len
+      this.addBox([x1 + dx * t, y, z1 + dz * t], [0.13, 0.012, Math.min(dash, len - d + dash / 2)], this.materials.white, yaw)
     }
+  }
+
+  private addPole(x: number, y: number, z: number, height = 1.35, redWhite = true) {
+    if (redWhite) {
+      this.addCyl([x, y + height * 0.25, z], 0.045, height * 0.5, this.materials.curbRed, true)
+      this.addCyl([x, y + height * 0.75, z], 0.045, height * 0.5, this.materials.white, true)
+    } else {
+      this.addCyl([x, y + height * 0.5, z], 0.04, height, this.materials.white, true)
+    }
+  }
+
+  private addConcretePad(cx: number, cz: number, w: number, d: number, y = 0.008) {
+    this.addBox([cx, y, cz], [w, 0.016, d], this.materials.concretePad)
+  }
+
+  private addRoadStencil(text: string, x: number, z: number, width: number, depth: number, yaw: number) {
+    const c = document.createElement('canvas')
+    c.width = 512; c.height = 160
+    const ctx = c.getContext('2d')!
+    ctx.clearRect(0, 0, 512, 160)
+    ctx.fillStyle = '#f2f4ef'
+    ctx.font = 'bold 92px Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, 256, 84)
+    const tex = new CanvasTexture(c)
+    tex.colorSpace = SRGBColorSpace
+    this.ownedTextures.push(tex)
+    const mat = new MeshBasicMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })
+    this.ownedMaterials.push(mat)
+    const geo = new PlaneGeometry(width, depth)
+    geo.rotateX(-Math.PI / 2)
+    this.ownedGeometries.push(geo)
+    const mesh = new Mesh(geo, mat)
+    mesh.position.set(x, 0.018, z)
+    mesh.rotation.y = yaw
+    this.root.add(mesh)
   }
 
   private makeSignBoard(text: string, subtext: string, bg: string, fg: string, width: number, height: number, pos: [number, number, number], yaw: number) {
     const c = document.createElement('canvas')
-    const wide = width / height > 4
+    const wide = width / height > 3.5
     c.width = wide ? 1024 : 512
     c.height = Math.max(128, Math.round(c.width * (height / width)))
     const ctx = c.getContext('2d')!
@@ -212,10 +253,10 @@ export class ExamGrounds {
     if (subtext) {
       ctx.font = `bold ${Math.round(c.height * 0.34)}px Arial, sans-serif`
       ctx.fillText(text, c.width / 2, c.height * 0.37)
-      ctx.font = `600 ${Math.round(c.height * 0.21)}px Arial, sans-serif`
+      ctx.font = `600 ${Math.round(c.height * 0.20)}px Arial, sans-serif`
       ctx.fillText(subtext, c.width / 2, c.height * 0.73)
     } else {
-      ctx.font = `bold ${Math.round(c.height * 0.42)}px Arial, sans-serif`
+      ctx.font = `bold ${Math.round(c.height * 0.44)}px Arial, sans-serif`
       ctx.fillText(text, c.width / 2, c.height * 0.52)
     }
     const tex = new CanvasTexture(c)
@@ -232,9 +273,14 @@ export class ExamGrounds {
     this.root.add(m)
   }
 
-  private buildBasePad() {
-    // Surrounding green lawn outside the concrete/asphalt exam pad
-    const lawnGeo = new PlaneGeometry(360, 360)
+  private addBluePSign(x: number, z: number, yaw: number) {
+    this.addCyl([x, 1.0, z], 0.04, 2.0, this.materials.metal, true)
+    this.makeSignBoard('P', 'HẠNG B', '#1652a8', '#ffffff', 0.75, 0.92, [x, 2.15, z], yaw)
+  }
+
+  private buildBaseAndIslands() {
+    // Surrounding green grass outside the exam grounds
+    const lawnGeo = new PlaneGeometry(340, 320)
     lawnGeo.rotateX(-Math.PI / 2)
     this.ownedGeometries.push(lawnGeo)
     const lawn = new Mesh(lawnGeo, this.materials.grass)
@@ -242,8 +288,8 @@ export class ExamGrounds {
     lawn.receiveShadow = true
     this.root.add(lawn)
 
-    // Main continuous exam-compound asphalt apron (152m x 132m, flat & crisp)
-    const padGeo = new PlaneGeometry(150, 130)
+    // Main dark charcoal asphalt exam pad (140m × 104m)
+    const padGeo = new PlaneGeometry(138, 102)
     padGeo.rotateX(-Math.PI / 2)
     this.ownedGeometries.push(padGeo)
     const pad = new Mesh(padGeo, this.materials.road)
@@ -252,40 +298,102 @@ export class ExamGrounds {
     pad.name = 'Exam compound asphalt'
     this.root.add(pad)
 
-    // Decorative green infield islands (non-drivable lawns framed by striped curbs, giving unmistakable Vietnamese sân sát hạch feel!)
+    // Lush green infield islands framed by red-white painted curbs (matching Image 1 & Image 2!)
     const addIsland = (cx: number, cz: number, w: number, d: number) => {
-      this.addBox([cx, 0.05, cz], [w, 0.10, d], this.materials.grass, 0, false)
+      this.addBox([cx, 0.06, cz], [w, 0.12, d], this.materials.grass)
       const hw = w / 2, hd = d / 2
-      this.addStripedCurb(cx - hw, cz - hd, cx + hw, cz - hd)
-      this.addStripedCurb(cx + hw, cz - hd, cx + hw, cz + hd)
-      this.addStripedCurb(cx + hw, cz + hd, cx - hw, cz + hd)
-      this.addStripedCurb(cx - hw, cz + hd, cx - hw, cz - hd)
+      this.addRedWhiteCurb(cx - hw, cz - hd, cx + hw, cz - hd)
+      this.addRedWhiteCurb(cx + hw, cz - hd, cx + hw, cz + hd)
+      this.addRedWhiteCurb(cx + hw, cz + hd, cx - hw, cz + hd)
+      this.addRedWhiteCurb(cx - hw, cz + hd, cx - hw, cz - hd)
     }
-    // West infield separating West Start/Hill lane from Center Intersection
-    addIsland(-34, -4, 24, 56)
-    // South-central lawn north of Speed Change straight
-    addIsland(16, -24, 48, 22)
-    // Small north-center lawn separating Z-turn & S-curve
-    addIsland(26, 52, 24, 12)
+
+    // Island between Bài 7 Vertical Bays and Center Axis (top-left inner lawn)
+    addIsland(-24, -22, 16, 28)
+    // Island between Bài 10 Parallel Bays and Bài 11 Finish straight (lower-left median!)
+    addIsland(-34, 20.5, 36, 3.0)
+    // Island between Bài 11 Finish straight and Bài 1-3 Bottom straight
+    addIsland(-34, 34, 34, 9)
+    // Inner grass island north of Bài 4 Wheel Track / Z-turn
+    addIsland(26, 14, 44, 14)
+    // Outer grass island south of Bài 4 Z-turn / north of Đề-pa
+    addIsland(38, 34, 24, 9)
+    // Far top-right lawn east of S-curve
+    addIsland(44, -22, 16, 28)
   }
 
-  /** Bài 3: Authentic 10% Đề-pa concrete/asphalt hill ramp along x = -56, z ∈ [-8, +36]. */
+  /** Continuous 2-lane dashed white dividers + solid yellow outer border lines (per Image 1 & Image 2!). */
+  private buildTwoLaneMarkings() {
+    // Solid yellow outer road edge rectangle around the whole compound
+    this.addLine(-64, -48.2, 64, -48.2, 0.16, this.materials.yellow)
+    this.addLine(64, -48.2, 64, 48.2, 0.16, this.materials.yellow)
+    this.addLine(64, 48.2, -64, 48.2, 0.16, this.materials.yellow)
+    this.addLine(-64, 48.2, -64, -48.2, 0.16, this.materials.yellow)
+
+    // Bottom 2-lane straight (z = +44: Bài 1 -> Bài 2 -> Bài 3 Đề-pa -> Corner)
+    this.addDashedLaneDivider(-58, 44, -12, 44)
+    this.addDashedLaneDivider(28, 44, 58, 44)
+    this.addLine(-58, 40.2, -12, 40.2, 0.12, this.materials.yellow)
+    this.addLine(28, 40.2, 54, 40.2, 0.12, this.materials.yellow)
+
+    // East 2-lane straight (x = +58: Bài 8 Railway Crossing -> Top-right corner)
+    this.addDashedLaneDivider(58, 40, 58, -40)
+    this.addLine(54.2, 40, 54.2, -40, 0.12, this.materials.yellow)
+
+    // Top 2-lane straight (z = -44: Bài 9 Speed Change straight!)
+    this.addDashedLaneDivider(56, -44, -56, -44)
+    this.addLine(54, -40.2, -54, -40.2, 0.12, this.materials.yellow)
+
+    // West 2-lane straight (x = -58: top-left loop down to Bài 10 & Start)
+    this.addDashedLaneDivider(-58, -40, -58, 40)
+    this.addLine(-54.2, -40, -54.2, 40, 0.12, this.materials.yellow)
+
+    // Central North-South 2-lane axis through Crossroads (x = -6)
+    this.addDashedLaneDivider(-6, 36, -6, 9)
+    this.addDashedLaneDivider(-6, -5, -6, -38)
+
+    // Central East-West 2-lane axis through Crossroads (z = +2)
+    this.addDashedLaneDivider(-44, 2, -13, 2)
+    this.addDashedLaneDivider(1, 2, 52, 2)
+
+    // Bài 10 Eastbound approach lane (z = +14, 2-lane dashed divider!)
+    this.addDashedLaneDivider(-52, 13.4, -14, 13.4)
+
+    // Bài 11 Westbound Finish straight (z = +26, 2-lane dashed divider!)
+    this.addDashedLaneDivider(-14, 26.2, -52, 26.2)
+
+    // Bài 2: Zebra pedestrian crossing on Bottom straight (x = -26, z = +44)
+    for (let i = -2; i <= 2; i++) {
+      this.addBox([-26, 0.013, 44 + i * 1.25], [3.0, 0.012, 0.56], this.materials.white)
+    }
+    this.addPole(-29.2, 0, 48.6, 1.35, true)
+    this.makeSignBoard('STOP', 'NHƯỜNG NGƯỜI ĐI BỘ', '#c83228', '#ffffff', 2.0, 1.1, [-29.2, 2.2, 49.4], 0)
+
+    // All official yellow stop lines + black sensor strips
+    for (const sl of examStopLines) {
+      if (sl.station === 'hill-start') continue
+      this.addBox([sl.x, sl.y + 0.014, sl.z], [sl.width, 0.014, 0.28], this.materials.yellow, sl.yaw)
+    }
+  }
+
+  /** Bài 3: Authentic 10% Đề-pa concrete ramp along the bottom straight z = +44, x ∈ [-12, +28]. */
   private buildHillRamp() {
-    const steps = 44
-    const halfW = 3.7
-    const xCenter = -56
+    const steps = 40
+    const halfW = 3.8
+    const zCenter = 44
     const positions: number[] = []
     const uvs: number[] = []
     const indices: number[] = []
 
     for (let i = 0; i <= steps; i++) {
-      const z = -8 + (44 * i) / steps
-      const y = smoothHillY(z)
-      positions.push(xCenter - halfW, y, z, xCenter + halfW, y, z)
-      uvs.push(0, i / 4, 1, i / 4)
+      const x = -12 + (40 * i) / steps
+      const y = smoothHillY(x)
+      // Two vertices across Z so normals point +Y
+      positions.push(x, y, zCenter + halfW, x, y, zCenter - halfW)
+      uvs.push(i / 4, 0, i / 4, 1)
       if (i < steps) {
         const k = i * 2
-        indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+        indices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
       }
     }
     const geo = new BufferGeometry()
@@ -302,89 +410,72 @@ export class ExamGrounds {
     mesh.castShadow = true
     this.root.add(mesh)
 
-    // Solid side retaining walls under the bridge ramp + red/white guard curbs on top edges
-    for (const side of [-1, 1]) {
-      const xWall = xCenter + side * (halfW + 0.14)
-      for (let i = 0; i < steps; i++) {
-        const z0 = -8 + (44 * i) / steps
-        const z1 = -8 + (44 * (i + 1)) / steps
-        const zm = (z0 + z1) / 2
-        const ym = smoothHillY(zm)
-        if (ym > 0.04) {
-          this.addBox([xWall, ym / 2, zm], [0.28, ym + 0.14, 1.02], this.materials.concrete, 0, true)
-        }
-        const curbMat = i % 2 === 0 ? this.materials.curbYellow : this.materials.curbBlack
-        this.addBox([xWall, ym + 0.14, zm], [0.24, 0.16, 0.98], curbMat, 0, true)
+    // Retaining concrete side walls + red-white curbs along ramp top + dashed white center divider on ramp!
+    for (let i = 0; i < steps; i++) {
+      const x0 = -12 + (40 * i) / steps
+      const x1 = -12 + (40 * (i + 1)) / steps
+      const xm = (x0 + x1) / 2
+      const ym = smoothHillY(xm)
+      const slope = Math.atan2(smoothHillY(x1) - smoothHillY(x0), x1 - x0)
+      if (i % 4 < 2) {
+        // Dashed white lane divider climbing up and over the bridge!
+        this.dummy.position.set(xm, ym + 0.02, zCenter)
+        this.dummy.scale.set(0.95, 0.015, 0.13)
+        this.dummy.rotation.set(0, 0, slope)
+        this.dummy.updateMatrix()
+        const key = this.boxGeo.uuid + this.materials.white.uuid + false
+        let b = this.batches.get(key)
+        if (!b) { b = { geometry: this.boxGeo, material: this.materials.white, matrices: [], shadow: false }; this.batches.set(key, b) }
+        b.matrices.push(this.dummy.matrix.clone())
+      }
+      for (const side of [-1, 1]) {
+        const zWall = zCenter + side * (halfW + 0.14)
+        if (ym > 0.04) this.addBox([xm, ym / 2, zWall], [1.02, ym + 0.14, 0.28], this.materials.concreteWall, 0, true)
+        const curbMat = i % 2 === 0 ? this.materials.curbRed : this.materials.white
+        this.addBox([xm, ym + 0.14, zWall], [0.98, 0.16, 0.24], curbMat, 0, true)
       }
     }
 
-    // Yellow STOP line mid-incline (z = +3.5) + iconic right-side white STOP reference pole!
-    const stopZ = 3.5
-    const stopY = smoothHillY(stopZ)
-    this.addBox([xCenter, stopY + 0.025, stopZ], [6.6, 0.02, 0.34], this.materials.yellow, 0, false)
-    this.addPole(xCenter - 3.95, stopY, stopZ, 1.45, true)
-    this.makeSignBoard('DỐC ĐỀ-PA 10%', 'DỪNG NGANG VẠCH', '#1c539e', '#ffffff', 2.4, 1.1, [xCenter - 4.4, stopY + 2.2, stopZ], Math.PI)
+    // Yellow STOP line mid-incline (x = -1.5) + right-side STOP reference pole!
+    const stopX = -1.5
+    const stopY = smoothHillY(stopX)
+    this.addBox([stopX, stopY + 0.025, zCenter], [0.34, 0.02, 7.2], this.materials.yellow)
+    this.addPole(stopX, stopY, zCenter + 4.15, 1.45, true)
+    this.makeSignBoard('STOP · DỐC 10%', 'DỪNG NGANG CỘT', '#c83228', '#ffffff', 2.2, 1.1, [stopX, stopY + 2.2, zCenter + 4.8], 0)
   }
 
-  private buildCourseMarkings() {
-    // Outer lane lines along West Straight (x = -56, z = -54..+52)
-    this.addLine(-59.5, -54, -59.5, -8)
-    this.addLine(-52.5, -54, -52.5, -8)
-    this.addLine(-59.5, 36, -59.5, 52)
-    this.addLine(-52.5, 36, -52.5, 52)
-
-    // Bài 2: Zebra pedestrian crossing at x = -56, z = -22
-    for (let i = -2; i <= 2; i++) {
-      this.addBox([-56 + i * 1.15, 0.012, -22], [0.55, 0.012, 3.2], this.materials.white)
-    }
-    this.addPole(-59.8, 0, -25.2, 1.35, true)
-    this.makeSignBoard('NHƯỜNG NGƯỜI ĐI BỘ', 'DỪNG TRƯỚC VẠCH', '#1c539e', '#ffffff', 2.2, 1.0, [-60.5, 2.2, -22], Math.PI)
-
-    // All official yellow stop lines + black sensor strips
-    for (const sl of examStopLines) {
-      if (sl.station === 'hill-start') continue
-      this.addBox([sl.x, sl.y + 0.014, sl.z], [sl.width, 0.014, 0.30], this.materials.yellow, sl.yaw)
-      this.addBox([sl.x, sl.y + 0.016, sl.z + (sl.yaw === 0 ? 0.24 : sl.yaw === Math.PI ? -0.24 : 0)], [sl.width, 0.016, 0.09], this.materials.sensorBlack, sl.yaw)
-    }
-
-    // Bài 9: Speed change straight markings along z = -48, x = +44..-10
-    this.addLine(48, -51.5, -10, -51.5)
-    this.addLine(48, -44.5, -10, -44.5)
-    this.makeSignBoard('TĂNG SỐ > 20 KM/H', 'BÀI 9 · ĐƯỜNG THẲNG', '#1c539e', '#ffffff', 2.6, 1.1, [32, 2.3, -43.5], Math.PI / 2)
-    this.makeSignBoard('GIẢM TỐC < 20 KM/H', 'CHUẨN BỊ GHÉP NGANG', '#c8372d', '#ffffff', 2.6, 1.1, [4, 2.3, -43.5], Math.PI / 2)
-  }
-
-  /** Bài 4: Vệt bánh xe (2 black pneumatic sensor pipes on right side) + 2 narrow 90° Z-turns. */
+  /** Bài 4: Light-gray concrete Vệt bánh xe & Đường hẹp vuông góc (Chữ Z Hạng B) in bottom-right! */
   private buildWheelTrackAndZ() {
-    // Entry corridor heading +X along z = +48 (x = -46 .. -12, lane width 4.0m)
-    this.addStripedCurb(-46, 50.2, -10, 50.2)
-    this.addStripedCurb(-46, 45.8, -14, 45.8)
+    // Concrete surface pad for Bài 4
+    this.addConcretePad(35, 25, 34, 4.4)
+    this.addConcretePad(20, 29.5, 4.4, 13)
+    this.addConcretePad(12, 34, 20, 4.4)
 
-    // Two narrow black pneumatic sensor pipes for right tires (heading +X => right is +Z: z = 48.54 & 49.00 => 0.46m gap!)
-    this.addBox([-30, 0.02, 48.52], [14, 0.04, 0.09], this.materials.sensorBlack)
-    this.addBox([-30, 0.02, 49.02], [14, 0.04, 0.09], this.materials.sensorBlack)
-    this.addLine(-37, 48.52, -23, 48.52, 0.05, this.materials.yellow, 0.011)
-    this.addLine(-37, 49.02, -23, 49.02, 0.05, this.materials.yellow, 0.011)
+    // Red-white curbs framing the Vệt bánh xe corridor (heading -X along z = +25) & Z-turn
+    this.addRedWhiteCurb(52, 22.8, 17.8, 22.8)
+    this.addRedWhiteCurb(52, 27.2, 22.2, 27.2)
+    this.addRedWhiteCurb(17.8, 22.8, 17.8, 31.8)
+    this.addRedWhiteCurb(22.2, 27.2, 22.2, 36.2)
+    this.addRedWhiteCurb(17.8, 31.8, 2.0, 31.8)
+    this.addRedWhiteCurb(22.2, 36.2, 2.0, 36.2)
 
-    // Front white reference target on the far curb at x = -10, z = 48.03 (align steering center to enter cleanly!)
-    this.addBox([-10.1, 0.45, 48.03], [0.14, 0.75, 0.14], this.materials.white)
-    this.makeSignBoard('VỆT BÁNH XE', 'CANH TIM THẲNG CHẤM TRẮNG', '#1c539e', '#ffffff', 2.4, 1.0, [-36, 2.2, 51.5], Math.PI)
+    // Two narrow black pneumatic sensor pipes for right tires (heading -X => right is -Z: z = 24.32 & 23.84)
+    this.addBox([36, 0.024, 24.32], [14, 0.04, 0.09], this.materials.sensorBlack)
+    this.addBox([36, 0.024, 23.84], [14, 0.04, 0.09], this.materials.sensorBlack)
+    this.addLine(29, 24.32, 43, 24.32, 0.05, this.materials.yellow, 0.018)
+    this.addLine(29, 23.84, 43, 23.84, 0.05, this.materials.yellow, 0.018)
 
-    // 90° Right turn (-Z) along x = -12, z = 48 -> 34 (narrow 3.6m lane), then 90° Left turn (+X) along z = 34, x = -12 -> +8
-    this.addStripedCurb(-10, 50.2, -10, 36.0)
-    this.addStripedCurb(-14, 45.8, -14, 32.0)
-    this.addStripedCurb(-10, 36.0, 8, 36.0)
-    this.addStripedCurb(-14, 32.0, 8, 32.0)
-
-    // Red-white corner sightline poles at the Z-turn apexes
-    this.addPole(-14, 0, 45.8, 1.2, true)
-    this.addPole(-10, 0, 36.0, 1.2, true)
+    // Front white reference target on far curb at x = 17.9, z = 24.85 (align steering center!)
+    this.addBox([17.9, 0.45, 24.85], [0.14, 0.72, 0.14], this.materials.white)
+    this.addPole(22.2, 0, 27.2, 1.15, true)
+    this.addPole(17.8, 0, 31.8, 1.15, true)
+    this.makeSignBoard('BÀI 4 · HẠNG B', 'VỆT BÁNH XE & CHỮ Z', '#1652a8', '#ffffff', 2.4, 1.0, [47, 2.2, 22.0], Math.PI / 2)
   }
 
-  /** Bài 6: Winding S-Curve ("Đường vòng quanh co") in North-East quadrant. */
+  /** Bài 6: Light-gray concrete S-Curve (Hạng B) in top-right quadrant matching Image 1! */
   private buildSCurve() {
     const pts: [number, number][] = [
-      [24, 34], [30, 35], [36, 39], [42, 43], [48, 43], [53, 39], [56, 32], [53, 25], [52, 19], [55, 14],
+      [4, -22], [10, -22], [16, -18], [21, -13], [27, -12], [32, -16], [33, -23], [28, -28], [20, -29], [14, -24], [14, -10], [10, -5],
     ]
     const halfW = 2.05
     for (let i = 0; i < pts.length - 1; i++) {
@@ -392,15 +483,19 @@ export class ExamGrounds {
       const dx = x2 - x1, dz = z2 - z1
       const len = Math.hypot(dx, dz)
       const nx = -dz / len, nz = dx / len
-      this.addStripedCurb(x1 + nx * halfW, z1 + nz * halfW, x2 + nx * halfW, z2 + nz * halfW)
-      this.addStripedCurb(x1 - nx * halfW, z1 - nz * halfW, x2 - nx * halfW, z2 - nz * halfW)
-      this.addLine(x1, z1, x2, z2, 0.08, this.materials.white, 0.01)
+      this.addBox([(x1 + x2) / 2, 0.008, (z1 + z2) / 2], [halfW * 2, 0.016, len + 0.5], this.materials.concretePad, Math.atan2(dx, dz))
+      this.addRedWhiteCurb(x1 + nx * halfW, z1 + nz * halfW, x2 + nx * halfW, z2 + nz * halfW)
+      this.addRedWhiteCurb(x1 - nx * halfW, z1 - nz * halfW, x2 - nx * halfW, z2 - nz * halfW)
+      this.addLine(x1, z1, x2, z2, 0.07, this.materials.yellow, 0.018)
     }
-    this.makeSignBoard('ĐƯỜNG VÒNG CHỮ S', 'TIẾN BÁM LƯNG · LÙI BÁM BỤNG', '#1c539e', '#ffffff', 2.6, 1.0, [26, 2.2, 38.5], -Math.PI / 2)
+    this.makeSignBoard('BÀI 6 · HẠNG B', 'ĐƯỜNG VÒNG CHỮ S', '#d49a16', '#11151b', 2.4, 1.0, [6, 2.2, -26.5], -Math.PI / 2)
   }
 
-  /** Bài 7 (Ghép dọc) & Bài 10 (Ghép ngang) with authentic sensor pipes & white reference dots! */
+  /** Bài 7 (Ghép dọc) & Bài 10 (Ghép ngang) — light-gray concrete bays with yellow borders, red-white curbs & blue P signs! */
   private buildParkingBays() {
+    // Maneuvering concrete apron for Bài 7 Vertical Bays
+    this.addConcretePad(-44.5, -21.5, 11, 26)
+
     for (const bay of examParkingBays) {
       const cos = Math.cos(bay.yaw), sin = Math.sin(bay.yaw)
       const toWorld = (lx: number, lz: number): [number, number] => [
@@ -410,89 +505,94 @@ export class ExamGrounds {
       const hw = bay.width / 2
       const hd = bay.depth / 2
 
-      // Corner coordinates in bay-local frame:
-      // +Z = bay exit/front, -Z = bay rear, +X = left, -X = right
+      // Distinct light-gray concrete slab inside every parking bay (matching Image 2!)
+      this.addBox([bay.cx, 0.009, bay.cz], [bay.width + 0.5, 0.018, bay.depth + 0.5], this.materials.concretePad, bay.yaw)
+
       const fl = toWorld(hw, hd)
       const fr = toWorld(-hw, hd)
       const bl = toWorld(hw, -hd)
       const br = toWorld(-hw, -hd)
 
       if (bay.kind === 'vertical') {
-        // Painted bay floor markings + white edge lines (3 closed sides: left, right, back)
-        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.14, this.materials.white)
-        this.addLine(br[0], br[1], fr[0], fr[1], 0.14, this.materials.white)
-        this.addLine(bl[0], bl[1], br[0], br[1], 0.16, this.materials.yellow)
-        // Pneumatic black sensor pipes inset slightly along left, right, back
-        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.08, this.materials.sensorBlack, 0.022)
-        this.addLine(br[0], br[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.022)
-        this.addLine(bl[0], bl[1], br[0], br[1], 0.08, this.materials.sensorBlack, 0.022)
-        // Outer red-white curb walls framing the bay outside the sensor lines (0.28m clearance)
+        // Yellow painted lines + black pneumatic sensor pipes on left, right, back edges
+        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.14, this.materials.yellow, 0.019)
+        this.addLine(br[0], br[1], fr[0], fr[1], 0.14, this.materials.yellow, 0.019)
+        this.addLine(bl[0], bl[1], br[0], br[1], 0.16, this.materials.yellow, 0.019)
+        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.08, this.materials.sensorBlack, 0.026)
+        this.addLine(br[0], br[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.026)
+        this.addLine(bl[0], bl[1], br[0], br[1], 0.08, this.materials.sensorBlack, 0.026)
+
+        // Red-white curbs framing the bay outside the sensor zone
         const cfl = toWorld(hw + 0.30, hd)
         const cbl = toWorld(hw + 0.30, -hd - 0.30)
         const cbr = toWorld(-hw - 0.30, -hd - 0.30)
         const cfr = toWorld(-hw - 0.30, hd)
-        this.addStripedCurb(cfl[0], cfl[1], cbl[0], cbl[1], 0.16, 0.24, true, true)
-        this.addStripedCurb(cbl[0], cbl[1], cbr[0], cbr[1], 0.16, 0.24, true, true)
-        this.addStripedCurb(cbr[0], cbr[1], cfr[0], cfr[1], 0.16, 0.24, true, true)
-        // Corner sightline poles & authentic Vietnamese white "điểm canh" dots!
-        this.addPole(cfl[0], 0, cfl[1], 1.15, true)
-        this.addPole(cfr[0], 0, cfr[1], 1.15, true)
-        // White center dot on back curb ("điểm canh vai giữa chuồng")
+        this.addRedWhiteCurb(cfl[0], cfl[1], cbl[0], cbl[1], 0.15, 0.24, true)
+        this.addRedWhiteCurb(cbl[0], cbl[1], cbr[0], cbr[1], 0.15, 0.24, true)
+        this.addRedWhiteCurb(cbr[0], cbr[1], cfr[0], cfr[1], 0.15, 0.24, true)
+
+        // Corner poles + white mid-bay sightline dot ("điểm canh cột B / vai giữa chuồng")
+        this.addPole(cfl[0], 0, cfl[1], 1.25, true)
+        this.addPole(cfr[0], 0, cfr[1], 1.25, true)
         const midBack = toWorld(0, -hd - 0.30)
-        this.addBox([midBack[0], 0.45, midBack[1]], [0.16, 0.60, 0.16], this.materials.white)
+        this.addBox([midBack[0], 0.45, midBack[1]], [0.16, 0.65, 0.16], this.materials.white)
+        const signPt = toWorld(0, -hd - 0.9)
+        this.addBluePSign(signPt[0], signPt[1], -Math.PI / 2)
       } else {
-        // Parallel parking bay: open on LEFT (+X, road side), closed on RIGHT (-X, curb), FRONT (+Z), BACK (-Z)
-        this.addLine(fl[0], fl[1], fr[0], fr[1], 0.14, this.materials.white)
-        this.addLine(bl[0], bl[1], br[0], br[1], 0.14, this.materials.white)
-        this.addLine(br[0], br[1], fr[0], fr[1], 0.16, this.materials.yellow)
-        // Road-side dashed white line (left boundary)
-        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.12, this.materials.white)
-        // Pneumatic black sensor pipes on front, back, right curb
-        this.addLine(fl[0], fl[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.022)
-        this.addLine(bl[0], bl[1], br[0], br[1], 0.08, this.materials.sensorBlack, 0.022)
-        this.addLine(br[0], br[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.022)
-        // Outer yellow-black curb along the right side + front/rear bayside curbs
-        const cfr = toWorld(-hw - 0.28, hd + 0.25)
-        const cbr = toWorld(-hw - 0.28, -hd - 0.25)
-        const cfl = toWorld(hw - 0.05, hd + 0.25)
-        const cbl = toWorld(hw - 0.05, -hd - 0.25)
-        this.addStripedCurb(cfr[0], cfr[1], cbr[0], cbr[1], 0.16, 0.24, false, true)
-        this.addStripedCurb(cfl[0], cfl[1], cfr[0], cfr[1], 0.16, 0.24, true, true)
-        this.addStripedCurb(cbl[0], cbl[1], cbr[0], cbr[1], 0.16, 0.24, true, true)
-        // Corner poles & white reference post at the inner-back corner ("góc trong chuồng")!
-        this.addPole(cfl[0], 0, cfl[1], 1.15, true)
-        this.addPole(cbl[0], 0, cbl[1], 1.15, true)
-        this.addPole(cbr[0], 0, cbr[1], 1.35, false)
+        // Parallel parking bay: recessed on the RIGHT (-X in bay-local frame), open on LEFT (+X road side)
+        this.addLine(fl[0], fl[1], fr[0], fr[1], 0.14, this.materials.yellow, 0.019)
+        this.addLine(bl[0], bl[1], br[0], br[1], 0.14, this.materials.yellow, 0.019)
+        this.addLine(br[0], br[1], fr[0], fr[1], 0.16, this.materials.yellow, 0.019)
+        this.addLine(bl[0], bl[1], fl[0], fl[1], 0.13, this.materials.yellow, 0.019)
+        // Pneumatic sensor pipes on front, back, right curb
+        this.addLine(fl[0], fl[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.026)
+        this.addLine(bl[0], bl[1], br[0], br[1], 0.08, this.materials.sensorBlack, 0.026)
+        this.addLine(br[0], br[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.026)
+
+        // Red-white curbs framing right, front & rear walls of the parallel bay
+        const cfr = toWorld(-hw - 0.28, hd + 0.26)
+        const cbr = toWorld(-hw - 0.28, -hd - 0.26)
+        const cfl = toWorld(hw - 0.05, hd + 0.26)
+        const cbl = toWorld(hw - 0.05, -hd - 0.26)
+        this.addRedWhiteCurb(cfr[0], cfr[1], cbr[0], cbr[1], 0.15, 0.24, true)
+        this.addRedWhiteCurb(cfl[0], cfl[1], cfr[0], cfr[1], 0.15, 0.24, true)
+        this.addRedWhiteCurb(cbl[0], cbl[1], cbr[0], cbr[1], 0.15, 0.24, true)
+
+        this.addPole(cfl[0], 0, cfl[1], 1.20, true)
+        this.addPole(cbl[0], 0, cbl[1], 1.20, true)
+        // White tall corner marker at inner-back corner ("góc trong chuồng nhìn qua gương trái")!
+        this.addPole(cbr[0], 0, cbr[1], 1.45, false)
+        const signPt = toWorld(-hw - 0.9, 0)
+        this.addBluePSign(signPt[0], signPt[1], 0)
       }
     }
-
-    // Signs for Bài 7 & Bài 10
-    this.makeSignBoard('BÀI 7 · GHÉP DỌC', 'CHUỒNG HẠNG B · 2.35×5.55M', '#1c539e', '#ffffff', 3.0, 1.15, [65.5, 2.4, 2.0], -Math.PI / 2)
-    this.makeSignBoard('BÀI 10 · GHÉP NGANG', 'CHUỒNG HẠNG B · 6.45×2.25M', '#1c539e', '#ffffff', 3.2, 1.15, [-21.8, 2.4, -55.0], 0)
   }
 
-  /** Bài 8: Authentic railway tracks crossing at x = +56, z = -37.5. */
+  /** Bài 8: Railway crossing on East straight (x = +58, z = -18). */
   private buildRailwayCrossing() {
-    for (let x = 51; x <= 61; x += 0.9) {
-      this.addBox([x, 0.012, -37.5], [0.22, 0.02, 2.4], this.materials.wood)
+    for (let x = 53; x <= 63; x += 0.9) {
+      this.addBox([x, 0.012, -18], [0.22, 0.02, 2.4], this.materials.wood)
     }
-    this.addBox([56, 0.025, -36.8], [10.5, 0.035, 0.10], this.materials.metal)
-    this.addBox([56, 0.025, -38.2], [10.5, 0.035, 0.10], this.materials.metal)
-    this.addPole(60.0, 0, -34.5, 1.35, true)
-    this.makeSignBoard('ĐƯỜNG SẮT', 'DỪNG TRƯỚC VẠCH VÀNG', '#c8372d', '#ffffff', 2.2, 1.0, [60.6, 2.3, -36.0], 0)
+    this.addBox([58, 0.025, -17.3], [10.4, 0.035, 0.10], this.materials.metal)
+    this.addBox([58, 0.025, -18.7], [10.4, 0.035, 0.10], this.materials.metal)
+    this.addPole(63.4, 0, -14.5, 1.35, true)
+    this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'BÀI 8 · DỪNG TRƯỚC VẠCH', '#c83228', '#ffffff', 2.3, 1.1, [64.2, 2.3, -16.0], Math.PI)
   }
 
-  /** Bài 5: Crossroads with working Vietnamese countdown traffic light! */
+  /** Bài 5: Center 4-way Crossroads (x = -6, z = +2) with 4 crosswalks & working countdown signal! */
   private buildTrafficIntersection() {
-    // Painted crosswalk lines around intersection center (14, 18)
-    this.addLine(7.5, 14.5, 7.5, 21.5, 0.25, this.materials.yellow)
-    this.addLine(20.5, 14.5, 20.5, 21.5, 0.25, this.materials.yellow)
+    // 4 white zebra crosswalks surrounding center crossroads (-6, +2)
+    for (let i = -2; i <= 2; i++) {
+      this.addBox([-6 + i * 1.3, 0.013, 8.2], [0.55, 0.012, 2.4], this.materials.white)
+      this.addBox([-6 + i * 1.3, 0.013, -4.2], [0.55, 0.012, 2.4], this.materials.white)
+      this.addBox([0.2, 0.013, 2 + i * 1.3], [2.4, 0.012, 0.55], this.materials.white)
+      this.addBox([-12.2, 0.013, 2 + i * 1.3], [2.4, 0.012, 0.55], this.materials.white)
+    }
 
-    // Traffic light mast at (20.5, 22.5) facing West (-X) toward oncoming cars
-    this.addCyl([20.5, 2.6, 22.5], 0.12, 5.2, this.materials.metal, true)
-    this.addBox([18.4, 4.9, 22.5], [4.2, 0.14, 0.14], this.materials.metal, 0, true)
-    // Housing box
-    this.addBox([17.2, 4.6, 22.5], [0.55, 1.45, 0.42], this.materials.curbBlack, 0, true)
+    // Signal mast on north-east corner of crossroads (-1.0, -3.8) facing South (+Z)
+    this.addCyl([-1.0, 2.6, -3.8], 0.12, 5.2, this.materials.metal, true)
+    this.addBox([-3.2, 4.9, -3.8], [4.4, 0.14, 0.14], this.materials.metal, 0, true)
+    this.addBox([-4.5, 4.6, -3.8], [0.46, 1.45, 0.46], this.materials.curbBlack, 0, true)
 
     const red = new MeshStandardMaterial({ color: 0x3b1111, emissive: 0xff2b20, emissiveIntensity: 0 })
     const yellow = new MeshStandardMaterial({ color: 0x3b3111, emissive: 0xffc820, emissiveIntensity: 0 })
@@ -500,19 +600,16 @@ export class ExamGrounds {
     this.ownedMaterials.push(red, yellow, green)
     this.lightMats = { red, yellow, green }
 
-    const lampGeo = new CylinderGeometry(0.16, 0.16, 0.08, 16)
-    lampGeo.rotateZ(Math.PI / 2)
+    const lampGeo = new CylinderGeometry(0.16, 0.16, 0.52, 16)
+    lampGeo.rotateX(Math.PI / 2)
     this.ownedGeometries.push(lampGeo)
-    const addLamp = (y: number, mat: MeshStandardMaterial) => {
+    for (const [y, mat] of [[5.02, red], [4.60, yellow], [4.18, green]] as const) {
       const m = new Mesh(lampGeo, mat)
-      m.position.set(16.90, y, 22.5)
+      m.position.set(-4.5, y, -3.8)
       this.root.add(m)
     }
-    addLamp(5.02, red)
-    addLamp(4.60, yellow)
-    addLamp(4.18, green)
 
-    // 2-digit LED countdown panel next to the signal
+    // Dual-sided LED countdown display
     this.signalCanvas = document.createElement('canvas')
     this.signalCanvas.width = 128; this.signalCanvas.height = 128
     this.signalCtx = this.signalCanvas.getContext('2d')!
@@ -521,37 +618,47 @@ export class ExamGrounds {
     this.ownedTextures.push(this.signalTexture)
     const cdMat = new MeshBasicMaterial({ map: this.signalTexture })
     this.ownedMaterials.push(cdMat)
-    const cdGeo = new PlaneGeometry(0.68, 0.68)
-    cdGeo.rotateY(-Math.PI / 2)
+    const cdGeo = new BoxGeometry(0.72, 0.72, 0.08)
     this.ownedGeometries.push(cdGeo)
-    const cdMesh = new Mesh(cdGeo, cdMat)
-    cdMesh.position.set(16.90, 4.6, 21.85)
+    const cdMesh = new Mesh(cdGeo, [this.materials.curbBlack, this.materials.curbBlack, this.materials.curbBlack, this.materials.curbBlack, cdMat, cdMat])
+    cdMesh.position.set(-3.75, 4.6, -3.8)
     this.root.add(cdMesh)
     this.updateTrafficLight(0)
   }
 
-  private buildGantriesAndSigns() {
-    const addGantry = (x: number, z: number, title: string, sub: string, bg: string) => {
-      this.addCyl([x - 4.1, 2.2, z], 0.11, 4.4, this.materials.metal, true)
-      this.addCyl([x + 4.1, 2.2, z], 0.11, 4.4, this.materials.metal, true)
-      this.makeSignBoard(title, sub, bg, '#ffffff', 8.2, 1.05, [x, 4.35, z], Math.PI)
-    }
-    addGantry(-56, -40.5, 'XUẤT PHÁT', 'SÂN SÁT HẠCH HẠNG B · VIỆT NAM', '#1a5296')
-    addGantry(-56, -48.5, 'KẾT THÚC', 'HOÀN THÀNH 11 BÀI SA HÌNH', '#1f7a4c')
+  private buildGantriesSignsAndStencils() {
+    // Painted white road stencils matching Image 2 ("XUẤT PHÁT" & "KẾT THÚC"!)
+    this.addRoadStencil('XUẤT PHÁT', -44.2, 45.8, 3.6, 1.15, Math.PI / 2)
+    this.addRoadStencil('KẾT THÚC', -49.5, 24.2, 3.6, 1.15, Math.PI / 2)
+
+    // Start gantry over Bottom straight (x = -46.5, z = +44)
+    this.addCyl([-46.5, 2.2, 39.8], 0.11, 4.4, this.materials.metal, true)
+    this.addCyl([-46.5, 2.2, 48.2], 0.11, 4.4, this.materials.metal, true)
+    this.makeSignBoard('XUẤT PHÁT', 'SÂN SÁT HẠCH LÁI XE HẠNG B · VIỆT NAM', '#1652a8', '#ffffff', 8.4, 1.1, [-46.5, 4.4, 44.0], -Math.PI / 2)
+
+    // Finish gantry over Bài 11 Finish straight (x = -47.0, z = +26)
+    this.addCyl([-47.0, 2.2, 22.0], 0.11, 4.4, this.materials.metal, true)
+    this.addCyl([-47.0, 2.2, 30.0], 0.11, 4.4, this.materials.metal, true)
+    this.makeSignBoard('KẾT THÚC', 'HOÀN THÀNH 11 BÀI SA HÌNH HẠNG B', '#1c7c4a', '#ffffff', 8.0, 1.1, [-47.0, 4.4, 26.0], Math.PI / 2)
+
+    // Bài 9 Speed-change signs on Top straight (z = -44) matching Image 1!
+    this.makeSignBoard('BẮT ĐẦU TĂNG SỐ', 'TĂNG TỐC > 20 KM/H', '#1652a8', '#ffffff', 2.8, 1.1, [28, 2.3, -49.2], Math.PI)
+    this.makeSignBoard('20 · GIẢM SỐ', 'BẮT ĐẦU GIẢM TỐC ĐỘ', '#1652a8', '#ffffff', 2.6, 1.1, [-6, 2.3, -49.2], Math.PI)
+    this.makeSignBoard('20 · KẾT THÚC', 'GIẢM SỐ < 20 KM/H', '#c83228', '#ffffff', 2.6, 1.1, [-38, 2.3, -49.2], Math.PI)
   }
 
   private buildPerimeterAndAdmin() {
-    // Low perimeter fence walls around the 150x130m exam ground
-    const hw = 74.5, hd = 64.5
-    this.addStripedCurb(-hw, -hd, hw, -hd, 0.55, 0.35, false, true)
-    this.addStripedCurb(hw, -hd, hw, hd, 0.55, 0.35, false, true)
-    this.addStripedCurb(hw, hd, -hw, hd, 0.55, 0.35, false, true)
-    this.addStripedCurb(-hw, hd, -hw, -hd, 0.55, 0.35, false, true)
+    // Low perimeter boundary walls
+    const hw = 68.5, hd = 50.5
+    this.addRedWhiteCurb(-hw, -hd, hw, -hd, 0.5, 0.35, true)
+    this.addRedWhiteCurb(hw, -hd, hw, hd, 0.5, 0.35, true)
+    this.addRedWhiteCurb(hw, hd, -hw, hd, 0.5, 0.35, true)
+    this.addRedWhiteCurb(-hw, hd, -hw, -hd, 0.5, 0.35, true)
 
-    // Simple Vietnamese driving-center control tower / admin hall outside the north-west corner (pure visual landmark)
-    this.addBox([-66, 2.6, -54], [10, 5.2, 14], this.materials.concrete, 0, true)
-    this.addBox([-66, 5.45, -54], [10.8, 0.5, 14.8], this.materials.roof, 0, true)
-    this.makeSignBoard('TRUNG TÂM SÁT HẠCH', 'LÁI XE CƠ GIỚI HẠNG B1 · B2', '#1a4275', '#f7e097', 8.6, 1.3, [-60.9, 4.4, -54], Math.PI / 2)
+    // Admin / Control building beside Start line (matching Image 1 lower-left)
+    this.addBox([-52, 2.4, 34], [10, 4.8, 7], this.materials.concreteWall, 0, true)
+    this.addBox([-52, 5.05, 34], [10.8, 0.5, 7.8], this.materials.roof, 0, true)
+    this.makeSignBoard('TRUNG TÂM SÁT HẠCH HẠNG B', 'CHUẨN QCVN VIỆT NAM 2026–2027', '#164275', '#f7e097', 9.2, 1.25, [-52, 4.1, 37.6], 0)
   }
 
   private flushBatches() {
@@ -568,7 +675,6 @@ export class ExamGrounds {
   }
 
   private updateTrafficLight(delta: number) {
-    // 30s cycle: 0..14s Green, 14..17s Yellow, 17..30s Red
     this.signalTimer = (this.signalTimer + Math.min(Math.max(delta, 0), 0.1)) % 30
     let phase: 'G' | 'Y' | 'R'
     let remaining: number
@@ -598,29 +704,21 @@ export class ExamGrounds {
     this.signalTexture.needsUpdate = true
   }
 
-  /** Installs lightweight Rapier colliders (group 1 = drivable ground + Đề-pa ramp, group 2 = curbs & walls). */
   installPhysics(physics: VehiclePhysics) {
     const roadGroup = (1 << 16) | 0xffff
     const solidGroup = (2 << 16) | 0xffff
-
-    // Keep base ground in group 1
     physics.ground.setCollisionGroups(roadGroup)
 
-    // Install Đề-pa 10% ramp trimesh in group 1 so Rapier wheels climb smoothly!
     const pos = this.hillGeometry.getAttribute('position')
     const idx = this.hillGeometry.getIndex()!
-    const vertices = new Float32Array(pos.array as Float32Array)
-    const indices = new Uint32Array(idx.array as Uint32Array)
     physics.world.createCollider(
-      RAPIER.ColliderDesc.trimesh(vertices, indices).setFriction(0.95).setCollisionGroups(roadGroup),
+      RAPIER.ColliderDesc.trimesh(new Float32Array(pos.array as Float32Array), new Uint32Array(idx.array as Uint32Array))
+        .setFriction(0.95)
+        .setCollisionGroups(roadGroup),
     )
 
-    // Install perimeter walls & curb colliders in group 2 (excluded from wheel raycasts, collides with chassis gently)
     for (const c of this.colliders) {
-      const desc = RAPIER.ColliderDesc.cuboid(...c.half)
-        .setTranslation(...c.pos)
-        .setFriction(0.4)
-        .setCollisionGroups(solidGroup)
+      const desc = RAPIER.ColliderDesc.cuboid(...c.half).setTranslation(...c.pos).setFriction(0.4).setCollisionGroups(solidGroup)
       if (c.yaw) {
         const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), c.yaw)
         desc.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
@@ -639,11 +737,6 @@ export class ExamGrounds {
 
   update(delta: number) {
     this.updateTrafficLight(delta)
-  }
-
-  setNightLighting(amount: number) {
-    this.nightAmount = amount
-    void this.nightAmount
   }
 
   dispose() {

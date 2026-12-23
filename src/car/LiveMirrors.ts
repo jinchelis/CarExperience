@@ -1,4 +1,4 @@
-import { LinearFilter, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
+import { Box3, BufferGeometry, Float32BufferAttribute, LinearFilter, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
 
 interface MirrorUnit {
   id: 'left' | 'right' | 'center'
@@ -10,14 +10,11 @@ interface MirrorUnit {
 }
 
 /**
- * Lightweight live-rendered vehicle mirrors (Left Wing, Right Wing, Center Rearview)
- * for authentic Vietnamese driving-school sightlines ("nhìn gương căn bánh sau / mép chuồng").
- *
- * Performance strategy:
- * - Only renders while in Cockpit mode (0 cost in Miniature view).
- * - Low resolution (192x120 side, 224x72 center) + staggered round-robin (1 mirror per frame = 20 Hz each at 60 FPS).
- * - Horizontally mirrored UVs so images behave like real glass mirrors.
- * - Supports "Parking Dip" ("Cụp gương lùi chuồng") tilting side mirrors down to reveal rear tires & bay lines.
+ * Flush, bezel-exact live mirrors mapped directly onto the Corolla's real 3D mirror glass geometry.
+ * - Left & Right wing mirror cameras sit just outside the mirror housing looking cleanly along
+ *   the flank so "Cụp gương lùi" (parkingDip) clearly reveals the rear tire touching the asphalt
+ *   and yellow/black parking bay sensor lines.
+ * - Renders ONLY in Cockpit mode (0 GPU cost in Follow/Overview views), 1 mirror per frame.
  */
 export class LiveMirrors {
   readonly root = new Object3D()
@@ -27,57 +24,117 @@ export class LiveMirrors {
   private readonly camPos = new Vector3()
   parkingDip = false
 
-  constructor() {
+  constructor(carRoot: Object3D, model: Object3D) {
     this.root.name = 'Live cockpit mirrors'
-    // Left wing mirror (+X in car space, facing rear-left toward driver)
-    this.addMirror('left', {
-      pos: new Vector3(.905, .995, .622),
-      size: [.185, .108],
-      rotY: Math.PI + .22,
-      rotX: .04,
-      camPos: new Vector3(.94, .98, .58),
-      baseLook: new Vector3(.88, .72, -3.6),
-      dipLook: new Vector3(.76, .08, -2.5),
-      fov: 46,
-      res: [192, 120],
-    })
-    // Right wing mirror (-X in car space, facing rear-right toward driver)
-    this.addMirror('right', {
-      pos: new Vector3(-.905, .995, .622),
-      size: [.185, .108],
-      rotY: Math.PI - .26,
-      rotX: .04,
-      camPos: new Vector3(-.94, .98, .58),
-      baseLook: new Vector3(-.88, .72, -3.6),
-      dipLook: new Vector3(-.76, .08, -2.5),
-      fov: 48,
-      res: [192, 120],
-    })
-    // Center interior rearview mirror
-    this.addMirror('center', {
-      pos: new Vector3(.002, 1.172, .405),
-      size: [.212, .054],
-      rotY: Math.PI - .12,
-      rotX: -.03,
-      camPos: new Vector3(0, 1.14, -1.6),
-      baseLook: new Vector3(0, .92, -14),
-      dipLook: new Vector3(0, .62, -10),
-      fov: 38,
-      res: [224, 72],
-    })
+    carRoot.updateMatrixWorld(true)
+    const invRoot = carRoot.matrixWorld.clone().invert()
+
+    // Extract exact mirror glass geometry from Corolla's real meshes so reflections fit the curved bezels flush!
+    const bodyMirror = model.getObjectByName('corolla_e180_body_miror_0')
+    const interiorMirror = model.getObjectByName('corolla_e180_interior1_miror_0')
+
+    if (bodyMirror instanceof Mesh) {
+      const leftGeo = this.extractMirrorGlass(bodyMirror, invRoot, cx => cx > 0)
+      const rightGeo = this.extractMirrorGlass(bodyMirror, invRoot, cx => cx < 0)
+      if (leftGeo) {
+        this.addUnit('left', leftGeo, {
+          camPos: new Vector3(1.06, 0.96, 0.56),
+          baseLook: new Vector3(0.92, 0.68, -4.4),
+          // Steep downward glance showing rear door handle, rear tire contact patch & bay line!
+          dipLook: new Vector3(0.84, 0.04, -1.45),
+          fov: 58,
+          aspect: 0.211 / 0.126,
+          res: [224, 140],
+        })
+      }
+      if (rightGeo) {
+        this.addUnit('right', rightGeo, {
+          camPos: new Vector3(-1.06, 0.96, 0.56),
+          baseLook: new Vector3(-0.92, 0.68, -4.4),
+          dipLook: new Vector3(-0.84, 0.04, -1.45),
+          fov: 58,
+          aspect: 0.211 / 0.126,
+          res: [224, 140],
+        })
+      }
+      bodyMirror.visible = false
+    }
+
+    if (interiorMirror instanceof Mesh) {
+      const centerGeo = this.extractMirrorGlass(interiorMirror, invRoot, () => true)
+      if (centerGeo) {
+        this.addUnit('center', centerGeo, {
+          camPos: new Vector3(0, 1.13, -1.55),
+          baseLook: new Vector3(0, 0.92, -14),
+          dipLook: new Vector3(0, 0.52, -9),
+          fov: 40,
+          aspect: 0.223 / 0.056,
+          res: [256, 72],
+        })
+      }
+      interiorMirror.visible = false
+    }
   }
 
-  private addMirror(
+  /**
+   * Builds a standalone geometry in car-root space from the real mirror mesh's triangles
+   * with planar horizontally-mirrored UVs mapped tightly to the mirror face.
+   */
+  private extractMirrorGlass(source: Mesh, invRoot: import('three').Matrix4, predicate: (cx: number) => boolean): BufferGeometry | undefined {
+    const geom = source.geometry
+    const posAttr = geom.getAttribute('position')
+    if (!posAttr) return undefined
+    const index = geom.getIndex()
+    const triCount = index ? index.count / 3 : posAttr.count / 3
+    const toRoot = source.matrixWorld.clone().premultiply(invRoot)
+
+    const pts: Vector3[] = []
+    const tri = [new Vector3(), new Vector3(), new Vector3()]
+    for (let t = 0; t < triCount; t++) {
+      const i0 = index ? index.getX(t * 3) : t * 3
+      const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1
+      const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2
+      tri[0]!.fromBufferAttribute(posAttr, i0).applyMatrix4(toRoot)
+      tri[1]!.fromBufferAttribute(posAttr, i1).applyMatrix4(toRoot)
+      tri[2]!.fromBufferAttribute(posAttr, i2).applyMatrix4(toRoot)
+      const cx = (tri[0]!.x + tri[1]!.x + tri[2]!.x) / 3
+      if (!predicate(cx)) continue
+      pts.push(tri[0]!.clone(), tri[1]!.clone(), tri[2]!.clone())
+    }
+    if (!pts.length) return undefined
+
+    const box = new Box3().setFromPoints(pts)
+    const spanX = Math.max(1e-4, box.max.x - box.min.x)
+    const spanY = Math.max(1e-4, box.max.y - box.min.y)
+    const positions: number[] = []
+    const uvs: number[] = []
+    for (const p of pts) {
+      // Tiny -0.002m Z nudge toward driver ensures zero z-fighting with bezel backing
+      positions.push(p.x, p.y, p.z - 0.002)
+      // When looking forward (+Z), car +X is screen-left and car -X is screen-right:
+      // Real mirror maps camera's right (+X in rear-facing cam) to glass's right (-X in car),
+      // which equals u = (p.x - minX) / spanX (already mirrored when viewed from rear!).
+      const u = (p.x - box.min.x) / spanX
+      const v = (p.y - box.min.y) / spanY
+      uvs.push(u, v)
+    }
+
+    const out = new BufferGeometry()
+    out.setAttribute('position', new Float32BufferAttribute(positions, 3))
+    out.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
+    out.computeVertexNormals()
+    return out
+  }
+
+  private addUnit(
     id: 'left' | 'right' | 'center',
+    geometry: BufferGeometry,
     cfg: {
-      pos: Vector3
-      size: [number, number]
-      rotY: number
-      rotX: number
       camPos: Vector3
       baseLook: Vector3
       dipLook: Vector3
       fov: number
+      aspect: number
       res: [number, number]
     },
   ) {
@@ -89,20 +146,13 @@ export class LiveMirrors {
     })
     target.texture.colorSpace = SRGBColorSpace
 
-    const geometry = new PlaneGeometry(cfg.size[0], cfg.size[1])
-    // Flip horizontal UV so mirror reflection matches real glass left/right orientation
-    const uv = geometry.getAttribute('uv')
-    for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i))
-
     const material = new MeshBasicMaterial({ map: target.texture, toneMapped: false })
     const mesh = new Mesh(geometry, material)
     mesh.name = `LiveMirror_${id}`
-    mesh.position.copy(cfg.pos)
-    mesh.rotation.set(cfg.rotX, cfg.rotY, 0, 'YXZ')
-    mesh.visible = false
+    mesh.visible = true
     this.root.add(mesh)
 
-    const camera = new PerspectiveCamera(cfg.fov, cfg.size[0] / cfg.size[1], 0.25, 180)
+    const camera = new PerspectiveCamera(cfg.fov, cfg.aspect, 0.18, 160)
     camera.position.copy(cfg.camPos)
     this.root.add(camera)
 
@@ -116,9 +166,7 @@ export class LiveMirrors {
     })
   }
 
-  /** Renders 1 mirror per frame when in Cockpit mode (or all 3 on first activation). */
   render(renderer: WebGLRenderer, scene: Scene, cockpit: boolean, vehicleRoot: Object3D) {
-    for (const unit of this.units) unit.mesh.visible = cockpit
     if (!cockpit) {
       this.frameIndex = 0
       return
@@ -128,7 +176,6 @@ export class LiveMirrors {
     const count = this.frameIndex === 0 ? this.units.length : 1
     const prevTarget = renderer.getRenderTarget()
     const prevShadows = renderer.shadowMap.enabled
-    // Skip dynamic shadow rendering inside tiny mirror passes for extra performance
     renderer.shadowMap.enabled = false
 
     for (let k = 0; k < count; k++) {

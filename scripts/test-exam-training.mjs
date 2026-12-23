@@ -73,9 +73,9 @@ physics.dispose()
 // 3. Exam Course Data & Bay Alignment Helper
 assert.equal(examStations.length, 11)
 assert.equal(examParkingBays.length, 4)
-assert.equal(smoothHillY(-8), 0)
-assert.equal(smoothHillY(14), 1.8)
-assert.equal(smoothHillY(36), 0)
+assert.equal(smoothHillY(-12), 0)
+assert.equal(smoothHillY(8), 1.6)
+assert.equal(smoothHillY(28), 0)
 
 const vBay = examParkingBays[0]
 const centered = evaluateNearestBay(new Vector3(vBay.cx, 0, vBay.cz), vBay.yaw)

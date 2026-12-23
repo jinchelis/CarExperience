@@ -365,8 +365,8 @@ export class ExamGrounds {
       this.addRedWhiteCurb(cx - hw, cz + hd, cx - hw, cz - hd)
     }
 
-    // 1. Top-Right islands framing Bài 4B & Crossroads 5 NE corner tightly
-    addIsland(12.5, -22.5, 16.0, 29.0)
+    // 1. Top-Right islands framing Bài 4B & Crossroads 5 NE corner cleanly (no pinch on East approach!)
+    addIsland(12.5, -20.5, 15.0, 33.0)
     addIsland(42.0, -30.5, 20.0, 14.0)
 
     // 2. Top-Left scenic lawn north of Bài 6B S-curve
@@ -521,21 +521,21 @@ export class ExamGrounds {
    * exact Corolla driver-eye sightline target at x = 25.135 on the opposite curb z = -14.45!
    */
   private buildWheelTrackAndZ() {
-    // 3 generous 5.2m-wide concrete legs forming the 4B Z-turn on Image 1!
-    this.addConcretePad(26.0, -27.2, 5.2, 25.6) // Southbound Đôi đũa leg: x ∈ [23.4, 28.6], z ∈ [-40, -14.4]
-    this.addConcretePad(33.5, -17.0, 20.2, 5.2) // Eastbound middle leg: x ∈ [23.4, 43.6], z ∈ [-19.6, -14.4]
-    this.addConcretePad(41.0, -11.0, 5.2, 17.2) // Southbound leg: x ∈ [38.4, 43.6], z ∈ [-19.6, -2.4]
-    this.addConcretePad(28.0, -5.0, 31.2, 5.2)  // Westbound exit toward Crossroads 5: x ∈ [12.4, 43.6], z ∈ [-7.6, -2.4]
+    // 4 generous 5.2m-wide concrete legs forming Bài 4B, with the exit leg DEAD-STRAIGHT on z = +0.2 into Crossroads 5!
+    this.addConcretePad(26.0, -27.7, 5.2, 24.6) // Southbound Đôi đũa leg: x ∈ [23.4, 28.6], z ∈ [-40, -15.4]
+    this.addConcretePad(33.5, -18.0, 20.2, 5.2) // Eastbound middle leg: x ∈ [23.4, 43.6], z ∈ [-20.6, -15.4]
+    this.addConcretePad(41.0, -8.9, 5.2, 23.4)  // Southbound leg: x ∈ [38.4, 43.6], z ∈ [-20.6, +2.8]
+    this.addConcretePad(28.0, 0.2, 31.2, 5.2)   // Westbound exit DEAD-STRAIGHT into Crossroads 5 (z = +0.2, x ∈ [12.4, 43.6])!
 
-    // Red-white curbs framing the wide 5.2m Z-alley cleanly (zero tight corners!)
-    this.addRedWhiteCurb(23.4, -39.5, 23.4, -14.4)
-    this.addRedWhiteCurb(28.6, -39.5, 28.6, -19.6)
-    this.addRedWhiteCurb(28.6, -19.6, 43.6, -19.6)
-    this.addRedWhiteCurb(23.4, -14.4, 38.4, -14.4)
-    this.addRedWhiteCurb(43.6, -19.6, 43.6, -2.4)
-    this.addRedWhiteCurb(38.4, -14.4, 38.4, -7.6)
-    this.addRedWhiteCurb(38.4, -7.6, 12.4, -7.6)
-    this.addRedWhiteCurb(43.6, -2.4, 12.4, -2.4)
+    // Red-white curbs framing the wide 5.2m Z-alley cleanly -> opens straight onto the Crossroads 5 approach!
+    this.addRedWhiteCurb(23.4, -39.5, 23.4, -15.4)
+    this.addRedWhiteCurb(28.6, -39.5, 28.6, -20.6)
+    this.addRedWhiteCurb(28.6, -20.6, 43.6, -20.6)
+    this.addRedWhiteCurb(23.4, -15.4, 38.4, -15.4)
+    this.addRedWhiteCurb(43.6, -20.6, 43.6, 2.8)
+    this.addRedWhiteCurb(38.4, -15.4, 38.4, -2.4)
+    this.addRedWhiteCurb(38.4, -2.4, 14.0, -2.4)
+    this.addRedWhiteCurb(43.6, 2.8, 22.0, 2.8)
 
     // Transverse YELLOW entry line right before the "đôi đũa" channel
     this.addBox([26.0, 0.019, -35.5], [5.0, 0.014, 0.22], this.materials.yellow)
@@ -549,13 +549,13 @@ export class ExamGrounds {
     // Exact Corolla driver-eye sightline when heading South (+Z, yaw = 0):
     // Right wheel at x = 24.05 -> car center x = 24.05 + 0.74 = 24.79 -> driver eye (+0.345 local X = +X) at x = 25.135!
     const eyeTargetX = 25.135
-    this.addBox([eyeTargetX, 0.24, -14.52], [0.16, 0.42, 0.16], this.materials.white)
-    this.addPole(eyeTargetX, 0, -14.35, 1.35, true)
+    this.addBox([eyeTargetX, 0.24, -15.52], [0.16, 0.42, 0.16], this.materials.white)
+    this.addPole(eyeTargetX, 0, -15.35, 1.35, true)
     // Entry alignment tick on the yellow line directly along the driver's eye axis
     this.addBox([eyeTargetX, 0.022, -35.5], [0.12, 0.014, 0.42], this.materials.white)
 
-    this.addPole(28.6, 0, -19.6, 1.15, true)
-    this.addPole(38.4, 0, -14.4, 1.15, true)
+    this.addPole(28.6, 0, -20.6, 1.15, true)
+    this.addPole(38.4, 0, -15.4, 1.15, true)
     this.makeSignBoard('BÀI 4B · HẠNG B', 'ĐÔI ĐŨA & CHỮ Z (RỘNG)', '#1652a8', '#ffffff', 2.6, 1.0, [22.2, 2.2, -36.5], 0)
   }
 
@@ -776,10 +776,10 @@ export class ExamGrounds {
     }
 
     // 4 compact Crossroads corner signals + compact Bài 10B exit right-turn signal!
-    addSignalPole(4.1, -2.2, 0)
-    addSignalPole(-4.1, 6.2, Math.PI)
-    addSignalPole(4.4, 5.8, -Math.PI / 2)
-    addSignalPole(-4.4, -1.8, Math.PI / 2)
+    addSignalPole(4.4, -2.5, 0)
+    addSignalPole(-4.4, 6.4, Math.PI)
+    addSignalPole(4.8, 6.2, -Math.PI / 2)
+    addSignalPole(-4.8, -2.2, Math.PI / 2)
     addSignalPole(14.0, 8.6, 0)
 
     this.updateSignals(0)

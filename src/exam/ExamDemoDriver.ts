@@ -62,15 +62,15 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside đôi đũa (23.82..24.28)!
     { x: 24.79, z: -35.5, speedKmh: 7.5, radius: 0.9 },
     { x: 24.79, z: -22.0, speedKmh: 7.5, radius: 0.9 },
-    // Wide 5.2m easy 90° Z-turns: East -> South -> West toward Crossroads 5
-    { x: 26.8, z: -17.2, speedKmh: 7.0, radius: 1.4 },
-    { x: 38.0, z: -17.0, speedKmh: 9.0, radius: 1.5 },
-    { x: 41.0, z: -14.2, speedKmh: 7.0, radius: 1.4 },
-    { x: 41.0, z: -7.5, speedKmh: 7.5, radius: 1.4 },
-    { x: 38.2, z: -5.0, speedKmh: 7.5, radius: 1.4 },
-    { x: 14.5, z: -5.0, speedKmh: 15.0, radius: 1.8 },
+    // Wide 5.2m easy 90° Z-turns: East -> South -> DEAD-STRAIGHT WEST on z = +0.2 right through Crossroads 5!
+    { x: 26.8, z: -18.2, speedKmh: 7.0, radius: 1.4 },
+    { x: 38.0, z: -18.0, speedKmh: 9.0, radius: 1.5 },
+    { x: 41.0, z: -15.0, speedKmh: 7.0, radius: 1.4 },
+    { x: 41.0, z: -2.4, speedKmh: 8.5, radius: 1.4 },
+    { x: 38.0, z: 0.2, speedKmh: 7.5, radius: 1.4 },
+    { x: 14.5, z: 0.2, speedKmh: 15.0, radius: 1.8 },
 
-    // 5. Bài 5 — Ngã tư đèn tín hiệu gọn (East -> West across Crossroads 5, stop line x = +5.8)
+    // 5. Bài 5 — Straight West through Crossroads 5 (stop line x = +5.8, zero S-jog!)
     { x: 9.2, z: 0.2, speedKmh: 9.5, waitRedLight: true, radius: 1.3 },
     { x: 0.0, z: 0.2, speedKmh: 14.0, radius: 2.0 },
     { x: -24.0, z: -2.0, speedKmh: 16.0, radius: 2.0 },

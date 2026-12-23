@@ -279,8 +279,8 @@ export class ExamScoring {
           this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track rails')
         }
       }
-      if (x <= 15.0 && x > 7.5 && z > -8.5 && z < -1.5) {
-        this.completeStation('wheel-track-z', 'intersection', 'Qua bài 4B Chữ Z! Tiếp theo: Ngã tư đèn tín hiệu', 'Z-turn cleared! Next: Traffic Light Junction')
+      if (x <= 16.0 && x > 6.5 && z > -3.0 && z < 3.5) {
+        this.completeStation('wheel-track-z', 'intersection', 'Qua bài 4B Chữ Z! Đi thẳng qua đèn tín hiệu ngã tư', 'Z-turn cleared! Go straight through the traffic light')
       }
     }
 

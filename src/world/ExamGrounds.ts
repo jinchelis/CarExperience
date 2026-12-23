@@ -425,7 +425,7 @@ export class ExamGrounds {
 
     // 1. Top-Right islands tightly framing Bài 4B Z-turn & Crossroads 5 NE corner (eliminates all empty tarmac!)
     addIsland(13.5, -21.3, 17.0, 35.4) // Between Center NS & 4B Leg 1
-    addIsland(41.4, -30.4, 23.2, 17.2) // North-East lawn above 4B Leg 2
+    addIsland(40.7, -30.4, 24.6, 17.2) // North-East lawn hugging the crisp 4.0m Bài 4B Đôi đũa entrance!
     addIsland(30.3, -8.9, 13.8, 10.6)  // Inside 4B Z-pocket between Leg 1, Leg 2, Leg 3 & Leg 4!
     addIsland(48.9, -4.2, 8.2, 33.4)   // East median between 4B Leg 3 & East Straight (Bài 3 Hill)!
     addIsland(37.8, 8.4, 12.4, 8.4)    // Median between 4B Exit & Bãi đỗ xe!
@@ -610,27 +610,30 @@ export class ExamGrounds {
    * exact Corolla driver-eye sightline target at x = 25.135 on the opposite curb z = -14.45!
    */
   private buildWheelTrackAndZ() {
-    // 4 generous 5.2m-wide concrete legs forming Bài 4B, with the exit leg DEAD-STRAIGHT on z = +0.2 into Crossroads 5!
-    this.addConcretePad(26.0, -27.7, 5.2, 24.6) // Southbound Đôi đũa leg: x ∈ [23.4, 28.6], z ∈ [-40, -15.4]
+    // Crisp 4.0m-wide Đôi đũa straight leg (x ∈ [23.4, 27.4]) -> comfortable 5.2m 90° Z-turns -> DEAD-STRAIGHT exit into Crossroads 5!
+    this.addConcretePad(25.4, -27.7, 4.0, 24.6) // Southbound Đôi đũa leg: x ∈ [23.4, 27.4], z ∈ [-40, -15.4]
     this.addConcretePad(33.5, -18.0, 20.2, 5.2) // Eastbound middle leg: x ∈ [23.4, 43.6], z ∈ [-20.6, -15.4]
     this.addConcretePad(41.0, -8.9, 5.2, 23.4)  // Southbound leg: x ∈ [38.4, 43.6], z ∈ [-20.6, +2.8]
     this.addConcretePad(28.0, 0.2, 31.2, 5.2)   // Westbound exit DEAD-STRAIGHT into Crossroads 5 (z = +0.2, x ∈ [12.4, 43.6])!
 
-    // Red-white curbs framing the wide 5.2m Z-alley cleanly -> opens straight onto the Crossroads 5 approach!
+    // Red-white curbs framing the crisp 4.0m Đôi đũa entrance & 5.2m Z-alley cleanly!
     this.addRedWhiteCurb(23.4, -39.5, 23.4, -15.4)
-    this.addRedWhiteCurb(28.6, -39.5, 28.6, -20.6)
-    this.addRedWhiteCurb(28.6, -20.6, 43.6, -20.6)
+    this.addRedWhiteCurb(27.4, -39.5, 27.4, -20.6)
+    this.addRedWhiteCurb(27.4, -20.6, 43.6, -20.6)
     this.addRedWhiteCurb(23.4, -15.4, 38.4, -15.4)
     this.addRedWhiteCurb(43.6, -20.6, 43.6, 2.8)
     this.addRedWhiteCurb(38.4, -15.4, 38.4, -2.4)
     this.addRedWhiteCurb(38.4, -2.4, 14.0, -2.4)
     this.addRedWhiteCurb(43.6, 2.8, 22.0, 2.8)
 
-    // Transverse YELLOW entry line + WHITE left-shoulder turn-in line on North straight (x = 27.6) for authentic 90° left turn into Bài 4B!
-    this.addBox([26.0, 0.019, -34.0], [5.0, 0.014, 0.22], this.materials.yellow)
-    this.addLine(27.6, -47.2, 27.6, -41.0, 0.20, this.materials.white, 0.020)
-    this.addPole(27.6, 0, -47.8, 1.35, true)
-    this.makeSignBoard('VAI NGANG VẠCH TRẮNG', 'HẾT LÁI TRÁI VÀO ĐÔI ĐŨA', '#1652a8', '#ffffff', 2.4, 0.95, [27.6, 2.1, -48.4], 0)
+    // Exact Rapier-calibrated WHITE left-shoulder turn-in line at x = 27.35 (flush with left entrance curb x = 27.4!):
+    // Creep West on z = -44.2 -> shoulder hits white line & left pole (27.35) -> hold FULL LEFT (A) -> press F when straight -> lands DEAD-CENTER at rightWheelX = 24.05 (inside 23.82..24.28) with ZERO rightward correction!
+    this.addBox([25.4, 0.019, -34.0], [3.8, 0.014, 0.22], this.materials.yellow)
+    this.addLine(27.35, -47.2, 27.35, -40.1, 0.22, this.materials.white, 0.020)
+    this.addPole(27.35, 0, -39.9, 1.35, true)
+    this.addBox([27.35, 0.09, -40.1], [0.36, 0.18, 0.36], this.materials.curbBlack)
+    this.addPole(27.35, 0, -47.8, 1.35, true)
+    this.makeSignBoard('VAI NGANG VẠCH TRẮNG', 'HẾT LÁI TRÁI BÒ CHẬM -> VỪA Y ĐÔI ĐŨA', '#1652a8', '#ffffff', 2.8, 0.95, [27.35, 2.1, -48.4], 0)
 
     // Authentic compact 7.5m "Đôi đũa" channel hugging right curb (x = 23.4): rails at x = 23.82 & 24.28, z ∈ [-32.0, -24.5]!
     this.addBox([23.82, 0.024, -28.25], [0.08, 0.036, 7.5], this.materials.sensorBlack)
@@ -639,8 +642,8 @@ export class ExamGrounds {
     this.addLine(24.28, -32.0, 24.28, -24.5, 0.04, this.materials.white, 0.020)
 
     // Authentic Thăng Bình black rubber pneumatic sensor pipes ("ống su đen") hugging inner curbs of Bài 4B Chữ Z!
-    this.addLine(28.44, -39.5, 28.44, -20.76, 0.07, this.materials.sensorBlack, 0.025)
-    this.addLine(28.44, -20.76, 43.44, -20.76, 0.07, this.materials.sensorBlack, 0.025)
+    this.addLine(27.24, -39.5, 27.24, -20.76, 0.07, this.materials.sensorBlack, 0.025)
+    this.addLine(27.24, -20.76, 43.44, -20.76, 0.07, this.materials.sensorBlack, 0.025)
     this.addLine(23.56, -15.56, 38.24, -15.56, 0.07, this.materials.sensorBlack, 0.025)
     this.addLine(43.44, -20.76, 43.44, 2.64, 0.07, this.materials.sensorBlack, 0.025)
     this.addLine(38.24, -15.56, 38.24, -2.56, 0.07, this.materials.sensorBlack, 0.025)
@@ -652,7 +655,7 @@ export class ExamGrounds {
     this.addPole(eyeTargetX, 0, -15.35, 1.35, true)
     this.addBox([eyeTargetX, 0.022, -34.0], [0.12, 0.014, 0.42], this.materials.white)
 
-    this.addPole(28.6, 0, -20.6, 1.15, true)
+    this.addPole(27.4, 0, -20.6, 1.15, true)
     this.addPole(38.4, 0, -15.4, 1.15, true)
     this.makeSignBoard('BÀI 4B · HẠNG B', 'ĐÔI ĐŨA (7.5M) & CHỮ Z', '#1652a8', '#ffffff', 2.6, 1.0, [22.2, 2.2, -35.5], 0)
   }

@@ -59,11 +59,11 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
-    // North-East corner -> Bài 4B (Drive West along z = -44.2 until left shoulder meets white line x = 27.6 -> FULL LEFT 90° turn cleanly into compact 7.5m Đôi đũa!)
+    // North-East corner -> Bài 4B (Creep West on z = -44.2 to white shoulder line x = 27.35 -> FULL LEFT 90° directly into x = 24.79 center of 7.5m Đôi đũa!)
     { x: 56.5, z: -43.5, speedKmh: 10.0, radius: 1.8 },
     { x: 34.0, z: -44.2, speedKmh: 15.0, radius: 1.8 },
-    { x: 27.6, z: -44.2, speedKmh: 7.5, radius: 0.85 },
-    { x: 24.79, z: -37.2, speedKmh: 7.2, radius: 1.0 },
+    { x: 27.35, z: -44.2, speedKmh: 6.0, radius: 0.55 },
+    { x: 24.79, z: -37.2, speedKmh: 6.5, radius: 0.9 },
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 7.5m đôi đũa (z ∈ [-32.0, -24.5])!
     { x: 24.79, z: -32.0, speedKmh: 7.2, radius: 0.85 },
     { x: 24.79, z: -24.0, speedKmh: 7.2, radius: 0.85 },

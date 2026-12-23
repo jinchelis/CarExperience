@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3, type Material } from 'three'
+import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3, type Material } from 'three'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import { B_PILLAR_STOP_LEAD, examBounds, examParkingBays, examStations, examStopLines, getStationPose, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
 
@@ -31,6 +31,7 @@ export class ExamGrounds {
   private readonly boxGeo = new BoxGeometry(1, 1, 1)
   private readonly cylGeo = new CylinderGeometry(1, 1, 1, 10)
   private readonly hornGeo = new ConeGeometry(0.18, 0.34, 12, 1, true)
+  private readonly foliageGeo = new DodecahedronGeometry(1, 1)
   private readonly colliders: { half: [number, number, number]; pos: [number, number, number]; yaw?: number }[] = []
   private hillGeometry!: BufferGeometry
 
@@ -58,11 +59,14 @@ export class ExamGrounds {
     roof: MeshStandardMaterial
     glass: MeshStandardMaterial
     wallCream: MeshStandardMaterial
+    shrubDark: MeshStandardMaterial
+    shrubBright: MeshStandardMaterial
+    trunk: MeshStandardMaterial
   }
 
   constructor() {
     this.root.name = 'Vietnam 2026-2027 B-Class Driving Exam Center'
-    this.ownedGeometries.push(this.boxGeo, this.cylGeo, this.hornGeo)
+    this.ownedGeometries.push(this.boxGeo, this.cylGeo, this.hornGeo, this.foliageGeo)
 
     const asphaltTex = this.makeNoiseTexture('#3e454d', 18, 52)
     const concreteTex = this.makeNoiseTexture('#aeb3b8', 14, 24)
@@ -83,6 +87,9 @@ export class ExamGrounds {
       roof: new MeshStandardMaterial({ color: 0x1f4b7c, roughness: 0.62 }),
       glass: new MeshStandardMaterial({ color: 0x6c96b8, roughness: 0.2, metalness: 0.35 }),
       wallCream: new MeshStandardMaterial({ color: 0xe6e2d5, roughness: 0.85 }),
+      shrubDark: new MeshStandardMaterial({ color: 0x2f6127, roughness: 0.92 }),
+      shrubBright: new MeshStandardMaterial({ color: 0x457d34, roughness: 0.90 }),
+      trunk: new MeshStandardMaterial({ color: 0x614734, roughness: 0.95 }),
     }
     this.ownedMaterials.push(...Object.values(this.materials))
 
@@ -356,32 +363,98 @@ export class ExamGrounds {
     pad.name = 'Exam compound asphalt'
     this.root.add(pad)
 
-    const addIsland = (cx: number, cz: number, w: number, d: number) => {
+    const addBush = (x: number, z: number, r = 0.72, bright = false) => {
+      this.pushInstance(
+        this.foliageGeo,
+        bright ? this.materials.shrubBright : this.materials.shrubDark,
+        [x, r * 0.52 + 0.10, z],
+        [r * 1.15, r * 0.72, r * 1.15],
+        (x * 1.7 + z * 2.3) % 6.28,
+        true,
+      )
+    }
+
+    const addTree = (x: number, z: number, scale = 1.0) => {
+      this.addCyl([x, 1.35 * scale, z], 0.14 * scale, 2.7 * scale, this.materials.trunk, true)
+      this.pushInstance(this.foliageGeo, this.materials.shrubDark, [x, 3.1 * scale, z], [1.65 * scale, 1.35 * scale, 1.65 * scale], x, true)
+      this.pushInstance(this.foliageGeo, this.materials.shrubBright, [x + 0.4 * scale, 3.7 * scale, z - 0.3 * scale], [1.15 * scale, 1.0 * scale, 1.15 * scale], z, true)
+    }
+
+    const addIsland = (cx: number, cz: number, w: number, d: number, decorate = true) => {
       this.addBox([cx, 0.06, cz], [w, 0.12, d], this.materials.grass)
       const hw = w / 2, hd = d / 2
       this.addRedWhiteCurb(cx - hw, cz - hd, cx + hw, cz - hd)
       this.addRedWhiteCurb(cx + hw, cz - hd, cx + hw, cz + hd)
       this.addRedWhiteCurb(cx + hw, cz + hd, cx - hw, cz + hd)
       this.addRedWhiteCurb(cx - hw, cz + hd, cx - hw, cz - hd)
+
+      if (!decorate) return
+      // Neat trimmed ornamental bushes along the interior of every grass island (zero draw-call overhead via instancing!)
+      const insetX = Math.max(0.8, Math.min(2.0, hw - 0.8))
+      const insetZ = Math.max(0.8, Math.min(2.0, hd - 0.8))
+      if (w >= 4.2 && d >= 4.2) {
+        const nx = Math.max(1, Math.min(4, Math.floor((w - 2.2) / 5.8)))
+        const nz = Math.max(1, Math.min(4, Math.floor((d - 2.2) / 5.8)))
+        for (let ix = 0; ix < nx; ix++) {
+          for (let iz = 0; iz < nz; iz++) {
+            const bx = nx === 1 ? cx : cx - (hw - insetX) + (ix / (nx - 1)) * (w - insetX * 2)
+            const bz = nz === 1 ? cz : cz - (hd - insetZ) + (iz / (nz - 1)) * (d - insetZ * 2)
+            addBush(bx, bz, 0.65 + ((ix + iz) % 3) * 0.14, (ix + iz) % 2 === 0)
+          }
+        }
+      } else if (d >= 8 && w >= 2.0) {
+        for (let bz = cz - hd + 2.2; bz <= cz + hd - 2.2; bz += 5.5) {
+          addBush(cx, bz, 0.58, Math.round(bz) % 2 === 0)
+        }
+      } else if (w >= 8 && d >= 2.8) {
+        for (let bx = cx - hw + 2.4; bx <= cx + hw - 2.4; bx += 5.8) {
+          addBush(bx, cz, 0.62, Math.round(bx) % 2 === 0)
+        }
+      }
+      // Compact shade trees in the center of spacious grass islands (clear of all road sightlines!)
+      if (w >= 9.5 && d >= 9.5) {
+        addTree(cx, cz, 1.05)
+      } else if (w >= 18 && d >= 6.5) {
+        addTree(cx - w * 0.28, cz, 0.92)
+        addTree(cx + w * 0.28, cz, 0.95)
+      }
     }
 
-    // 1. Top-Right islands framing Bài 4B & Crossroads 5 NE corner cleanly (no pinch on East approach!)
-    addIsland(12.5, -20.5, 15.0, 33.0)
-    addIsland(42.0, -30.5, 20.0, 14.0)
+    // 1. Top-Right islands tightly framing Bài 4B Z-turn & Crossroads 5 NE corner (eliminates all empty tarmac!)
+    addIsland(13.5, -21.3, 17.0, 35.4) // Between Center NS & 4B Leg 1
+    addIsland(41.4, -30.4, 23.2, 17.2) // North-East lawn above 4B Leg 2
+    addIsland(30.3, -8.9, 13.8, 10.6)  // Inside 4B Z-pocket between Leg 1, Leg 2, Leg 3 & Leg 4!
+    addIsland(48.9, -4.2, 8.2, 33.4)   // East median between 4B Leg 3 & East Straight (Bài 3 Hill)!
+    addIsland(37.8, 8.4, 12.4, 8.4)    // Median between 4B Exit & Bãi đỗ xe!
 
-    // 2. Top-Left scenic lawn north of Bài 6B S-curve
-    addIsland(-30.0, -34.5, 34.0, 7.0)
+    // 2. Top-Left islands tightly framing Bài 6B S-curve & B1 approach (eliminates open tarmac voids!)
+    addIsland(-28.8, -34.6, 47.2, 8.8) // North lawn between Bài 8 Railway & Bài 6B S-curve
+    addIsland(-26.8, -9.4, 24.4, 6.4)  // Median between B1 lane and Bài 6B S-curve!
+    addIsland(-47.5, -25.8, 10.0, 6.4) // North-West corner lawn above giant "B" apron
 
-    // 3. Bottom-Left islands framing Bài 7B T-shaped vertical courtyards & Crossroads 5 SW corner snugly!
-    addIsland(-44.0, 21.5, 12.0, 8.0)
-    addIsland(-13.5, 36.2, 11.0, 6.2)
-    // Snug SW corner divider right next to Crossroads 5 (keeps intersection crisp & realistic!)
-    addIsland(-10.5, 10.0, 11.0, 5.2)
+    // 3. Bottom-Left islands tightly framing Bài 7B Image 2 T-shaped courtyards & Crossroads 5 SW corner!
+    addIsland(-28.8, 9.9, 47.2, 5.4)   // Crisp green median south of Crossroads 5 & B1 lane!
+    addIsland(-47.5, 26.5, 10.0, 25.0) // West lawn between Bài 9 West straight & Bài 7B courtyard!
+    addIsland(-34.6, 19.9, 13.6, 11.8) // Inner T-corner lawn above 7B horizontal courtyard!
+    addIsland(-37.8, 37.3, 7.2, 3.8)   // Pocket lawn west of vertical-1 bay
+    addIsland(-17.4, 36.8, 24.4, 4.8)  // Pocket lawn east of vertical-1 bay along South straight
+    addIsland(-8.0, 23.0, 5.6, 6.8)    // Pocket lawn east of vertical-2 bay next to Center NS!
 
-    // 4. Divider island between Bài 10B (Parallel Bays) and Bài 11 (KẾT THÚC)
-    addIsland(19.5, 26.0, 4.0, 24.0)
+    // 4. South-Center medians framing Bài 10B (Parallel Bays) & Bài 11 (KẾT THÚC)!
+    addIsland(5.7, 24.9, 2.2, 28.2)    // Slim green median separating Center NS from 10B Parallel lane!
+    addIsland(19.4, 26.2, 4.4, 25.4)   // Divider median between 10B Parallel Bays and 11 Finish straight!
 
-    // 5. BÃI ĐỖ XE / KV CHỜ THI HÌNH (concrete waiting pad between Finish 11 & Start 1!)
+    // 5. Perimeter shade trees outside the outer yellow-black fence for authentic Vietnamese exam-center atmosphere!
+    for (const [tx, tz] of [
+      [-73, -44], [-73, -18], [-73, 12], [-73, 38],
+      [73, -42], [73, -10], [73, 22], [73, 44],
+      [-52, -59], [-20, -59], [16, -59], [50, -59],
+      [-50, 57], [-24, 57], [56, 57],
+    ] as const) {
+      addTree(tx, tz, 1.25)
+    }
+
+    // 6. BÃI ĐỖ XE / KV CHỜ THI HÌNH (concrete waiting pad between Finish 11 & Start 1!)
     this.addConcretePad(42.5, 26.0, 16.0, 24.0, 0.01)
     this.addRedWhiteCurb(34.5, 14.0, 50.5, 14.0)
     this.addRedWhiteCurb(50.5, 14.0, 50.5, 38.0)

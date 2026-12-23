@@ -73,10 +73,14 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 0.0, z: 0.2, speedKmh: 14.0, radius: 2.0 },
     { x: -24.0, z: -2.0, speedKmh: 16.0, radius: 2.0 },
 
-    // 6. Bài 6B — Bo phải 180° vào chuồng S -> vòng chữ S rộng -> bo phải ra thẳng đèn đỏ ngã tư!
+    // 6. Bài 6B — Open-asphalt approach over the GIANT "B" marker (-46.8, -16.2) -> turn RIGHT into S-curve mouth -> turn RIGHT straight into Crossroads 5!
+    { x: -44.0, z: -3.2, speedKmh: 11.0, radius: 1.8 },
+    { x: -48.2, z: -9.5, speedKmh: 8.5, radius: 1.6 },
+    { x: -46.8, z: -16.2, speedKmh: 8.0, radius: 1.5 },
     ...sCurvePoints,
-    // Straight South through Crossroads 5 (obeying red light at z = -5.2!)
-    { x: -2.2, z: -7.8, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
+    // Turn RIGHT out of S-curve onto Southbound x = -2.2 straight through Crossroads 5 (obeying red light at z = -5.2!)
+    { x: -4.5, z: -12.0, speedKmh: 8.5, radius: 1.5 },
+    { x: -2.2, z: -8.2, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
     { x: -2.2, z: 10.5, speedKmh: 14.0, radius: 1.8 },
 
     // 7. Bài 7B — Ghép xe dọc kiểu Image 2 vào chuồng vertical-1 (-32.0, 37.6, yaw = PI)!

@@ -309,11 +309,11 @@ export class ExamScoring {
       this.completeStation('intersection', 's-curve', 'Qua ngã tư an toàn! Tiếp theo: Đường vòng 6B (Bo phải 180°)', 'Junction cleared! Next: S-Curve 6B')
     }
 
-    // 6. Bài 6B — Đường vòng quanh co (180° right hairpin entry at x < -42, exit right onto Southbound x ≈ -2.2!)
+    // 6. Bài 6B — Đường vòng quanh co (enter S-curve mouth x ∈ [-42, -32], z ∈ [-22, -14], exit onto Southbound x ∈ [-10, 0], z ∈ [-16, -6])
     if (!this.completed.has('s-curve')) {
-      if (x < -42 && z < -4 && z > -22) this.sCurveEntered = true
-      if (this.sCurveEntered && x > -9 && x < 2 && z > -15 && z < -4) {
-        this.completeStation('s-curve', 'vertical-parking', 'Qua vòng Chữ S 6B! Đi thẳng đèn đỏ vào Ghép dọc 7B', 'S-Curve 6B cleared! Go straight to Vertical Parking 7B')
+      if (x > -43 && x < -31 && z < -14 && z > -22) this.sCurveEntered = true
+      if (this.sCurveEntered && x > -10 && x < 2 && z > -16 && z < -4) {
+        this.completeStation('s-curve', 'vertical-parking', 'Qua vòng Chữ S 6B! Bo phải đi thẳng đèn đỏ vào Ghép dọc 7B', 'S-Curve 6B cleared! Turn right straight through signal to Vertical Parking 7B')
       }
     }
 

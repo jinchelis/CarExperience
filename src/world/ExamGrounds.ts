@@ -233,6 +233,31 @@ export class ExamGrounds {
     this.addBox([cx, y, cz], [w, 0.016, d], this.materials.concretePad)
   }
 
+  /** Giant crisp single/short ground marker (e.g. "B" or "B1") filling ~85% of a square stencil on the asphalt! */
+  private addGroundLetter(text: string, x: number, z: number, size: number, yaw: number) {
+    const c = document.createElement('canvas')
+    c.width = 256; c.height = 256
+    const ctx = c.getContext('2d')!
+    ctx.clearRect(0, 0, 256, 256)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = `900 ${text.length > 1 ? 150 : 210}px Arial, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, 128, 134, 236)
+    const tex = new CanvasTexture(c)
+    tex.colorSpace = SRGBColorSpace
+    this.ownedTextures.push(tex)
+    const mat = new MeshBasicMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })
+    this.ownedMaterials.push(mat)
+    const geo = new PlaneGeometry(size, size)
+    geo.rotateX(-Math.PI / 2)
+    this.ownedGeometries.push(geo)
+    const mesh = new Mesh(geo, mat)
+    mesh.position.set(x, 0.019, z)
+    mesh.rotation.y = yaw
+    this.root.add(mesh)
+  }
+
   private addRoadStencil(text: string, x: number, z: number, width: number, depth: number, yaw: number) {
     const c = document.createElement('canvas')
     c.width = 512; c.height = 160
@@ -533,8 +558,10 @@ export class ExamGrounds {
   }
 
   /**
-   * Bài 6B (Top-Left): 180° RIGHT-hand hairpin loop entry -> wide 4.6m S-curve heading East ->
-   * RIGHT turn South straight onto central axis into Crossroads 5!
+   * Bài 6B (Top-Left): Clean 2-bend wide (4.6m) S-curve with open asphalt entrance/exit aprons!
+   * Outside the entrance mouth (-41.5, -17.5) sits a GIANT painted white "B" marker on the open asphalt
+   * so learners align on the wide road and turn right cleanly into the S-curve, then turn right out of
+   * the exit (-9.5, -14.8) onto Southbound x = -2.2 heading straight through Crossroads 5!
    */
   private buildSCurve() {
     const curve = new CatmullRomCurve3(
@@ -542,8 +569,8 @@ export class ExamGrounds {
       false,
       'centripetal',
     )
-    const steps = 36
-    const halfW = 2.30 // Wide 4.6m lane for comfortable 180° hairpin & S-curve!
+    const steps = 28
+    const halfW = 2.30 // Wide 4.6m lane inside the S-curve!
     const leftPts: Vector3[] = []
     const rightPts: Vector3[] = []
     const centerPts: Vector3[] = []
@@ -590,7 +617,20 @@ export class ExamGrounds {
       this.addLine(c0.x, c0.z, c1.x, c1.z, 0.07, this.materials.yellow, 0.02)
     }
 
-    this.makeSignBoard('BÀI 6B · HẠNG B', 'BO PHẢI 180° VÀO CHỮ S', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -10.5], -Math.PI / 2)
+    // Yellow entry & exit threshold lines across both open mouths of 6B!
+    this.addLine(leftPts[0]!.x, leftPts[0]!.z, rightPts[0]!.x, rightPts[0]!.z, 0.20, this.materials.yellow, 0.021)
+    this.addLine(leftPts[steps]!.x, leftPts[steps]!.z, rightPts[steps]!.x, rightPts[steps]!.z, 0.20, this.materials.yellow, 0.021)
+
+    // GIANT painted white "B" sightline markers on the open asphalt outside the S-curve mouth (and other B-class bays!)
+    this.addGroundLetter('B', -46.8, -16.2, 4.2, Math.PI / 2)
+    this.addGroundLetter('↑', -46.8, -9.5, 3.0, Math.PI)
+    this.addGroundLetter('B1', -34.0, -2.5, 3.2, -Math.PI / 2)
+    this.addRoadStencil('ĐI THẲNG', -2.2, -9.2, 4.6, 1.6, Math.PI)
+    this.addGroundLetter('B', 26.0, -41.5, 3.8, 0)
+    this.addGroundLetter('B', -24.0, 14.8, 3.8, -Math.PI / 2)
+    this.addGroundLetter('B', 10.8, 37.5, 3.8, Math.PI)
+
+    this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -13.0], Math.PI / 2)
   }
 
   /** Bài 7B (Image 2 T-shaped spacious vertical courtyards!) & Bài 10B (Parallel Bays on South-Center Northbound lane). */

@@ -73,23 +73,18 @@ export function smoothHillY(z: number): number {
 }
 
 /**
- * Bài 6B (Đường vòng quanh co) centerline matching Image 1:
- * Enters from B1 westbound lane via a smooth 180° RIGHT-hand hairpin loop around the West end,
- * weaves wide (4.6m) East through the S-curve, then curves RIGHT (South +Z) directly onto the
- * central Southbound road straight into Crossroads 5!
+ * Bài 6B (Đường vòng quanh co Hạng B1, B2) clean 2-bend S-curve centerline:
+ * - Wide open asphalt approach outside the entrance mouth (-41.5, -17.5) with a GIANT painted "B" marker on the asphalt!
+ * - Clean non-intersecting 4.6m-wide S-curve (NO narrow curbed 180° hairpin inside!).
+ * - Open exit mouth (-9.5, -14.8) opening onto wide asphalt so the driver turns RIGHT onto Southbound x = -2.2 straight through Crossroads 5!
  */
 export const sCurveControlPoints: readonly [number, number][] = [
-  [-38.0, -2.5],
-  [-46.0, -3.5],
-  [-50.0, -9.5],
-  [-46.0, -16.2],
-  [-38.0, -17.2],
-  [-30.0, -17.5],
-  [-24.0, -25.8],
-  [-16.5, -26.2],
-  [-10.5, -19.5],
-  [-6.8, -12.5],
-  [-2.2, -9.0],
+  [-41.5, -17.5],
+  [-34.5, -17.5],
+  [-27.5, -25.5],
+  [-18.5, -25.8],
+  [-12.5, -18.5],
+  [-9.5, -14.8],
 ]
 
 /**
@@ -153,9 +148,9 @@ export const examStations: readonly ExamStation[] = [
     number: 6,
     nameVi: '6. Đường vòng quanh co (6B)',
     nameEn: '6. S-Curve Alley (6B)',
-    tipVi: 'Đi thẳng làn B1 tới cuối đường, bo phải 180° vào chuồng S (6B), rồi bo phải ra khỏi S đi thẳng qua đèn đỏ ngã tư!',
-    tipEn: 'Follow B1 lane west, loop 180° RIGHT into the S-curve (6B), weave east, then curve RIGHT straight through the traffic light!',
-    spawn: { x: -24.0, y: 0.05, z: -2.5, yaw: -Math.PI / 2 },
+    tipVi: 'Đi trên đường nhựa ngoài tới chữ B to dưới đất rồi bo phải vào cửa chuồng S (6B), ra khỏi S bo phải đi thẳng qua đèn đỏ!',
+    tipEn: 'Follow the open asphalt road to the large painted B marker, turn RIGHT into S-curve 6B, then turn RIGHT straight through the traffic light!',
+    spawn: { x: -32.0, y: 0.05, z: -2.5, yaw: -Math.PI / 2 },
     featured: true,
   },
   {

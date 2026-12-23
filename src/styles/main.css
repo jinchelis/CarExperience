@@ -2235,6 +2235,201 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   box-shadow: 0 0 20px rgba(52, 211, 153, 0.68);
 }
 
+/* ============================================================
+   XBOX (MACHENIKE G5) & INPUT DEVICE DROPDOWNS (PRE-START + IN-GAME)
+   ============================================================ */
+/* Raise HUD stacking context above Training HUD whenever a top-right popover is open */
+#app:has(.hud-popover:not([hidden])) .hud { z-index: 16; }
+
+.help-grid[hidden] { display: none; }
+
+.help-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.help-device-select {
+  padding: 7px 14px;
+  line-height: 1.25;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(111, 217, 178, 0.42);
+  background: rgba(16, 22, 32, 0.92);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.help-device-select:hover,
+.help-device-select:focus-visible {
+  border-color: rgba(111, 217, 178, 0.85);
+  background: rgba(22, 31, 44, 0.98);
+}
+.help-device-select option {
+  background: #101620;
+  color: #f4f1ea;
+}
+
+.kbd-xbox {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(52, 211, 153, 0.45) !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #a7f3d0 !important;
+  white-space: nowrap;
+}
+
+/* Vehicle Controls popover (in-game) Xbox dropdown */
+.veh-xbox-dd {
+  margin-top: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: rgba(16, 185, 129, 0.06);
+  overflow: hidden;
+}
+.veh-xbox-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.veh-xbox-summary::-webkit-details-marker { display: none; }
+.veh-xbox-summary:hover { background: rgba(16, 185, 129, 0.12); }
+.veh-xbox-chev {
+  display: inline-block;
+  font-size: 11px;
+  transition: transform 0.18s ease;
+}
+.veh-xbox-dd[open] .veh-xbox-chev { transform: rotate(180deg); }
+.veh-xbox-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 9px 9px;
+  border-top: 1px solid rgba(52, 211, 153, 0.18);
+  max-height: 280px;
+  overflow-y: auto;
+}
+.veh-xbox-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.veh-xbox-row span {
+  margin-left: auto;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+/* Pre-Start screen Xbox (Machenike G5) dropdown */
+.prestart-xbox-dd {
+  position: relative;
+  display: inline-block;
+}
+.prestart-xbox-summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.prestart-xbox-summary::-webkit-details-marker { display: none; }
+.prestart-xbox-summary:hover,
+.prestart-xbox-dd[open] .prestart-xbox-summary {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(111, 217, 178, 0.8);
+  color: #ecfdf5;
+}
+.prestart-xbox-chev {
+  display: inline-block;
+  font-size: 10px;
+  transition: transform 0.18s ease;
+}
+.prestart-xbox-dd[open] .prestart-xbox-chev { transform: rotate(180deg); }
+.prestart-xbox-pop {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  width: min(500px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(111, 217, 178, 0.36);
+  background: rgba(11, 15, 22, 0.94);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
+  z-index: 12;
+  text-align: left;
+}
+.prestart-xbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.prestart-xbox-head-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #a7f3d0;
+}
+.prestart-xbox-full {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.prestart-xbox-full:hover {
+  background: rgba(223, 211, 188, 0.16);
+}
+.prestart-xbox-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+}
+.prestart-xbox-note {
+  margin: 9px 0 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 10px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
 @media (max-width: 1040px) {
   .exam-score-card { width: 214px; padding: 8px 10px; }
   .training-top-bar { left: 244px; right: 152px; }
@@ -2266,4 +2461,6 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   .vwheel-wrap { width: 104px; height: 104px; }
   .vwheel-disc { width: 86px; height: 86px; border-width: 8px; }
   .vpedal { width: 54px; height: 70px; font-size: 10px; }
+  .prestart-xbox-grid { grid-template-columns: 1fr; }
+  .help-header { flex-wrap: wrap; }
 }

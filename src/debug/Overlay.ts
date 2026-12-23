@@ -33,6 +33,8 @@ export interface OverlayActions {
   toggleMirrorDip(): void
 }
 
+export type HelpInputDevice = 'keyboard' | 'xbox' | 'wheel'
+
 type PopoverId = 'atmosphere' | 'radio' | 'vehicle' | 'help'
 
 const icons = {
@@ -62,6 +64,8 @@ const icons = {
 export class Overlay {
   private readonly hudRoot: HTMLElement
   private readonly helpBackdrop: HTMLElement
+  private readonly helpModal: HTMLElement
+  private readonly helpDeviceSelect: HTMLSelectElement
   private readonly debug: HTMLElement
   private readonly toastEl: HTMLElement
 
@@ -257,6 +261,24 @@ export class Overlay {
               <button type="button" class="veh-chip scenic-only-chip" data-veh="trunk" aria-pressed="false"><span data-i18n="trunk"></span><kbd>N</kbd></button>
             </div>
             <button type="button" class="veh-recover-btn" data-action="veh-recover"><span class="btn-icon">${icons.recover}</span><span data-i18n="recover"></span><kbd>T</kbd></button>
+            <details class="veh-xbox-dd">
+              <summary class="veh-xbox-summary">
+                <span class="veh-xbox-title">Tay cầm Xbox (Machenike G5)</span>
+                <span class="veh-xbox-chev" aria-hidden="true">▾</span>
+              </summary>
+              <div class="veh-xbox-body">
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">LS ◀▶</kbd><span data-x-vi="Đánh lái analog" data-x-en="Analog steering">Đánh lái analog</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">RT</kbd><kbd class="kbd-xbox">LT</kbd><span data-x-vi="Ga / Phanh analog" data-x-en="Gas / Brake">Ga / Phanh analog</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">↑↓</kbd><kbd class="kbd-xbox">Y·X</kbd><span data-x-vi="Số P / R / N / D" data-x-en="Shift P / R / N / D">Số P / R / N / D</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">B</kbd><span data-x-vi="Phanh tay" data-x-en="Handbrake">Phanh tay</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">LB</kbd><kbd class="kbd-xbox">RB</kbd><span data-x-vi="Xi-nhan Trái / Phải" data-x-en="Left / Right signal">Xi-nhan Trái / Phải</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">Menu</kbd><span data-x-vi="Đèn khẩn cấp (Hazard)" data-x-en="Hazard lights">Đèn khẩn cấp (Hazard)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">◀▶</kbd><span data-x-vi="Liếc 90° Cột B / Gương P" data-x-en="90° B-Pillar / Right mirror">Liếc 90° Cột B / Gương P</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Cụp gương lùi" data-x-en="Dip reverse mirrors">Cụp gương lùi</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓</kbd><kbd class="kbd-xbox">A</kbd><span data-x-vi="Rà côn (Hạng B2)" data-x-en="B2 manual clutch">Rà côn (Hạng B2)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">View</kbd><span data-x-vi="Đổi góc camera" data-x-en="Switch camera">Đổi góc camera</span></div>
+              </div>
+            </details>
           </section>
         </div>
 
@@ -304,25 +326,35 @@ export class Overlay {
       </div>
 
       <div class="help-backdrop" hidden>
-        <section class="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+        <section class="help-modal" data-device="keyboard" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
           <header class="help-header">
             <div>
               <span class="help-eyebrow">MERCEDES-BENZ SLS AMG</span>
               <h2 id="help-modal-title" data-i18n="helpTitle"></h2>
             </div>
-            <button type="button" class="icon-btn help-close">${icons.close}</button>
+            <div class="help-header-actions">
+              <label class="help-device-wrap">
+                <span class="sr-only">Input device</span>
+                <select class="help-device-select" aria-label="Thiết bị điều khiển">
+                  <option value="keyboard">Bàn phím &amp; Chuột</option>
+                  <option value="xbox">Tay cầm Xbox (Machenike G5)</option>
+                  <option value="wheel">Vô lăng &amp; Bàn đạp USB</option>
+                </select>
+              </label>
+              <button type="button" class="icon-btn help-close">${icons.close}</button>
+            </div>
           </header>
-          <div class="help-grid">
+          <div class="help-grid" data-device-panel="keyboard">
             <div class="help-col">
               <h3 data-i18n="helpDriving"></h3>
               <ul>
                 <li><kbd>W</kbd><span data-i18n="helpThrottle"></span></li>
                 <li><kbd>S</kbd><span data-i18n="helpBrake"></span></li>
                 <li><kbd>A</kbd><kbd>D</kbd><span data-i18n="helpSteer"></span></li>
-                <li class="exam-only-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><span class="help-gears-txt">Số P / R / N / D (hoặc ↑ / ↓)</span></li>
-                <li class="exam-only-row"><kbd>Space</kbd><span class="help-hb-txt">Phanh tay (Đề-pa)</span></li>
-                <li class="exam-only-row"><kbd>F</kbd><span class="help-str-txt">Trả thẳng lái</span></li>
-                <li class="exam-only-row"><kbd>Shift</kbd><kbd>A/D</kbd><span class="help-lock-txt">Đánh hết lái 1.5 vòng</span></li>
+                <li class="exam-only-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><span class="help-gears-txt" data-x-vi="Số P / R / N / D (hoặc ↑ / ↓)" data-x-en="P / R / N / D gears (or ↑ / ↓)">Số P / R / N / D (hoặc ↑ / ↓)</span></li>
+                <li class="exam-only-row"><kbd>Space</kbd><span class="help-hb-txt" data-x-vi="Phanh tay (Đề-pa)" data-x-en="Handbrake (Hill start)">Phanh tay (Đề-pa)</span></li>
+                <li class="exam-only-row"><kbd>F</kbd><span class="help-str-txt" data-x-vi="Trả thẳng lái" data-x-en="Straighten wheel">Trả thẳng lái</span></li>
+                <li class="exam-only-row"><kbd>Shift</kbd><kbd>A/D</kbd><span class="help-lock-txt" data-x-vi="Đánh hết lái 1.5 vòng" data-x-en="Full 1.5-turn lock">Đánh hết lái 1.5 vòng</span></li>
                 <li class="scenic-only-row"><kbd>P</kbd><span data-i18n="helpCruise"></span></li>
                 <li><kbd>T</kbd><span data-i18n="helpRecover"></span></li>
               </ul>
@@ -334,7 +366,7 @@ export class Overlay {
                 <li><kbd>L</kbd><span data-i18n="helpLights"></span></li>
                 <li><kbd>Q</kbd><kbd>R</kbd><span data-i18n="helpSignals"></span></li>
                 <li><kbd>H</kbd><span data-i18n="helpHazards"></span></li>
-                <li class="exam-only-row"><kbd>Z</kbd><kbd>V</kbd><span class="help-look-txt">Giữ liếc Cột B trái / Gương phải</span></li>
+                <li class="exam-only-row"><kbd>Z</kbd><kbd>V</kbd><span class="help-look-txt" data-x-vi="Giữ liếc 90° Cột B / Gương phải" data-x-en="Hold 90° B-Pillar / Right mirror">Giữ liếc 90° Cột B / Gương phải</span></li>
                 <li class="scenic-only-row"><kbd>X</kbd><span data-i18n="helpWipers"></span></li>
                 <li class="scenic-only-row"><kbd>Z</kbd><kbd>V</kbd><span data-i18n="helpDoors"></span></li>
                 <li class="scenic-only-row"><kbd>B</kbd><kbd>N</kbd><span data-i18n="helpHoodTrunk"></span></li>
@@ -347,6 +379,69 @@ export class Overlay {
                 <li><kbd>Drag</kbd><span data-i18n="helpCamOrbit"></span></li>
                 <li><kbd>Wheel</kbd><span data-i18n="helpCamZoom"></span></li>
                 <li><kbd>Esc</kbd><span data-i18n="helpCamEsc"></span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="help-grid" data-device-panel="xbox" hidden>
+            <div class="help-col">
+              <h3 data-x-vi="Lái xe &amp; Hộp số (XInput)" data-x-en="Driving &amp; Gears (XInput)">Lái xe &amp; Hộp số (XInput)</h3>
+              <ul>
+                <li><kbd class="kbd-xbox">LS ◀▶</kbd><span data-x-vi="Đánh lái analog mượt" data-x-en="Smooth analog steering">Đánh lái analog mượt</span></li>
+                <li><kbd class="kbd-xbox">RT</kbd><span data-x-vi="Đạp ga analog (0–100%)" data-x-en="Analog throttle (0–100%)">Đạp ga analog (0–100%)</span></li>
+                <li><kbd class="kbd-xbox">LT</kbd><span data-x-vi="Đạp phanh analog (0–100%)" data-x-en="Analog brake (0–100%)">Đạp phanh analog (0–100%)</span></li>
+                <li><kbd class="kbd-xbox">D-Pad ↑</kbd><kbd class="kbd-xbox">Y</kbd><span data-x-vi="Lên số (P → R → N → D)" data-x-en="Shift up (P → R → N → D)">Lên số (P → R → N → D)</span></li>
+                <li><kbd class="kbd-xbox">D-Pad ↓</kbd><kbd class="kbd-xbox">X</kbd><span data-x-vi="Xuống số (D → N → R → P)" data-x-en="Shift down (D → N → R → P)">Xuống số (D → N → R → P)</span></li>
+                <li><kbd class="kbd-xbox">B</kbd><span data-x-vi="Phanh tay (Xuất phát / Đề-pa)" data-x-en="Handbrake (Start / Hill)">Phanh tay (Xuất phát / Đề-pa)</span></li>
+                <li><kbd class="kbd-xbox">RS ↓</kbd><kbd class="kbd-xbox">A</kbd><span data-x-vi="Rà côn / Đạp côn (Hạng B2)" data-x-en="Analog / Full clutch (B2)">Rà côn / Đạp côn (Hạng B2)</span></li>
+              </ul>
+            </div>
+            <div class="help-col">
+              <h3 data-x-vi="Tín hiệu &amp; Điểm canh" data-x-en="Signals &amp; Sightlines">Tín hiệu &amp; Điểm canh</h3>
+              <ul>
+                <li><kbd class="kbd-xbox">LB</kbd><span data-x-vi="Xi-nhan Trái" data-x-en="Left turn signal">Xi-nhan Trái</span></li>
+                <li><kbd class="kbd-xbox">RB</kbd><span data-x-vi="Xi-nhan Phải" data-x-en="Right turn signal">Xi-nhan Phải</span></li>
+                <li><kbd class="kbd-xbox">Menu</kbd><span data-x-vi="Đèn cảnh báo khẩn cấp" data-x-en="Emergency hazard lights">Đèn cảnh báo khẩn cấp</span></li>
+                <li><kbd class="kbd-xbox">D-Pad ◀</kbd><span data-x-vi="Giữ liếc 90° Cột B trái" data-x-en="Hold 90° Left B-Pillar">Giữ liếc 90° Cột B trái</span></li>
+                <li><kbd class="kbd-xbox">D-Pad ▶</kbd><span data-x-vi="Giữ liếc Gương phải" data-x-en="Hold Right Mirror glance">Giữ liếc Gương phải</span></li>
+                <li><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Cụp gương lùi soi bánh sau" data-x-en="Toggle reverse mirror dip">Cụp gương lùi soi bánh sau</span></li>
+              </ul>
+            </div>
+            <div class="help-col">
+              <h3 data-x-vi="Camera &amp; Machenike G5" data-x-en="Camera &amp; Machenike G5">Camera &amp; Machenike G5</h3>
+              <ul>
+                <li><kbd class="kbd-xbox">View</kbd><span data-x-vi="Đổi góc Sau xe / Khoang lái / Toàn cảnh" data-x-en="Switch Follow / Cockpit / Overview">Đổi góc Sau xe / Khoang lái / Toàn cảnh</span></li>
+                <li><kbd class="kbd-xbox">PC / XInput</kbd><span data-x-vi="Gạt G5 sang chế độ Xbox/PC là tự nhận" data-x-en="Switch G5 to PC/XInput for plug-and-play">Gạt G5 sang chế độ Xbox/PC là tự nhận</span></li>
+                <li><kbd class="kbd-xbox">Auto</kbd><span data-x-vi="Động cần/cò ga tự thoát Mô Phỏng" data-x-en="Stick/trigger overrides Auto-Demo">Động cần/cò ga tự thoát Mô Phỏng</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="help-grid" data-device-panel="wheel" hidden>
+            <div class="help-col">
+              <h3 data-x-vi="Vô lăng &amp; 3 Bàn đạp USB" data-x-en="Wheel &amp; 3-Pedal Rig">Vô lăng &amp; 3 Bàn đạp USB</h3>
+              <ul>
+                <li><kbd>Wheel</kbd><span data-x-vi="Đánh lái tuyến tính 1:1 (deadzone 0.006)" data-x-en="1:1 linear steering (0.006 deadzone)">Đánh lái tuyến tính 1:1 (deadzone 0.006)</span></li>
+                <li><kbd>Gas</kbd><span data-x-vi="Bàn đạp Ga analog (tự căn mốc nghỉ)" data-x-en="Analog Gas pedal (auto resting baseline)">Bàn đạp Ga analog (tự căn mốc nghỉ)</span></li>
+                <li><kbd>Brake</kbd><span data-x-vi="Bàn đạp Phanh analog" data-x-en="Analog Brake pedal">Bàn đạp Phanh analog</span></li>
+                <li><kbd>Clutch</kbd><span data-x-vi="Bàn đạp Côn (Hạng B2)" data-x-en="Analog Clutch pedal (B2)">Bàn đạp Côn (Hạng B2)</span></li>
+              </ul>
+            </div>
+            <div class="help-col">
+              <h3 data-x-vi="Lẫy &amp; Tín hiệu" data-x-en="Paddles &amp; Signals">Lẫy &amp; Tín hiệu</h3>
+              <ul>
+                <li><kbd>LB / RB</kbd><span data-x-vi="Xi-nhan Trái / Phải" data-x-en="Left / Right signals">Xi-nhan Trái / Phải</span></li>
+                <li><kbd>D-Pad ↑↓</kbd><span data-x-vi="Chuyển số P ↔ R ↔ N ↔ D" data-x-en="Shift gears P ↔ R ↔ N ↔ D">Chuyển số P ↔ R ↔ N ↔ D</span></li>
+                <li><kbd>B</kbd><span data-x-vi="Phanh tay" data-x-en="Handbrake">Phanh tay</span></li>
+                <li><kbd>Menu</kbd><span data-x-vi="Đèn khẩn cấp (Hazard)" data-x-en="Hazard lights">Đèn khẩn cấp (Hazard)</span></li>
+              </ul>
+            </div>
+            <div class="help-col">
+              <h3 data-x-vi="Tương thích" data-x-en="Supported Hardware">Tương thích</h3>
+              <ul>
+                <li><kbd>Logitech</kbd><span data-x-vi="G29 / G920 / G923 / G27 / G25" data-x-en="G29 / G920 / G923 / G27 / G25">G29 / G920 / G923 / G27 / G25</span></li>
+                <li><kbd>Others</kbd><span data-x-vi="Thrustmaster, PXN, Moza, Fanatec, Hori" data-x-en="Thrustmaster, PXN, Moza, Fanatec, Hori">Thrustmaster, PXN, Moza, Fanatec, Hori</span></li>
+                <li><kbd>D-Pad ◀▶</kbd><span data-x-vi="Liếc 90° Cột B / Gương phải" data-x-en="90° B-Pillar / Right mirror">Liếc 90° Cột B / Gương phải</span></li>
               </ul>
             </div>
           </div>
@@ -368,8 +463,11 @@ export class Overlay {
 
     this.hudRoot = container.querySelector('.hud')!
     this.helpBackdrop = container.querySelector('.help-backdrop')!
+    this.helpModal = container.querySelector('.help-modal')!
+    this.helpDeviceSelect = container.querySelector('.help-device-select')!
     this.debug = container.querySelector('.debug')!
     this.toastEl = container.querySelector('.hud-toast')!
+    this.helpDeviceSelect.onchange = () => this.setHelpDevice(this.helpDeviceSelect.value as HelpInputDevice)
 
     this.routeSelect = container.querySelector('.cruise-route')!
     this.routeNextEl = container.querySelector('.route-next-badge')!
@@ -534,11 +632,20 @@ export class Overlay {
     }
   }
 
-  openHelp() {
+  openHelp(device?: HelpInputDevice) {
     this.closePopovers()
+    if (device) this.setHelpDevice(device)
     this.openPopover = 'help'
     this.iconButtons.help.setAttribute('aria-expanded', 'true')
     this.helpBackdrop.hidden = false
+  }
+
+  setHelpDevice(device: HelpInputDevice) {
+    this.helpModal.dataset.device = device
+    if (this.helpDeviceSelect.value !== device) this.helpDeviceSelect.value = device
+    for (const panel of this.helpModal.querySelectorAll<HTMLElement>('[data-device-panel]')) {
+      panel.hidden = panel.dataset.devicePanel !== device
+    }
   }
 
   closePopovers() {
@@ -554,6 +661,8 @@ export class Overlay {
     this.helpBackdrop.dataset.expMode = mode
     const brand = this.hudRoot.querySelector<HTMLElement>('.brand-mark')
     if (brand) brand.innerHTML = mode === 'exam' ? 'COROLLA <strong>B1/B2</strong>' : 'SLS <strong>AMG</strong>'
+    const eyebrow = this.helpBackdrop.querySelector<HTMLElement>('.help-eyebrow')
+    if (eyebrow) eyebrow.textContent = mode === 'exam' ? 'TOYOTA COROLLA E180 · B1 / B2' : 'MERCEDES-BENZ SLS AMG'
     const modeBtn = this.helpBackdrop.querySelector<HTMLElement>('.help-mode-btn')
     if (modeBtn) {
       modeBtn.textContent = mode === 'exam'
@@ -585,6 +694,19 @@ export class Overlay {
     this.engineBtn.title = this.engineBtn.ariaLabel = `${t.engine} (E)`
     this.routeSelect.setAttribute('aria-label', t.routeLabel)
     this.helpBackdrop.querySelector<HTMLElement>('.help-lang-btn')!.textContent = language === 'en' ? 'Tiếng Việt (VI)' : 'English (EN)'
+    const vi = language === 'vi'
+    const opts = this.helpDeviceSelect.options
+    if (opts.length >= 3) {
+      opts[0].textContent = vi ? 'Bàn phím & Chuột' : 'Keyboard & Mouse'
+      opts[1].textContent = vi ? 'Tay cầm Xbox (Machenike G5)' : 'Xbox Gamepad (Machenike G5)'
+      opts[2].textContent = vi ? 'Vô lăng & Bàn đạp USB' : 'Racing Wheel & Pedals'
+    }
+    const vehXboxTitle = this.hudRoot.querySelector<HTMLElement>('.veh-xbox-title')
+    if (vehXboxTitle) vehXboxTitle.textContent = vi ? 'Tay cầm Xbox (Machenike G5)' : 'Xbox Gamepad (Machenike G5)'
+    for (const el of [...this.hudRoot.querySelectorAll<HTMLElement>('[data-x-vi]'), ...this.helpBackdrop.querySelectorAll<HTMLElement>('[data-x-vi]')]) {
+      const txt = vi ? el.dataset.xVi : el.dataset.xEn
+      if (txt) el.textContent = txt
+    }
   }
 
   showToast(message: string) {

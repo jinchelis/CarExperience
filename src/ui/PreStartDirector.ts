@@ -7,7 +7,7 @@ export type ExperienceMode = 'exam' | 'scenic'
 
 interface PreStartCallbacks {
   onStart(): void
-  onOpenControls(): void
+  onOpenControls(device?: 'keyboard' | 'xbox' | 'wheel'): void
   onLanguageChange(lang: Language): void
   onTimePreview(time: TimeOfDay): void
   onModeChange(mode: ExperienceMode): void
@@ -141,6 +141,31 @@ export class PreStartDirector {
           </div>
           <span class="prestart-dot" aria-hidden="true"></span>
           <button type="button" class="prestart-link"></button>
+          <details class="prestart-xbox-dd">
+            <summary class="prestart-xbox-summary">
+              <span class="prestart-xbox-label"></span>
+              <span class="prestart-xbox-chev" aria-hidden="true">▾</span>
+            </summary>
+            <div class="prestart-xbox-pop">
+              <div class="prestart-xbox-head">
+                <strong class="prestart-xbox-head-title"></strong>
+                <button type="button" class="prestart-xbox-full"></button>
+              </div>
+              <div class="prestart-xbox-grid">
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">LS ◀▶</kbd><span data-px-vi="Đánh lái analog" data-px-en="Analog steering">Đánh lái analog</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">RT / LT</kbd><span data-px-vi="Ga / Phanh analog" data-px-en="Gas / Brake">Ga / Phanh analog</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">↑↓ · Y/X</kbd><span data-px-vi="Số P / R / N / D" data-px-en="Shift P / R / N / D">Số P / R / N / D</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">B</kbd><span data-px-vi="Phanh tay (Đề-pa)" data-px-en="Handbrake">Phanh tay (Đề-pa)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">LB / RB</kbd><span data-px-vi="Xi-nhan Trái / Phải" data-px-en="Left / Right signals">Xi-nhan Trái / Phải</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">Menu</kbd><span data-px-vi="Đèn khẩn cấp (Hazard)" data-px-en="Hazard lights">Đèn khẩn cấp (Hazard)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">◀ / ▶</kbd><span data-px-vi="Liếc 90° Cột B / Gương P" data-px-en="90° B-Pillar / Right mirror">Liếc 90° Cột B / Gương P</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-px-vi="Cụp gương lùi" data-px-en="Dip reverse mirrors">Cụp gương lùi</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓ / A</kbd><span data-px-vi="Rà côn (Hạng B2)" data-px-en="B2 clutch">Rà côn (Hạng B2)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">View</kbd><span data-px-vi="Đổi góc camera" data-px-en="Switch camera">Đổi góc camera</span></div>
+              </div>
+              <p class="prestart-xbox-note"></p>
+            </div>
+          </details>
         </div>
       </div>
       <button type="button" class="prestart-skip" hidden></button>
@@ -174,7 +199,15 @@ export class PreStartDirector {
     }
 
     this.startButton.onclick = () => this.beginFlyin()
-    this.controlsButton.onclick = () => this.callbacks.onOpenControls()
+    this.controlsButton.onclick = () => this.callbacks.onOpenControls('keyboard')
+    const xboxFullBtn = this.root.querySelector<HTMLButtonElement>('.prestart-xbox-full')
+    if (xboxFullBtn) {
+      xboxFullBtn.onclick = () => {
+        const dd = this.root.querySelector<HTMLDetailsElement>('.prestart-xbox-dd')
+        if (dd) dd.open = false
+        this.callbacks.onOpenControls('xbox')
+      }
+    }
     this.langButton.onclick = () => this.callbacks.onLanguageChange(this.language === 'en' ? 'vi' : 'en')
     this.skipButton.onclick = () => this.completeImmediately()
 
@@ -231,6 +264,21 @@ export class PreStartDirector {
     }
 
     this.controlsButton.textContent = t.controlsLink
+    const vi = language === 'vi'
+    const xbLabel = this.root.querySelector<HTMLElement>('.prestart-xbox-label')
+    const xbHead = this.root.querySelector<HTMLElement>('.prestart-xbox-head-title')
+    const xbFull = this.root.querySelector<HTMLElement>('.prestart-xbox-full')
+    const xbNote = this.root.querySelector<HTMLElement>('.prestart-xbox-note')
+    if (xbLabel) xbLabel.textContent = vi ? 'Tay cầm Xbox (G5)' : 'Xbox Gamepad (G5)'
+    if (xbHead) xbHead.textContent = vi ? 'Phím Tay Cầm Xbox · Machenike G5' : 'Xbox Controller · Machenike G5'
+    if (xbFull) xbFull.textContent = vi ? 'Bảng đầy đủ →' : 'Full guide →'
+    if (xbNote) xbNote.textContent = vi
+      ? 'Gạt Machenike G5 sang chế độ PC / XInput (Xbox) · cũng hỗ trợ Vô lăng + 3 bàn đạp USB'
+      : 'Set Machenike G5 to PC / XInput (Xbox) · also supports USB Racing Wheels & 3-Pedal rigs'
+    for (const el of this.root.querySelectorAll<HTMLElement>('[data-px-vi]')) {
+      const txt = vi ? el.dataset.pxVi : el.dataset.pxEn
+      if (txt) el.textContent = txt
+    }
     this.langButton.textContent = language === 'en' ? 'VI' : 'EN'
     this.skipButton.textContent = t.skipFlyin
     this.timeButtons.get('day')!.textContent = t.timeDay

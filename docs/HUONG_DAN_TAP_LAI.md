@@ -30,8 +30,9 @@ Tài liệu hướng dẫn nhanh toàn bộ phím điều khiển, cách chuyể
 | Phím | Chức năng | Ghi chú |
 |---|---|---|
 | **`C`** | Chuyển 3 góc nhìn: **Sau Xe → Khoang Lái → Toàn Cảnh** | Hoặc bấm trực tiếp thanh góc nhìn góc dưới trái |
-| **Giữ `Z`** (trong Khoang lái) | **Liếc trái nhìn Cột B / vai** | Dùng để canh *"vai ngang cột STOP"* hoặc *"vai giữa chuồng dọc"* |
+| **Giữ `Z`** (trong Khoang lái) | **Liếc vuông góc `90°` nhìn Cột B / vai trái** | Dùng để canh *"vai ngang cột STOP / vạch vàng"* hoặc *"vai giữa chuồng dọc"* |
 | **Giữ `V`** (trong Khoang lái) | **Liếc phải nhìn Gương phải & Cột B phải** | Dùng để canh bánh sau phải và góc chuồng ghép ngang |
+| Nút **Chỉnh ghế** | Chỉnh vị trí ghế lái tiến/lùi trong Khoang lái | Bấm nút **Chỉnh ghế** trên thanh trên cùng rồi nhấn **`W`/`S`** hoặc **`↑`/`↓`** |
 | Nút **Cụp gương lùi** | Chúc 2 gương chiếu hậu ngoài xuống `-24°` | Nhìn rõ **bánh xe sau chạm mặt đường & vạch vàng / ống cảm biến đen** (tự động bật khi chọn Bài 7 hoặc Bài 10) |
 | **Kéo chuột / Cuộn** | Xoay nhìn tự do / Thu phóng | Bấm `Esc` nếu đang khóa chuột trong Khoang lái |
 
@@ -41,13 +42,44 @@ Tài liệu hướng dẫn nhanh toàn bộ phím điều khiển, cách chuyể
 | **`E`** | Khởi động / Tắt động cơ |
 | **`Q`** | Xi-nhan **Trái** *(bắt buộc lúc Xuất phát & qua ngã tư rẽ trái)* |
 | **`R`** | Xi-nhan **Phải** *(bắt buộc lúc Kết thúc & rẽ phải)* |
-| **`H`** | Đèn cảnh báo khẩn cấp *(Hazard)* |
+| **`H`** | Đèn cảnh báo khẩn cấp *(Hazard — bắt buộc khi gặp Tình huống khẩn cấp có còi hú)* |
 | **`L`** | Bật / Tắt đèn pha |
 | **`T`** | Đưa xe về đúng vạch xuất phát của bài đang tập |
 
+> **Mẹo giao diện:** Khi mở cụm **`Vô lăng`** ảo, hai nút **`PHANH`** và **`GA`** sẽ tự động sáng rực in đậm kèm thanh lực đạp thực tế dù bạn giữ phím `S`/`W`, chạm màn hình, bóp cò `LT`/`RT` trên tay cầm hay đạp bàn đạp thật!
+
 ---
 
-## 2. Cách Lái Hạng B1 vs Hạng B2
+## 2. Điều Khiển Bằng Tay Cầm Xbox (Machenike G5) & Vô Lăng Thật
+
+Trình duyệt (Chrome / Edge) hỗ trợ trực tiếp qua **Web Gamepad API** (không cần cài thêm phần mềm ngoài):
+- **Với Machenike G5 / G5 Pro (hoặc tay cầm Xbox / PS4 / PS5)**: gạt công tắc chế độ sang **PC / XInput (Xbox)** rồi kết nối USB / 2.4GHz / Bluetooth — bấm bất kỳ nút nào là xe tự nhận và hiện thông báo góc dưới trái!
+- Khi đang chạy chế độ **`Mô Phỏng`**, chỉ cần bạn nhích cần lái hoặc bóp ga/phanh trên tay cầm là xe tự trả quyền lái về cho bạn ngay.
+
+### Bảng Phím Tay Cầm Xbox / Machenike G5
+| Nút trên Machenike G5 / Xbox | Chức năng | Ghi chú khi chạy sa hình |
+|---|---|---|
+| **Cần trái (`LS ◀ / ▶`)** | **Đánh lái analog mượt** | Đã tối ưu deadzone (`0.09`) + đường cong mượt, giữ thẳng vệt bánh xe Bài 4 cực êm |
+| **`RT` (Cò phải)** | **Đạp ga analog (`0%–100%`)** | Bóp nhẹ để bò chậm, bóp sâu để vượt `20 km/h` ở Bài 9 |
+| **`LT` (Cò trái)** | **Đạp phanh analog (`0%–100%`)** | Rà phanh êm để dừng sát vạch vàng Bài 2, Bài 3, Bài 8 |
+| **`RS ↓` (Kéo cần phải xuống)** hoặc **`A`** | **Chân côn (Hạng B2)** | Kéo nhẹ `RS ↓` để giữ **nửa côn** Đề-pa dốc; giữ **`A`** để đạp sát côn (`92%`) |
+| **`D-Pad ↑`** hoặc **`Y`** | **Lên số (`P → R → N → D`)** | Chuyển nhanh từ `R` sang `D` sau khi lùi chuồng |
+| **`D-Pad ↓`** hoặc **`X`** | **Xuống số (`D → N → R → P`)** | Chuyển nhanh từ `D` về `R` để lùi ghép dọc / ghép ngang |
+| **`B`** | **Kéo / Hạ Phanh tay** | Dùng khi Xuất phát và Đề-pa ngang dốc |
+| **`LB` / `RB`** | **Xi-nhan Trái / Phải** | `LB` khi Xuất phát / rẽ trái; `RB` khi rẽ phải / Kết thúc |
+| **Giữ `D-Pad ◀` / `D-Pad ▶`** | **Liếc `90°` Cột B trái / Gương phải** | Canh cột STOP và góc chuồng như giữ `Z` / `V` trên bàn phím |
+| **`L3` (Ấn cần trái)** | **Bật / Tắt Cụp gương lùi** | Soi bánh sau trái/phải khi lùi chuồng Bài 7 & Bài 10 |
+| **`Menu` (`≡` / Start)** | **Đèn khẩn cấp (Hazard)** | Bật trong 3 giây khi gặp còi hú Tình huống khẩn cấp |
+| **`View` (`❐` / Back)** | **Đổi góc nhìn Camera** | Chuyển vòng: **Sau Xe → Khoang Lái → Toàn Cảnh** |
+
+### Vô Lăng Giả Lập & Bộ 3 Bàn Đạp USB (Logitech G29/G920/G923, Thrustmaster, PXN...)
+- Hệ thống tự nhận diện khi cắm vô lăng USB và chuyển sang chế độ **đánh lái tuyến tính `1:1`** (deadzone siêu nhỏ `0.006`).
+- Đọc đủ cả **3 bàn đạp Ga / Phanh / Côn (B2)** ở cả chuẩn XInput lẫn DirectInput (`±1`), có **tự động lấy mốc nghỉ lúc cắm** nên không bị kẹt ga/phanh lúc mới mở trang.
+- Các nút lẫy sang số / xi-nhan (`LB`/`RB`), `B` phanh tay, `D-Pad` sang số & liếc cột B, `L3` cụp gương, `Menu` Hazard, `View` đổi camera hoạt động tương tự bảng trên.
+
+---
+
+## 3. Cách Lái Hạng B1 vs Hạng B2
 
 ### Hạng B1 (Số tự động — Mặc định)
 1. Đảm bảo động cơ đã nổ (`E`, vòng tròn nguồn sáng xanh).
@@ -64,7 +96,7 @@ Tài liệu hướng dẫn nhanh toàn bộ phím điều khiển, cách chuyể
 
 ---
 
-## 3. Lộ Trình & Điểm Canh 11 Bài Sát Hạch Hạng B (Chuẩn VN 2026–2027)
+## 4. Lộ Trình & Điểm Canh 11 Bài Sát Hạch Hạng B (Chuẩn VN 2026–2027)
 
 Bạn có thể chạy liên tục cả 11 bài hoặc chọn nhanh bất kỳ bài nào ở menu **chọn bài phía trên cùng**:
 
@@ -91,7 +123,7 @@ Bạn có thể chạy liên tục cả 11 bài hoặc chọn nhanh bất kỳ b
 
 ---
 
-## 4. Hệ Thống Chấm Điểm 100/100 & Loa Báo Danh Chuẩn Sát Hạch VN
+## 5. Hệ Thống Chấm Điểm 100/100 & Loa Báo Danh Chuẩn Sát Hạch VN
 
 Bấm nút **`Thi Thật`** trên **Bảng điểm góc trên trái** để thi trọn bộ 11 bài (18 phút, `>= 80/100` là Đạt), hoặc bấm nút **`Mô Phỏng`** ngay bên cạnh để xem xe **tự lái trọn bộ 11 bài đạt 100/100** (tự bật xi-nhan, dừng đúng vạch cột B, đề-pa dốc, ghép chuồng dọc & ngang **có tự tiến sửa hẹp chuồng / lùi sửa lái khi kẹt vỉa như người thật**, đợi đèn đỏ, tăng tốc Bài 9 và vòng trái trước Nhà điều hành về Xuất phát — bấm phím lái `W/A/S/D` bất kỳ lúc nào để lấy lại tay lái!).
 - **Loa phát thanh giọng nữ & tiếng chip xe**: Ưu tiên tự động chọn giọng nữ tiếng Việt (HoaiMy / Google Tiếng Việt / Linh...) đọc báo danh (*"Xin mời xe số 01 vào vị trí xuất phát..."*), phát chuông **"Bính boong"** khi qua bài/nhận chuồng và tiếng **"Tút"** khi bị trừ điểm (có nút **`🔊 / 🔇`** ngay trên bảng điểm).

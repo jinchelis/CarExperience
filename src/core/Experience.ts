@@ -174,7 +174,7 @@ export class Experience {
           this.carState.toggleEngine()
         }
       },
-      onOpenControls: () => this.overlay.openHelp(),
+      onOpenControls: device => this.overlay.openHelp(device),
       onLanguageChange: lang => this.setLanguage(lang),
       onTimePreview: time => {
         this.studio.timeOfDay = time
@@ -293,6 +293,7 @@ export class Experience {
     this.gamepadInput = new GamepadInput(this.carState, {
       onConnect: (kind, name) => {
         const short = name.split('(')[0]?.trim() || name
+        this.overlay.setHelpDevice(kind === 'wheel' ? 'wheel' : 'xbox')
         this.overlay.showToast(
           this.language === 'vi'
             ? (kind === 'wheel' ? `🛞 Đã kết nối vô lăng & bàn đạp: ${short}` : `🎮 Đã kết nối tay cầm: ${short}`)

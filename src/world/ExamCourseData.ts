@@ -27,8 +27,10 @@ export interface ExamStation {
 export interface ParkingBayZone {
   id: string
   kind: 'vertical' | 'parallel'
-  /** For parallel bays: 'right' = bay on driver's right curb (default), 'left' = bay on driver's left curb! */
+  /** For parallel bays: 'right' = bay on driver's right curb (default), 'left' = bay on driver's left curb. */
   side?: 'right' | 'left'
+  /** Bonus free-practice bay (ignored during scored exam / Auto-Demo, still measured by Bay Helper!). */
+  practiceOnly?: boolean
   cx: number
   cz: number
   width: number
@@ -132,9 +134,9 @@ export const examStations: readonly ExamStation[] = [
     number: 4,
     nameVi: '4. Đôi đũa & Chữ Z',
     nameEn: '4. Wheel Track & Z-Turn',
-    tipVi: 'Đường rộng 5.2m dễ cua! Canh tâm vô lăng thẳng hàng vạch trắng trên vỉa đối diện → 2 bánh phải lọt gọn giữa đôi đũa sát lề phải!',
-    tipEn: 'Wide 5.2m alley! Align steering center straight with the white target stripe on the far curb so right tires glide inside the rails!',
-    spawn: { x: 24.79, y: 0.05, z: -38.5, yaw: 0 },
+    tipVi: 'Đi đường Bắc tới vai trái ngang vạch trắng (x = 27.6) → đánh HẾT LÁI TRÁI cua vào bài! Canh tâm vô lăng thẳng vạch trắng trên vỉa đối diện đi gọn qua đôi đũa (7.5m) rồi cua Chữ Z!',
+    tipEn: 'Drive West until left shoulder meets the white line → FULL LEFT turn into Bài 4B! Align steering center with the far white stripe to glide cleanly through the 7.5m wheel track & Z-turn!',
+    spawn: { x: 35.0, y: 0.05, z: -44.2, yaw: -Math.PI / 2 },
     featured: true,
   },
   {
@@ -187,11 +189,11 @@ export const examStations: readonly ExamStation[] = [
   {
     id: 'parallel-parking',
     number: 10,
-    nameVi: '10. Ghép xe ngang (Phải & Trái)',
-    nameEn: '10. Parallel Parking Bays (Right & Left)',
-    tipVi: 'Bật Cụp gương! Canh gương ngang vỉa hè → hết lái trái tiến tạo góc 45° → vào R trả thẳng lùi bánh sau chạm vạch → hết lái trái lùi vào nhận bài → hết lái trái ra chuồng → tới đèn bật xi-nhan phải (R) về KẾT THÚC! (Có thêm chuồng ghép ngang bên trái phía trên để tập thêm!)',
-    tipEn: 'Dip Mirrors! Align mirror with curb → full left forward 45° → R straight back to line → full left into bay → full left out → signal right (R) to FINISH! (Bonus left-side parallel bay ahead!)',
-    spawn: { x: 13.6, y: 0.05, z: 39.5, yaw: Math.PI },
+    nameVi: '10. Ghép xe ngang (10B)',
+    nameEn: '10. Parallel Parking Bay (10B)',
+    tipVi: 'Bật Cụp gương! Canh gương ngang vỉa hè → hết lái trái tiến tạo góc ~37° → vào R trả thẳng lùi bánh sau chạm vạch → hết lái trái lùi vào nhận bài → hết lái trái thoát chuồng → tới đèn bật xi-nhan phải (R) về KẾT THÚC!',
+    tipEn: 'Dip Mirrors! Align mirror with curb → full left forward 37° → R straight back to line → full left into bay → full left out → signal right (R) to FINISH!',
+    spawn: { x: 13.7, y: 0.05, z: 39.5, yaw: Math.PI },
     featured: true,
   },
   {
@@ -199,24 +201,25 @@ export const examStations: readonly ExamStation[] = [
     number: 11,
     nameVi: '11. Kết thúc & Về Nhà điều hành',
     nameEn: '11. Finish & Admin Return',
-    tipVi: 'Bật xi-nhan phải (R) đi thẳng qua KẾT THÚC → cua trái rộng trước Nhà điều hành (có loa) về đậu sát lề phải khu Xuất phát!',
-    tipEn: 'Right signal (R) straight across FINISH → wide left turn past the Admin Hall (PA speakers) back to Start curb!',
+    tipVi: 'Bật xi-nhan phải (R) đi thẳng dài qua vạch KẾT THÚC (z = 35) → cua trái rộng trước Nhà điều hành về Xuất phát! (Bên phải làn về đích có thêm 1 chuồng Ghép ngang tập tự do ngoài bài thi!)',
+    tipEn: 'Right signal (R) straight down the extended FINISH lane (z = 35) → wide left turn past Admin Hall to Start! (Bonus free-practice parallel bay sits on the right side!)',
     spawn: { x: 28.5, y: 0.05, z: 12.0, yaw: 0 },
   },
 ]
 
 /**
- * 5 official parking bays:
+ * 5 parking bays:
  * - Bài 7B (`vertical-1` & `vertical-2`): QCVN enclosed T-box vertical bays.
- * - Bài 10B (`parallel-1` & `parallel-2`): Tucked FLUSH inward at cx = +16.0 against the green median (zero wasted gap!).
- * - Bonus `parallel-left`: Left-side parallel bay tucked FLUSH at cx = +8.2 against the left green median right before Finish!
+ * - Bài 10B (`parallel-1` & `parallel-2`): Flush right-side parallel bays (cx = +16.0, left bay removed for wide clean lane!).
+ * - Bonus `practice-parallel` (`practiceOnly: true`): Free-practice right-side parallel bay tucked into the median edge along
+ *   the extended Bài 11 Finish straight (ignored during scored exam / Auto-Demo!).
  */
 export const examParkingBays: readonly ParkingBayZone[] = [
   { id: 'vertical-1', kind: 'vertical', cx: -32.0, cz: 37.6, width: 2.35, depth: 5.55, yaw: Math.PI },
   { id: 'vertical-2', kind: 'vertical', cx: -14.6, cz: 22.0, width: 2.35, depth: 5.55, yaw: -Math.PI / 2 },
   { id: 'parallel-1', kind: 'parallel', side: 'right', cx: 16.0, cz: 32.0, width: 2.25, depth: 6.45, yaw: Math.PI },
   { id: 'parallel-2', kind: 'parallel', side: 'right', cx: 16.0, cz: 22.0, width: 2.25, depth: 6.45, yaw: Math.PI },
-  { id: 'parallel-left', kind: 'parallel', side: 'left', cx: 8.2, cz: 19.5, width: 2.25, depth: 6.45, yaw: Math.PI },
+  { id: 'practice-parallel', kind: 'parallel', side: 'right', practiceOnly: true, cx: 21.8, cz: 22.0, width: 2.25, depth: 6.45, yaw: 0 },
 ]
 
 /** All FULL-WIDTH (7.4m across both lanes!) yellow stop lines matching Image 1. */
@@ -231,12 +234,12 @@ export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-int-n', station: 'intersection', x: 0.0, y: 0, z: -3.8, width: 7.0, yaw: 0, poleOffsetBack: 0 },
   { id: 'stop-int-e', station: 'intersection', x: 5.8, y: 0, z: 2.0, width: 7.0, yaw: -Math.PI / 2, poleOffsetBack: 0 },
   { id: 'stop-int-w', station: 'intersection', x: -5.8, y: 0, z: 2.0, width: 7.0, yaw: Math.PI / 2, poleOffsetBack: 0 },
-  // Bài 10B exit traffic light (aligned with rightward-shifted driving lane x = +12.4!)
+  // Bài 10B exit traffic light (aligned with rightward-shifted driving lane x = +12.2!)
   { id: 'stop-parallel-exit', station: 'parallel-parking', x: 12.2, y: 0, z: 9.8, width: 7.0, yaw: Math.PI, poleOffsetBack: 0 },
   // Bài 8 Railway crossing (North straight heading -X): yellow B-pillar line x = -16.0, white bumper line x = -18.45 (>5.5m before tracks at -24.5!)
   { id: 'stop-rail', station: 'rail-crossing', x: -16.0, y: 0, z: -44.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  // Bài 11 Finish straight (shifted rightward to x = +28.5 optimizing right road space!)
-  { id: 'stop-finish', station: 'finish', x: 28.5, y: 0, z: 26.0, width: 7.4, yaw: 0, poleOffsetBack: 0 },
+  // Bài 11 Extended Finish straight (shifted rightward to x = +28.5 and extended South to z = +35.0!)
+  { id: 'stop-finish', station: 'finish', x: 28.5, y: 0, z: 35.0, width: 7.4, yaw: 0, poleOffsetBack: 0 },
 ]
 
 /** Returns true when car is inside Bài 9 Speed-Change straight on the West side (x ∈ [-63, -53], z ∈ [-36, +34]). */
@@ -256,6 +259,7 @@ export function getStationPose(id: ExamStationId): { position: Vector3; rotation
 export interface BayHelperReading {
   bayId: string
   kind: 'vertical' | 'parallel'
+  practiceOnly?: boolean
   leftCm: number
   rightCm: number
   backCm: number
@@ -299,6 +303,7 @@ export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperRe
   return {
     bayId: bestBay.id,
     kind: bestBay.kind,
+    practiceOnly: bestBay.practiceOnly,
     leftCm,
     rightCm,
     backCm,

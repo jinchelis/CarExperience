@@ -1836,6 +1836,47 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 .bay-pill.is-tight { color: var(--amber); background: rgba(242, 190, 114, 0.14); }
 .bay-pill.is-over { color: var(--crimson); background: rgba(234, 111, 111, 0.2); }
 
+/* Emergency Hazard Alert Banner ("Tình huống nguy hiểm!") */
+.emergency-banner {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid rgba(255, 78, 66, 0.85);
+  background: rgba(130, 18, 18, 0.88);
+  backdrop-filter: var(--blur);
+  box-shadow: 0 6px 24px rgba(220, 38, 38, 0.45);
+  color: #fff2f0;
+  font-size: 12px;
+  font-weight: 700;
+  animation: emergencyPulse 0.7s ease-in-out infinite alternate;
+}
+.emergency-banner[hidden] { display: none; }
+.emergency-banner[data-phase="cleared"] {
+  border-color: rgba(111, 217, 178, 0.85);
+  background: rgba(16, 86, 56, 0.90);
+  box-shadow: 0 6px 22px rgba(40, 180, 120, 0.35);
+  animation: none;
+}
+.emergency-hazard-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 224, 130, 0.8);
+  background: rgba(255, 168, 28, 0.28);
+  color: #ffe8a3;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.emergency-hazard-btn:hover { background: rgba(255, 168, 28, 0.45); }
+@keyframes emergencyPulse {
+  from { box-shadow: 0 4px 16px rgba(220, 38, 38, 0.35); }
+  to { box-shadow: 0 6px 28px rgba(255, 80, 60, 0.75); }
+}
+
 /* Precision Steering Angle Dock (Bottom-Center) */
 .training-steer-dock {
   position: absolute;

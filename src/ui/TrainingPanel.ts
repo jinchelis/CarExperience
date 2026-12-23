@@ -12,6 +12,7 @@ export interface TrainingPanelActions {
   resetExam(): void
   toggleExamVoice(): boolean
   toggleTrafficCars(): boolean
+  toggleHazards(): void
   setTransmission(mode: TransmissionMode): void
   setGear(gear: GearPosition): void
   toggleHandbrake(): void
@@ -67,6 +68,12 @@ const labels = {
     statusDemo: 'MÔ PHỎNG',
     statusPassed: 'THI ĐẠT',
     statusFailed: 'THI TRƯỢT',
+    statusWaiting: 'CHỜ XE · DỪNG GIỜ',
+    emAlarm: '⚠️ TÌNH HUỐNG KHẨN CẤP! DỪNG XE & BẬT HAZARD (H)',
+    emHold: '⚠️ ĐANG DỪNG KHẨN CẤP · GIỮ HAZARD CHỜ TIẾNG TÚT',
+    emClear: '✅ TÚT! TẮT HAZARD (H) TRONG 5S RỒI ĐI TIẾP',
+    emBtnOn: 'Bật Hazard (H)',
+    emBtnOff: 'Tắt Hazard (H)',
   },
   en: {
     station: 'Exam Station',
@@ -108,6 +115,12 @@ const labels = {
     statusDemo: 'AUTO DEMO',
     statusPassed: 'PASSED',
     statusFailed: 'FAILED',
+    statusWaiting: 'QUEUED · CLOCK PAUSED',
+    emAlarm: '⚠️ EMERGENCY STOP! BRAKE & PRESS HAZARD (H)',
+    emHold: '⚠️ HOLDING EMERGENCY STOP · WAIT FOR CLEAR BEEP',
+    emClear: '✅ CLEAR BEEP! TURN OFF HAZARD (H) WITHIN 5S',
+    emBtnOn: 'Hazard ON (H)',
+    emBtnOff: 'Hazard OFF (H)',
   },
 } as const
 
@@ -152,6 +165,9 @@ export class TrainingPanel {
   private readonly unstickBtn: HTMLButtonElement
   private readonly voiceBtn: HTMLButtonElement
   private readonly trafficBtn: HTMLButtonElement
+  private readonly emergencyBanner: HTMLElement
+  private readonly emergencyText: HTMLElement
+  private readonly emergencyBtn: HTMLButtonElement
   private readonly deductionList: HTMLUListElement
   private readonly actions: TrainingPanelActions
 
@@ -213,6 +229,10 @@ export class TrainingPanel {
         <div class="bay-helper" hidden>
           <strong class="bay-title"></strong>
           <div class="bay-metrics"></div>
+        </div>
+        <div class="emergency-banner" hidden>
+          <span class="emergency-text"></span>
+          <button type="button" class="emergency-hazard-btn"></button>
         </div>
       </div>
 
@@ -301,11 +321,15 @@ export class TrainingPanel {
     this.unstickBtn = this.root.querySelector('.exam-unstick-btn')!
     this.voiceBtn = this.root.querySelector('.exam-voice-btn')!
     this.trafficBtn = this.root.querySelector('.traffic-toggle-btn')!
+    this.emergencyBanner = this.root.querySelector('.emergency-banner')!
+    this.emergencyText = this.root.querySelector('.emergency-text')!
+    this.emergencyBtn = this.root.querySelector('.emergency-hazard-btn')!
     this.deductionList = this.root.querySelector('.exam-deductions')!
 
     this.examStartBtn.onclick = () => this.actions.startExam()
     this.demoBtn.onclick = () => this.actions.toggleDemo()
     this.unstickBtn.onclick = () => this.actions.unstickInPlace()
+    this.emergencyBtn.onclick = () => this.actions.toggleHazards()
     this.voiceBtn.onclick = () => {
       this.voiceMuted = this.actions.toggleExamVoice()
       this.refreshVoiceLabel()
@@ -488,12 +512,30 @@ export class TrainingPanel {
       const ptsHtml = `${exam.score}<small>/100</small>`
       if (this.scorePts.innerHTML !== ptsHtml) this.scorePts.innerHTML = ptsHtml
       const badgeText =
+        exam.waitingForTraffic && exam.status === 'running' ? t.statusWaiting :
         demoActive && exam.status === 'running' ? t.statusDemo :
         exam.status === 'running' ? t.statusRunning :
         exam.status === 'passed' ? t.statusPassed :
         exam.status === 'failed' ? t.statusFailed :
         t.statusIdle
       if (this.scoreBadge.textContent !== badgeText) this.scoreBadge.textContent = badgeText
+
+      // Live Emergency Hazard Alert Banner ("Tình huống nguy hiểm!")
+      const emPhase = exam.emergencyPhase
+      if (exam.status === 'running' && (emPhase === 'alarm' || emPhase === 'holding' || emPhase === 'cleared')) {
+        this.emergencyBanner.hidden = false
+        this.emergencyBanner.dataset.phase = emPhase
+        const sec = exam.emergencyCountdown.toFixed(1)
+        const msg =
+          emPhase === 'alarm' ? `${t.emAlarm} (${sec}s)` :
+          emPhase === 'holding' ? `${t.emHold} (${sec}s)` :
+          `${t.emClear} (${sec}s)`
+        if (this.emergencyText.textContent !== msg) this.emergencyText.textContent = msg
+        const btnLabel = state.hazardLights ? t.emBtnOff : t.emBtnOn
+        if (this.emergencyBtn.textContent !== btnLabel) this.emergencyBtn.textContent = btnLabel
+      } else {
+        this.emergencyBanner.hidden = true
+      }
       const timerText = `${this.formatClock(exam.elapsedSec)} / ${this.formatClock(exam.maxSec)}`
       if (this.scoreTimer.textContent !== timerText) this.scoreTimer.textContent = timerText
       const eventText = this.language === 'vi' ? exam.lastEventVi : exam.lastEventEn

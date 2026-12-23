@@ -324,11 +324,12 @@ export class Experience {
         this.examTraffic.setEnabled(next)
         this.overlay.showToast(
           this.language === 'vi'
-            ? (next ? 'Đã bật 3 xe tập lái khác trên sân' : 'Đã tắt các xe tập lái khác')
+            ? (next ? 'Đã bật 3 xe tập lái làm bài thi trên sân' : 'Đã tắt các xe tập lái khác')
             : (next ? 'AI training cars enabled' : 'AI training cars hidden'),
         )
         return next
       },
+      toggleHazards: () => { this.carState.toggleHazards() },
       setTransmission: mode => {
         this.carState.transmission = mode
         this.overlay.showToast(mode === 'B1' ? 'Hạng B1 · Số tự động (tự bò)' : 'Hạng B2 · Số sàn (đỡ côn)')
@@ -654,7 +655,17 @@ export class Experience {
               this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion.set(r.x, r.y, r.z, r.w), 'YXZ')
               const pos = new Vector3(t.x, t.y, t.z)
               const bay = this.evaluateBay?.(pos, this.tmpEuler.y)
-              this.examDemo.step(dt, pos, this.tmpEuler.y, this.carState, this.examGrounds.signalPhase, bay)
+              const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(pos, this.tmpEuler.y) ?? false
+              this.examDemo.step(
+                dt,
+                pos,
+                this.tmpEuler.y,
+                this.carState,
+                this.examGrounds.signalPhase,
+                bay,
+                this.examScoring?.emergencyPhase ?? 'idle',
+                waitingAhead,
+              )
               if (this.practiceRig) this.practiceRig.mirrors.parkingDip = this.examDemo.mirrorDipRequested
             } else {
               this.drivingInput?.stepTraining(dt)
@@ -719,6 +730,7 @@ export class Experience {
       this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion, 'YXZ')
       const bay = this.evaluateBay?.(this.studio.vehicle.position, this.tmpEuler.y)
       if (this.examScoring && this.examGrounds) {
+        const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(this.studio.vehicle.position, this.tmpEuler.y) ?? false
         this.examScoring.update(
           delta,
           this.studio.vehicle.position,
@@ -726,10 +738,11 @@ export class Experience {
           this.carState,
           this.examGrounds.signalPhase,
           bay,
+          waitingAhead,
         )
       }
       const snapshot = this.examScoring?.getSnapshot()
-      if (snapshot && this.examDemo?.isSelfCorrecting) {
+      if (snapshot && this.examDemo?.overrideStatusVi) {
         snapshot.lastEventVi = this.examDemo.overrideStatusVi || snapshot.lastEventVi
         snapshot.lastEventEn = this.examDemo.overrideStatusEn || snapshot.lastEventEn
       }

@@ -8,6 +8,8 @@ export interface ExamVoiceOutput {
   unlock(): void
   playPassChime(): void
   playPenaltyBeep(): void
+  playEmergencySiren?(): void
+  playEmergencyClearBeep?(): void
   announceStart(): void
   announceStation(station: ExamStationId): void
   announceBayAccepted(kind: 'vertical' | 'parallel'): void
@@ -159,6 +161,24 @@ export class ExamVoice implements ExamVoiceOutput {
     if (this.muted) return
     this.tone(440, 0, 0.20, 0.14, 'triangle')
     this.tone(880, 0, 0.18, 0.05, 'sine')
+  }
+
+  /** Authentic Vietnamese chip-car Emergency Situation alarm siren ("Ò e ò e..." pulsing alert!). */
+  playEmergencySiren() {
+    if (this.muted) return
+    for (let i = 0; i < 4; i++) {
+      const off = i * 0.34
+      this.tone(920, off, 0.16, 0.14, 'sawtooth')
+      this.tone(660, off + 0.17, 0.16, 0.13, 'sawtooth')
+    }
+    this.speak('Tình huống nguy hiểm! Dừng xe và bật đèn khẩn cấp ngay!', 'Emergency situation! Stop and activate hazard lights immediately!', true)
+  }
+
+  /** Crisp "Tút!" clear tone signaling end of Emergency Stop — candidate may turn off Hazards (H) and drive on! */
+  playEmergencyClearBeep() {
+    if (this.muted) return
+    this.tone(1180, 0, 0.36, 0.16, 'sine')
+    this.tone(1770, 0, 0.18, 0.04, 'triangle')
   }
 
   /** Authentic automotive turn-signal relay click ("tách-tốc") synchronized with blinker flash! */

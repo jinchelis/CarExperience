@@ -445,9 +445,12 @@ export class ExamGrounds {
     addIsland(-17.8, 37.3, 24.6, 4.4)  // Pocket lawn east of vertical-1 bay along South straight
     addIsland(-8.0, 22.8, 5.6, 6.4)    // Pocket lawn east of vertical-2 bay next to Center NS!
 
-    // 4. South-Center medians framing Bài 10B (Parallel Bays tucked FLUSH!) & Bài 11 (KẾT THÚC shifted right to x = 28.5!)
-    addIsland(5.7, 24.9, 2.2, 28.2)    // Slim green median flush against parallel-left (x = 6.8)!
-    addIsland(20.2, 26.2, 5.6, 25.4)   // Divider median flush against parallel-1/2 right walls (x = 17.4) & Finish straight (x = 23.0)!
+    // 4. South-Center medians framing Bài 10B (open clean lane, no left bay!) & extended Bài 11 Finish + right-side free-practice parallel bay!
+    addIsland(5.7, 24.9, 2.2, 28.2)    // Clean green median separating Center NS from Bài 10B lane
+    // Split center divider cleanly around the carved-out free-practice parallel bay (`practice-parallel` at cx = 21.8, cz = 22.0, z ∈ [18.5, 25.5])!
+    addIsland(18.9, 26.2, 3.0, 25.4)   // Flush backing strip behind parallel-1 & parallel-2 (x ∈ [17.4, 20.4])
+    addIsland(21.8, 16.0, 2.6, 5.0)    // North cap above practice-parallel bay (z ∈ [13.5, 18.5])
+    addIsland(21.8, 32.2, 2.6, 13.4)   // South cap below practice-parallel bay alongside extended Finish (z ∈ [25.5, 38.9])
 
     // 5. Perimeter shade trees outside the outer yellow-black fence for authentic Vietnamese exam-center atmosphere!
     for (const [tx, tz] of [
@@ -615,26 +618,28 @@ export class ExamGrounds {
     this.addRedWhiteCurb(38.4, -2.4, 14.0, -2.4)
     this.addRedWhiteCurb(43.6, 2.8, 22.0, 2.8)
 
-    // Transverse YELLOW entry line right before the "đôi đũa" channel
-    this.addBox([26.0, 0.019, -35.5], [5.0, 0.014, 0.22], this.materials.yellow)
+    // Transverse YELLOW entry line + WHITE left-shoulder turn-in line on North straight (x = 27.6) for authentic 90° left turn into Bài 4B!
+    this.addBox([26.0, 0.019, -34.0], [5.0, 0.014, 0.22], this.materials.yellow)
+    this.addLine(27.6, -47.2, 27.6, -41.0, 0.20, this.materials.white, 0.020)
+    this.addPole(27.6, 0, -47.8, 1.35, true)
+    this.makeSignBoard('VAI NGANG VẠCH TRẮNG', 'HẾT LÁI TRÁI VÀO ĐÔI ĐŨA', '#1652a8', '#ffffff', 2.4, 0.95, [27.6, 2.1, -48.4], 0)
 
-    // Authentic "Đôi đũa" channel hugging the right curb (x = 23.4): rails at x = 23.82 & 24.28 (center 24.05, 0.46m wide!)
-    this.addBox([23.82, 0.024, -28.0], [0.08, 0.036, 13.0], this.materials.sensorBlack)
-    this.addBox([24.28, 0.024, -28.0], [0.08, 0.036, 13.0], this.materials.sensorBlack)
-    this.addLine(23.82, -34.5, 23.82, -21.5, 0.04, this.materials.white, 0.020)
-    this.addLine(24.28, -34.5, 24.28, -21.5, 0.04, this.materials.white, 0.020)
+    // Authentic compact 7.5m "Đôi đũa" channel hugging right curb (x = 23.4): rails at x = 23.82 & 24.28, z ∈ [-32.0, -24.5]!
+    this.addBox([23.82, 0.024, -28.25], [0.08, 0.036, 7.5], this.materials.sensorBlack)
+    this.addBox([24.28, 0.024, -28.25], [0.08, 0.036, 7.5], this.materials.sensorBlack)
+    this.addLine(23.82, -32.0, 23.82, -24.5, 0.04, this.materials.white, 0.020)
+    this.addLine(24.28, -32.0, 24.28, -24.5, 0.04, this.materials.white, 0.020)
 
     // Exact Corolla driver-eye sightline when heading South (+Z, yaw = 0):
     // Right wheel at x = 24.05 -> car center x = 24.05 + 0.74 = 24.79 -> driver eye (+0.345 local X = +X) at x = 25.135!
     const eyeTargetX = 25.135
     this.addBox([eyeTargetX, 0.24, -15.52], [0.16, 0.42, 0.16], this.materials.white)
     this.addPole(eyeTargetX, 0, -15.35, 1.35, true)
-    // Entry alignment tick on the yellow line directly along the driver's eye axis
-    this.addBox([eyeTargetX, 0.022, -35.5], [0.12, 0.014, 0.42], this.materials.white)
+    this.addBox([eyeTargetX, 0.022, -34.0], [0.12, 0.014, 0.42], this.materials.white)
 
     this.addPole(28.6, 0, -20.6, 1.15, true)
     this.addPole(38.4, 0, -15.4, 1.15, true)
-    this.makeSignBoard('BÀI 4B · HẠNG B', 'ĐÔI ĐŨA & CHỮ Z (RỘNG)', '#1652a8', '#ffffff', 2.6, 1.0, [22.2, 2.2, -36.5], 0)
+    this.makeSignBoard('BÀI 4B · HẠNG B', 'ĐÔI ĐŨA (7.5M) & CHỮ Z', '#1652a8', '#ffffff', 2.6, 1.0, [22.2, 2.2, -35.5], 0)
   }
 
   /**
@@ -743,10 +748,10 @@ export class ExamGrounds {
     // Secondary concrete apron for vertical-2 (-14.6, 22.0) off the N-S lane (x = -20.5)
     this.addConcretePad(-20.8, 22.0, 6.8, 12.0)
 
-    // Textbook Vietnamese vertical-1 sightline markers (vai ngang vạch trắng x = -33.8 + điểm canh 45° đối diện!):
-    this.addLine(-33.8, 33.0, -33.8, 34.7, 0.14, this.materials.white, 0.020)
-    this.addPole(-36.2, 0, 27.85, 1.35, true)
-    this.addBox([-36.2, 0.28, 28.05], [0.22, 0.45, 0.16], this.materials.white)
+    // Exact Rapier-calibrated vertical-1 sightline markers (vai giữa chuồng x = -31.65 -> hết lái phải 45° -> lùi hết lái trái 1 phát vào tâm -32.0!)
+    this.addLine(-31.65, 33.0, -31.65, 34.7, 0.16, this.materials.white, 0.020)
+    this.addPole(-35.6, 0, 27.85, 1.35, true)
+    this.addBox([-35.6, 0.28, 28.05], [0.22, 0.45, 0.16], this.materials.white)
 
     for (const bay of examParkingBays) {
       const cos = Math.cos(bay.yaw), sin = Math.sin(bay.yaw)
@@ -817,7 +822,12 @@ export class ExamGrounds {
         this.addPole(cMouthRear[0], 0, cMouthRear[1], 1.25, true)
         this.addPole(cBackRear[0], 0, cBackRear[1], 1.50, false)
         const signPt = toWorld(backX + backDir * 0.85, 0)
-        this.addBluePSign(signPt[0], signPt[1], isLeft ? bay.yaw + Math.PI / 2 : bay.yaw - Math.PI / 2)
+        if (bay.practiceOnly) {
+          this.addCyl([signPt[0], 1.0, signPt[1]], 0.04, 2.0, this.materials.metal, true)
+          this.makeSignBoard('TẬP GHÉP NGANG', 'TỰ DO · NGOÀI BÀI THI', '#177a52', '#ffffff', 1.65, 0.92, [signPt[0], 2.15, signPt[1]], bay.yaw - Math.PI / 2)
+        } else {
+          this.addBluePSign(signPt[0], signPt[1], isLeft ? bay.yaw + Math.PI / 2 : bay.yaw - Math.PI / 2)
+        }
       }
     }
   }
@@ -971,8 +981,9 @@ export class ExamGrounds {
     this.addOverheadGantry(58.0, 36.0, 9.2, 0, 'XUẤT PHÁT · BÀI 1', 'XI-NHAN TRÁI (Q) · ĐI CHẬM', '#1754a8')
     this.addRoadStencil('XUẤT PHÁT', 58.0, 34.0, 5.4, 1.7, 0)
 
-    this.addOverheadGantry(28.5, 26.0, 9.2, 0, 'KẾT THÚC · BÀI 11', 'BẬT XI-NHAN PHẢI (R) VỀ ĐÍCH', '#187a44')
-    this.addRoadStencil('KẾT THÚC', 28.5, 24.0, 5.4, 1.7, 0)
+    // Extended Bài 11 Finish straight (z = +35.0, giving 27m of clear straight approach!)
+    this.addOverheadGantry(28.5, 35.0, 9.2, 0, 'KẾT THÚC · BÀI 11', 'BẬT XI-NHAN PHẢI (R) VỀ ĐÍCH', '#187a44')
+    this.addRoadStencil('KẾT THÚC', 28.5, 32.8, 5.4, 1.7, 0)
 
     // Bài 9 Speed Change (West straight x = -58, heading +Z South):
     // 3 OVERHEAD GANTRIES placed directly across the road in front of the driver's windshield!

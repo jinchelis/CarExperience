@@ -91,7 +91,8 @@ physics.dispose()
 // 3. Exam Course Data (Image 1 & Image 2 layout), Gentle Hill, 180° S-curve & Bay Helper
 assert.equal(examStations.length, 11)
 assert.equal(examParkingBays.length, 5)
-assert.ok(examParkingBays.some(b => b.id === 'parallel-left' && b.side === 'left'), 'left-side parallel bay before finish must exist')
+assert.ok(!examParkingBays.some(b => b.id === 'parallel-left'), 'obstructive left-side parallel bay must be removed')
+assert.ok(examParkingBays.some(b => b.id === 'practice-parallel' && b.practiceOnly), 'free-practice right-side parallel bay near Finish must exist')
 assert.equal(B_PILLAR_STOP_LEAD, 2.45)
 assert.ok(sCurveControlPoints.length >= 6, 'clean 2-bend S-curve spline points should be defined')
 assert.ok(examStopLines.every(sl => sl.width >= 7.0), 'all yellow stop lines must span full 2 lanes')
@@ -188,14 +189,32 @@ car.speed = 14 / 3.6
 scorer.update(0.1, new Vector3(-59.5, 0, 26.0), 0, car, 'G')
 assert.equal(scorer.score, 85, 'proper Bài 9 acceleration & slowdown should keep 85 pts')
 
-// Bài 11: Crossing Finish (z = +26 heading +Z along shifted x = 28.5) with right signal active -> PASSED with 85/100!
+// Queue timer pause test: when waiting behind another exam car (speed ≈ 0), exam clock MUST NOT advance!
+const beforeWaitSec = scorer.elapsedSec
+car.speed = 0
+scorer.update(1.0, new Vector3(2.2, 0, 12.0), Math.PI, car, 'G', undefined, true)
+assert.equal(scorer.elapsedSec, beforeWaitSec, 'exam clock must pause when queued behind another candidate finishing a station')
+assert.equal(scorer.waitingForTraffic, true)
+
+// Bài 11: Crossing extended Finish (z = +35.0 heading +Z along x = 28.5) with right signal active -> PASSED with 85/100!
 car.toggleIndicator('right')
 car.speed = 1.5
-scorer.update(0.1, new Vector3(28.5, 0, 24.5), 0, car, 'G')
-scorer.update(0.1, new Vector3(28.5, 0, 26.8), 0, car, 'G')
+scorer.update(0.1, new Vector3(28.5, 0, 33.5), 0, car, 'G')
+scorer.update(0.1, new Vector3(28.5, 0, 35.8), 0, car, 'G')
 assert.equal(scorer.status, 'passed')
 assert.equal(scorer.score, 85)
 assert.ok(events.includes('PASS:85'))
+
+// Emergency Stop Hazard Penalty Test (ignoring siren for > 3.5s -> -10 pts!)
+const emScorer = new ExamScoring(mockVoice)
+emScorer.startExam()
+emScorer.completed.add('vertical-parking')
+const emCar = new CarState()
+emCar.speed = 2.0
+emScorer.update(0.1, new Vector3(2.2, 0, -18.0), Math.PI, emCar, 'G')
+assert.equal(emScorer.emergencyPhase, 'alarm', 'Emergency siren must trigger on Northbound straight after Bài 7B')
+for (let i = 0; i < 40; i++) emScorer.update(0.1, new Vector3(2.2, 0, -18.0), Math.PI, emCar, 'G')
+assert.equal(emScorer.score, 90, 'failing to stop & turn on Hazards within 3.5s must deduct 10 pts')
 
 // Hill rollback > 50cm test -> immediate FAIL!
 const rollbackScorer = new ExamScoring(mockVoice)
@@ -252,14 +271,10 @@ addIslandBox(-41.0, -25.6, 9.0, 7.6)
 addIslandBox(-8.8, -26.0, 5.4, 7.0)
 addIslandBox(-26.8, -9.2, 24.4, 6.0)
 
-// Add parallel-1 flush bay curbs (cx = 16.0, cz = 32.0) to verify the new textbook 4-stage parallel parking & full-left exit NEVER clip a curb!
+// Add parallel-1 flush bay curbs (cx = 16.0, cz = 32.0) to verify textbook 4-stage parallel parking & full-left exit NEVER clip a curb!
 addCurbCollider(17.405, 28.515, 17.405, 35.485)
 addCurbCollider(14.825, 28.515, 17.405, 28.515)
 addCurbCollider(14.825, 35.485, 17.405, 35.485)
-// Add left-side parallel bay flush curbs (cx = 8.2, cz = 19.5) to verify clean corridor clearance!
-addCurbCollider(6.795, 16.015, 6.795, 22.985)
-addCurbCollider(6.795, 16.015, 9.375, 16.015)
-addCurbCollider(6.795, 22.985, 9.375, 22.985)
 
 const demoCar = new CarState()
 demoCar.trainingMode = true
@@ -291,11 +306,12 @@ for (let step = 0; step < 60 * 500; step++) {
   euler.setFromQuaternion(quat, 'YXZ')
   const bay = evaluateNearestBay(pos, euler.y)
   demoCar.speedLimitKmh = isInSpeedChangeZone(pos.x, pos.z) ? 32 : 24
-  demoPhysics.update(1 / 60, demoCar, dt => demoDriver.step(dt, pos, euler.y, demoCar, signalPhase, bay))
+  demoPhysics.update(1 / 60, demoCar, dt => demoDriver.step(dt, pos, euler.y, demoCar, signalPhase, bay, demoScorer.emergencyPhase))
   demoScorer.update(1 / 60, pos, euler.y, demoCar, signalPhase, bay)
   if (!demoDriver.active) break
 }
 assert.ok(peakHillY >= 2.0, `Corolla must climb the 2.15m hill cleanly from a dead stop, peak y=${peakHillY.toFixed(2)}m`)
+assert.equal(demoScorer.emergencyPhase, 'done', `Auto-Demo must trigger & cleanly pass Emergency Stop (Hazard), got ${demoScorer.emergencyPhase}`)
 assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoScorer.status} (${demoScorer.score}, deductions=${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score} (${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.completed.size, 11, `Auto-Demo must complete all 11 stations, got ${demoScorer.completed.size}`)

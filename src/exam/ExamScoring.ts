@@ -5,6 +5,7 @@ import type { TrafficSignalPhase } from '../world/ExamGrounds.ts'
 import type { ExamVoiceOutput } from './ExamVoice.ts'
 
 export type ExamRunStatus = 'idle' | 'running' | 'passed' | 'failed'
+export type EmergencyPhase = 'idle' | 'alarm' | 'holding' | 'cleared' | 'done'
 
 export interface ExamDeduction {
   timeSec: number
@@ -24,6 +25,9 @@ export interface ExamSnapshot {
   deductions: readonly ExamDeduction[]
   lastEventVi: string
   lastEventEn: string
+  emergencyPhase: EmergencyPhase
+  emergencyCountdown: number
+  waitingForTraffic: boolean
 }
 
 const PASS_THRESHOLD = 80
@@ -84,6 +88,11 @@ export class ExamScoring {
   private speedZonePeakKmh = 0
   private readonly redLightCooldown = new Map<string, number>()
 
+  // Authentic Vietnam Emergency Stop ("Tình huống nguy hiểm — bật đèn Hazard H") state machine
+  emergencyPhase: EmergencyPhase = 'idle'
+  emergencyTimer = 0
+  waitingForTraffic = false
+
   constructor(voice?: ExamVoiceOutput) {
     this.voice = voice
   }
@@ -126,9 +135,16 @@ export class ExamScoring {
     this.speedZoneEntered = false
     this.speedZonePeakKmh = 0
     this.redLightCooldown.clear()
+    this.emergencyPhase = 'idle'
+    this.emergencyTimer = 0
+    this.waitingForTraffic = false
   }
 
   getSnapshot(): ExamSnapshot {
+    const emergencyCountdown =
+      this.emergencyPhase === 'alarm' ? Math.max(0, 3.5 - this.emergencyTimer) :
+      this.emergencyPhase === 'holding' ? Math.max(0, 3.6 - this.emergencyTimer) :
+      this.emergencyPhase === 'cleared' ? Math.max(0, 5.0 - this.emergencyTimer) : 0
     return {
       status: this.status,
       score: this.score,
@@ -139,6 +155,9 @@ export class ExamScoring {
       deductions: this.deductions,
       lastEventVi: this.lastEventVi,
       lastEventEn: this.lastEventEn,
+      emergencyPhase: this.emergencyPhase,
+      emergencyCountdown,
+      waitingForTraffic: this.waitingForTraffic,
     }
   }
 
@@ -175,10 +194,16 @@ export class ExamScoring {
     state: CarState,
     signalPhase: TrafficSignalPhase,
     bayReading?: BayHelperReading,
+    waitingForTrafficAhead = false,
   ) {
     if (this.status !== 'running' || !Number.isFinite(dt) || dt <= 0) return
 
-    this.elapsedSec += dt
+    const absSpeed = Math.abs(state.speed)
+    // Authentic exam rule: pause exam clock while queued behind another candidate finishing a station!
+    this.waitingForTraffic = waitingForTrafficAhead && absSpeed < 0.35 && this.emergencyPhase !== 'alarm' && this.emergencyPhase !== 'holding'
+    if (!this.waitingForTraffic) {
+      this.elapsedSec += dt
+    }
     if (this.elapsedSec >= this.maxSec) {
       this.status = 'failed'
       this.lastEventVi = 'Hết thời gian 18 phút — Thi trượt'
@@ -189,9 +214,52 @@ export class ExamScoring {
 
     const x = pos.x
     const z = pos.z
-    const absSpeed = Math.abs(state.speed)
     const speedKmh = absSpeed * 3.6
     const hasPrev = Number.isFinite(this.prevX) && Number.isFinite(this.prevZ)
+
+    // 0. Authentic Vietnam Emergency Stop ("Tình huống khẩn cấp — Hazard H"):
+    // Triggers once per run on the clean Northbound straight after Bài 7B (x ∈ [-1, 5.5], z ∈ [-24, -14])!
+    if (this.emergencyPhase === 'idle' && this.completed.has('vertical-parking') && x > -1.0 && x < 5.5 && z < -14.0 && z > -24.0) {
+      this.emergencyPhase = 'alarm'
+      this.emergencyTimer = 0
+      this.lastEventVi = '⚠️ TÌNH HUỐNG KHẨN CẤP! Dừng xe & bật Hazard (H) trong 3.5 giây!'
+      this.lastEventEn = '⚠️ EMERGENCY! Stop & activate Hazards (H) within 3.5s!'
+      this.voice?.playEmergencySiren?.()
+    } else if (this.emergencyPhase === 'alarm') {
+      this.emergencyTimer += dt
+      if (absSpeed < 0.25 && state.hazardLights) {
+        this.emergencyPhase = 'holding'
+        this.emergencyTimer = 0
+        this.lastEventVi = 'Đã dừng khẩn cấp & bật Hazard! Giữ nguyên chờ tiếng "Tút!"...'
+        this.lastEventEn = 'Emergency stop active! Hold Hazards until clear beep...'
+      } else if (this.emergencyTimer >= 3.5) {
+        this.emergencyPhase = 'done'
+        this.deduct(10, 'rail-crossing', 'Không dừng khẩn cấp / không bật đèn Hazard (H) kịp thời', 'Failed emergency stop / hazard lights within 3.5s')
+      }
+    } else if (this.emergencyPhase === 'holding') {
+      this.emergencyTimer += dt
+      if (!state.hazardLights || absSpeed > 0.50) {
+        this.emergencyPhase = 'done'
+        this.deduct(10, 'rail-crossing', 'Tắt đèn khẩn cấp hoặc di chuyển trước khi có tiếng Tút!', 'Cancelled hazards or moved before clear beep!')
+      } else if (this.emergencyTimer >= 3.6) {
+        this.emergencyPhase = 'cleared'
+        this.emergencyTimer = 0
+        this.lastEventVi = 'TÚT! Hết khẩn cấp — Tắt đèn Hazard (H) trong 5 giây rồi đi tiếp!'
+        this.lastEventEn = 'CLEAR BEEP! Turn OFF Hazards (H) within 5s and proceed!'
+        this.voice?.playEmergencyClearBeep?.()
+      }
+    } else if (this.emergencyPhase === 'cleared') {
+      this.emergencyTimer += dt
+      if (!state.hazardLights) {
+        this.emergencyPhase = 'done'
+        this.lastEventVi = 'Hoàn thành Dừng khẩn cấp (Hazard)! Tiếp tục sang Bài 8 Đường sắt'
+        this.lastEventEn = 'Emergency Stop passed! Continue to Bài 8 Railway'
+        this.voice?.playPassChime()
+      } else if (this.emergencyTimer >= 5.0) {
+        this.emergencyPhase = 'done'
+        this.deduct(10, 'rail-crossing', 'Không tắt đèn khẩn cấp (H) trong 5 giây sau tiếng Tút', 'Did not turn off Hazards within 5s after clear beep')
+      }
+    }
 
     // 1. Bài 1 — Xuất phát (East straight x ∈ [53.5, 63.5], heading -Z across z = +36.0)
     if (!this.completed.has('start') && x > 53.5 && x < 63.5 && z <= 35.5 && (!hasPrev || this.prevZ > 35.5 || z > 32.0)) {
@@ -271,9 +339,9 @@ export class ExamScoring {
       }
     }
 
-    // 4. Bài 4B — Đôi đũa & Chữ Z rộng 5.2m (Southbound x ∈ [23.2, 28.8], z ∈ [-34, -22], rails at x = 23.82 & 24.28)
+    // 4. Bài 4B — Đôi đũa gọn 7.5m & Chữ Z rộng 5.2m (Southbound x ∈ [23.2, 28.8], z ∈ [-32.0, -24.5], rails at x = 23.82 & 24.28)
     if (!this.completed.has('wheel-track-z')) {
-      if (z > -34 && z < -22 && x > 23.0 && x < 29.0 && !this.wheelTrackPenalized) {
+      if (z > -32.0 && z < -24.5 && x > 23.0 && x < 29.0 && !this.wheelTrackPenalized) {
         // Heading +Z (yaw ≈ 0): local (-0.74, 0, 0) rotated by yaw -> wx = x - 0.74 * cos(yaw)
         const rightWheelX = x - CAR_HALF_TRACK * Math.cos(yaw)
         if (rightWheelX < 23.62 || rightWheelX > 24.48) {
@@ -388,9 +456,9 @@ export class ExamScoring {
       }
     }
 
-    // 10. Bài 10B — Ghép xe ngang vào nơi đỗ
+    // 10. Bài 10B — Ghép xe ngang vào nơi đỗ (ignores free-practice right bay near Finish!)
     if (!this.completed.has('parallel-parking')) {
-      if (bayReading?.kind === 'parallel' && bayReading.fullyInside && absSpeed < 0.25) {
+      if (bayReading?.kind === 'parallel' && !bayReading.practiceOnly && bayReading.fullyInside && absSpeed < 0.25) {
         this.parallelBayHold += dt
         if (this.parallelBayHold >= 0.5) {
           this.completed.add('parallel-parking')
@@ -404,8 +472,8 @@ export class ExamScoring {
       }
     }
 
-    // 11. Bài 11 — Kết thúc (Southbound Finish straight shifted right to x = 28.5, x ∈ [23.0, 34.0], heading +Z across z = +26.0)
-    if (!this.completed.has('finish') && x > 23.0 && x < 34.0 && z >= 26.0 && (!hasPrev || this.prevZ < 26.0)) {
+    // 11. Bài 11 — Kết thúc (Extended Finish straight shifted right to x = 28.5, heading +Z across z = +35.0)
+    if (!this.completed.has('finish') && x > 23.0 && x < 34.0 && z >= 35.0 && (!hasPrev || this.prevZ < 35.0)) {
       if (!state.rightIndicator) {
         this.deduct(5, 'finish', 'Không bật xi-nhan phải khi qua vạch kết thúc', 'No right turn signal at Finish line')
       }

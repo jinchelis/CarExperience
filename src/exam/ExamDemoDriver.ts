@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three'
 import type { CarState, IndicatorSide } from '../car/CarState.ts'
 import { sCurveControlPoints, smoothHillY, type BayHelperReading } from '../world/ExamCourseData.ts'
 import type { TrafficSignalPhase } from '../world/ExamGrounds.ts'
+import type { EmergencyPhase } from './ExamScoring.ts'
 
 interface DemoWaypoint {
   x: number
@@ -58,13 +59,14 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
-    // North-East corner -> Bài 4B (Wide 5.2m Đôi đũa & Z-turn!)
+    // North-East corner -> Bài 4B (Drive West along z = -44.2 until left shoulder meets white line x = 27.6 -> FULL LEFT 90° turn cleanly into compact 7.5m Đôi đũa!)
     { x: 56.5, z: -43.5, speedKmh: 10.0, radius: 1.8 },
-    { x: 32.0, z: -44.2, speedKmh: 16.0, radius: 2.0 },
-    { x: 26.0, z: -42.2, speedKmh: 8.5, radius: 1.5 },
-    // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside đôi đũa (23.82..24.28)!
-    { x: 24.79, z: -35.5, speedKmh: 7.5, radius: 0.9 },
-    { x: 24.79, z: -22.0, speedKmh: 7.5, radius: 0.9 },
+    { x: 34.0, z: -44.2, speedKmh: 15.0, radius: 1.8 },
+    { x: 27.6, z: -44.2, speedKmh: 7.5, radius: 0.85 },
+    { x: 24.79, z: -37.2, speedKmh: 7.2, radius: 1.0 },
+    // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 7.5m đôi đũa (z ∈ [-32.0, -24.5])!
+    { x: 24.79, z: -32.0, speedKmh: 7.2, radius: 0.85 },
+    { x: 24.79, z: -24.0, speedKmh: 7.2, radius: 0.85 },
     // Wide 5.2m easy 90° Z-turns: East -> South -> DEAD-STRAIGHT WEST on z = +0.2 right through Crossroads 5!
     { x: 26.8, z: -18.2, speedKmh: 7.0, radius: 1.4 },
     { x: 38.0, z: -18.0, speedKmh: 9.0, radius: 1.5 },
@@ -88,13 +90,13 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -2.2, z: -6.8, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
     { x: -2.2, z: 14.5, speedKmh: 14.0, radius: 1.8 },
 
-    // 7. Bài 7B — Smooth Textbook QCVN Vertical Bay Parking into vertical-1 (-32.0, 37.6, yaw = PI):
-    // Enter through the ONE East entrance (x = -24.3) -> hug bay mouth (z = 33.2) -> smooth 45° full right -> R full left -> parallel straight back!
+    // 7. Bài 7B — Exact 1-Shot Kinematic QCVN Vertical Bay Parking into vertical-1 (-32.0, 37.6, yaw = PI):
+    // Pull straight West along z = 33.15 to bay-center white line x = -31.65 -> 45° full right (-33.85, 31.33) -> R full left 45° directly to bay mouth center (-32.00, 33.35) -> straight back!
     { x: -6.5, z: 16.2, speedKmh: 9.0, radius: 1.6 },
     { x: -19.5, z: 16.2, speedKmh: 12.0, radius: 1.8 },
     { x: -20.8, z: 30.8, speedKmh: 8.5, radius: 1.6 },
-    { x: -25.8, z: 33.2, speedKmh: 7.0, mirrorDip: true, radius: 1.3 },
-    { x: -33.2, z: 33.2, speedKmh: 5.0, mirrorDip: true, holdSec: 0.20, radius: 0.65 },
+    { x: -24.8, z: 33.15, speedKmh: 6.8, mirrorDip: true, radius: 1.1 },
+    { x: -31.65, z: 33.15, speedKmh: 4.8, mirrorDip: true, holdSec: 0.20, radius: 0.40 },
     { x: -32.0, z: 37.6, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.45 },
 
     // Exit vertical-1 -> pull straight out -> exit East through ONE T-box mouth -> Crossroads 5 with LEFT SIGNAL (Q) blinking + clicking -> straight North -> turn LEFT to Bài 8 Railway!
@@ -316,8 +318,41 @@ export class ExamDemoDriver {
     state: CarState,
     signalPhase: TrafficSignalPhase,
     bayReading?: BayHelperReading,
+    emergencyPhase: EmergencyPhase = 'idle',
+    waitingForTrafficAhead = false,
   ) {
     if (!this.active) return
+
+    // 0. IMMEDIATE EMERGENCY STOP RESPONSE ("Tình huống khẩn cấp — bật Hazard H & chờ tiếng Tút!")
+    if (emergencyPhase === 'alarm' || emergencyPhase === 'holding') {
+      this.stallTimer = 0
+      state.driveDemand = 0
+      state.brake = 0.95
+      state.steeringInput = 0
+      if (!state.hazardLights) state.toggleHazards()
+      this.overrideStatusVi = 'Mô Phỏng · ⚠️ Dừng khẩn cấp — đang bật Hazard (H) chờ tiếng Tút!'
+      this.overrideStatusEn = 'Auto Demo · ⚠️ Emergency Stop — Hazards ON until clear beep!'
+      return
+    }
+    if (emergencyPhase === 'cleared' && state.hazardLights) {
+      state.toggleHazards()
+      this.overrideStatusVi = ''
+      this.overrideStatusEn = ''
+    }
+
+    // 0b. POLITE QUEUE WAITING BEHIND ANOTHER EXAM CAR FINISHING A STATION AHEAD
+    if (waitingForTrafficAhead) {
+      this.stallTimer = 0
+      state.driveDemand = 0
+      state.brake = 0.85
+      state.steeringInput = 0
+      this.overrideStatusVi = 'Mô Phỏng · Đang chờ xe phía trước hoàn thành bài thi...'
+      this.overrideStatusEn = 'Auto Demo · Queued politely behind car ahead...'
+      return
+    } else if (this.overrideStatusVi.includes('chờ xe')) {
+      this.overrideStatusVi = ''
+      this.overrideStatusEn = ''
+    }
 
     const wp = this.route[this.index]
     if (!wp) {
@@ -495,18 +530,19 @@ export class ExamDemoDriver {
 
     let steerCmd = 0
     if (wp.verticalManeuver) {
-      // Smooth, confident 3-stage Vietnamese Vertical Parking into vertical-1 (-32.0, 37.6, yaw = PI):
-      // Stage 0 (D): Full RIGHT lock (steer = -1) -> pull up cleanly to ~45° NW (tail pointed dead-on into bay mouth!)
-      // Stage 1 (R): Full LEFT lock (steer = +1) -> single clean reverse arc into bay (straighten briefly ONLY if tight left!)
-      // Stage 2 (R): Parallel (|yaw - PI| <= 0.10) -> smooth centerline trim straight back until "Bính boong!"
+      // Exact 1-Shot Kinematic Vietnamese Vertical Parking into vertical-1 (-32.0, 37.6, yaw = PI):
+      // From (-30.20, 33.15):
+      // Stage 0 (D): Full RIGHT lock (-1) until 45° NW (|yawErrFromBay| <= 0.785) -> lands at (-33.27, 31.88)!
+      // Stage 1 (R): Full LEFT lock (+1) -> single clean uninterrupted arc straight into bay mouth center (-32.00, 34.95, yaw = PI)!
+      // Stage 2 (R): Straighten & glide smoothly to (-32.0, 37.6) until "Bính boong!" (ZERO adjustments needed!)
       const yawErrFromBay = wrapAngle(Math.PI - yaw)
       if (this.verticalStage === 0) {
         steerCmd = -1
-        if (Math.abs(yawErrFromBay) <= 0.78 || pos.z <= 30.1) {
+        if (Math.abs(yawErrFromBay) <= 0.785 || pos.z <= 29.8) {
           this.verticalStage = 1
         }
       } else if (this.verticalStage === 1) {
-        const tightLeftCorner = pos.x < -32.38 && pos.z > 33.6 && pos.z < 35.4 && Math.abs(yawErrFromBay) > 0.20
+        const tightLeftCorner = pos.x < -32.42 && pos.z > 33.8 && pos.z < 35.4 && Math.abs(yawErrFromBay) > 0.20
         if (tightLeftCorner) {
           steerCmd = 0
           this.overrideStatusVi = 'Mô Phỏng · Hẹp trái — trả thẳng lùi qua góc vàng rồi hết lái trái'
@@ -516,7 +552,7 @@ export class ExamDemoDriver {
           this.overrideStatusVi = ''
           this.overrideStatusEn = ''
         }
-        if (Math.abs(yawErrFromBay) <= 0.10) {
+        if (Math.abs(yawErrFromBay) <= 0.09) {
           this.verticalStage = 2
           this.overrideStatusVi = ''
           this.overrideStatusEn = ''

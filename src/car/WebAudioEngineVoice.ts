@@ -29,7 +29,7 @@ export class WebAudioEngineVoice implements EngineAudioVoice {
   private errors: string[] = []
   private targets = new WeakMap<AudioParam, number>()
   private baseUrl: string
-  readonly options = { masterGain: 0.22, muted: false }
+  readonly options = { masterGain: 0.42, muted: false }
   constructor(privateSamples: EngineAudioSamples = slsAudioSamples, baseUrl = '/') {
     this.samples = privateSamples; this.baseUrl = baseUrl
     window.addEventListener('pointerdown', this.gesture)
@@ -113,8 +113,8 @@ export class WebAudioEngineVoice implements EngineAudioVoice {
     const context = this.context
     if (!context || this.disposed) return
     const cockpit = mode === 'cockpit'
-    this.smooth(this.filter!.frequency, cockpit ? 1800 + 900 * this.load : 6500 + 3500 * this.load, 0.15)
-    this.smooth(this.master!.gain, this.paused || this.options.muted ? 0 : Math.max(0, Math.min(0.35, Number.isFinite(this.options.masterGain) ? this.options.masterGain : 0)) * (cockpit ? 0.72 : 1), 0.06)
+    this.smooth(this.filter!.frequency, cockpit ? 2200 + 1100 * this.load : 6500 + 3500 * this.load, 0.15)
+    this.smooth(this.master!.gain, this.paused || this.options.muted ? 0 : Math.max(0, Math.min(0.60, Number.isFinite(this.options.masterGain) ? this.options.masterGain : 0)) * (cockpit ? 0.86 : 1), 0.06)
     this.updateIdle(context)
     if (this.paused || context.state !== 'running' || this.ignition === 'OFF' || this.ignition === 'STOPPING') return
     for (const mix of engineAudioMix(this.ignition, this.rpm, this.load, this.samples)) {

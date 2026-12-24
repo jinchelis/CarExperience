@@ -1,4 +1,4 @@
-import type { CarState, GearPosition } from '../car/CarState.ts'
+import type { CarState, GearPosition, IgnitionState } from '../car/CarState.ts'
 import type { ExamStationId } from '../world/ExamCourseData.ts'
 import type { Language } from '../ui/i18n.ts'
 
@@ -110,6 +110,7 @@ export class ExamVoice implements ExamVoiceOutput {
   private lastBlinkPulse = false
   private lastGear?: GearPosition
   private lastHandbrake?: boolean
+  private lastIgnition?: IgnitionState
   private reverseBeepTimer = 0
 
   constructor(language: Language = 'vi', baseUrl = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/') {
@@ -420,14 +421,14 @@ export class ExamVoice implements ExamVoiceOutput {
   /** Authentic Vietnamese chip-car "Tút!" horn (382.5 Hz + 1147.5 Hz odd-harmonic buzz, 0.46s). */
   playPenaltyBeep() {
     if (this.muted) return
-    this.chipHornBurst(0, 0.46, 0.22)
+    this.chipHornBurst(0, 0.46, 0.28)
   }
 
   /** Authentic double "Tút-Tút!" bay/stop acceptance horn (2 × 0.20s bursts at 382.5 / 1147.5 Hz). */
   playBayAcceptHorn() {
     if (this.muted) return
-    this.chipHornBurst(0, 0.20, 0.22)
-    this.chipHornBurst(0.26, 0.20, 0.22)
+    this.chipHornBurst(0, 0.20, 0.28)
+    this.chipHornBurst(0.26, 0.20, 0.28)
   }
 
   /** Authentic Vietnamese chip-car Emergency Situation alarm siren (984 Hz ↔ 720 Hz pulsing alarm measured from real exam car!). */
@@ -435,10 +436,10 @@ export class ExamVoice implements ExamVoiceOutput {
     if (this.muted) return
     for (let i = 0; i < 6; i++) {
       const off = i * 0.33
-      this.tone(984, off, 0.16, 0.20, 'triangle', true)
-      this.tone(984, off, 0.16, 0.14, 'sine', true)
-      this.tone(720, off + 0.165, 0.16, 0.19, 'triangle', true)
-      this.tone(720, off + 0.165, 0.16, 0.13, 'sine', true)
+      this.tone(984, off, 0.16, 0.28, 'triangle', true)
+      this.tone(984, off, 0.16, 0.20, 'sine', true)
+      this.tone(720, off + 0.165, 0.16, 0.26, 'triangle', true)
+      this.tone(720, off + 0.165, 0.16, 0.18, 'sine', true)
     }
     this.playClipOrSpeak(
       'emergency',
@@ -451,42 +452,77 @@ export class ExamVoice implements ExamVoiceOutput {
   /** Authentic crisp "Tút!" (382.5 / 1147.5 Hz, 0.48s) clear tone signaling end of Emergency Stop! */
   playEmergencyClearBeep() {
     if (this.muted) return
-    this.chipHornBurst(0, 0.48, 0.24)
+    this.chipHornBurst(0, 0.48, 0.30)
   }
 
-  /** Authentic automotive turn-signal relay click ("tách-tốc") synchronized with blinker flash! */
+  /** Loud, crisp Toyota Vios/Corolla flasher relay ("TÁCH-TỐC") synchronized with turn signal & hazard blink! */
   playBlinkerClick(high: boolean) {
     if (this.muted) return
-    this.tone(high ? 1320 : 940, 0, 0.022, 0.09, 'triangle')
-    this.tone(high ? 620 : 460, 0.004, 0.018, 0.05, 'sine')
+    // Crisp high relay contact snap + resonant steering-column plastic body click
+    this.tone(high ? 1680 : 1180, 0, 0.026, 0.42, 'triangle')
+    this.tone(high ? 820 : 540, 0.003, 0.024, 0.30, 'square')
+    this.tone(high ? 420 : 300, 0.005, 0.022, 0.22, 'sine')
   }
 
-  /** Mechanical P/R/N/D gear-selector click ("cạch") + classic cabin reverse chime on R! */
+  /** Punchy mechanical gear-selector shift ("CẠCH") + clear Toyota cabin reverse chime on R! */
   playGearShift(gear: GearPosition) {
     if (this.muted) return
-    this.tone(240, 0, 0.045, 0.13, 'triangle')
-    this.tone(680, 0.012, 0.032, 0.08, 'sine')
+    // Low mechanical linkage thud + crisp metallic gate detent snap
+    this.tone(185, 0, 0.055, 0.44, 'triangle')
+    this.tone(760, 0.012, 0.036, 0.32, 'square')
+    if (gear === '1' || gear === '2') {
+      // Extra tactile manual B2 gear-gate double click
+      this.tone(gear === '2' ? 980 : 840, 0.036, 0.030, 0.26, 'triangle')
+    }
     if (gear === 'R') {
-      this.tone(1046.5, 0.06, 0.11, 0.085, 'sine')
+      this.tone(1046.5, 0.06, 0.13, 0.26, 'sine')
     }
   }
 
-  /** Subtle mechanical handbrake ratchet pull / release click. */
+  /** Loud authentic mechanical handbrake ratchet zip on pull & solid release clunk on drop! */
   playHandbrakeClick(engaged: boolean) {
     if (this.muted) return
     if (engaged) {
-      this.tone(720, 0, 0.025, 0.07, 'triangle')
-      this.tone(880, 0.032, 0.025, 0.07, 'triangle')
-      this.tone(1040, 0.064, 0.03, 0.08, 'triangle')
+      this.tone(680, 0, 0.026, 0.32, 'triangle')
+      this.tone(840, 0.030, 0.026, 0.34, 'triangle')
+      this.tone(1020, 0.060, 0.028, 0.36, 'triangle')
+      this.tone(1200, 0.092, 0.034, 0.38, 'triangle')
     } else {
-      this.tone(540, 0, 0.04, 0.08, 'triangle')
-      this.tone(360, 0.025, 0.04, 0.06, 'sine')
+      this.tone(520, 0, 0.048, 0.36, 'triangle')
+      this.tone(310, 0.024, 0.055, 0.30, 'sine')
     }
   }
 
-  /** Synchronizes audible turn-signal relay, P/R/N/D gear shift clunks, reverse cabin beep & handbrake clicks every frame. */
+  /** Authentic 4-cylinder Toyota Corolla/Vios starter motor crank ("xè-xè-xè-vùmmm!") & engine shutoff! */
+  playEngineIgnition(starting: boolean) {
+    if (this.muted) return
+    if (starting) {
+      // 3 crisp starter-motor compression pulses (0..0.52s)
+      for (let i = 0; i < 3; i++) {
+        const t0 = i * 0.175
+        this.tone(115 + i * 8, t0, 0.12, 0.34, 'sawtooth')
+        this.tone(240 + i * 16, t0 + 0.01, 0.10, 0.24, 'triangle')
+      }
+      // Engine catches & flares briefly before settling to smooth idle (0.54..1.05s)
+      this.tone(148, 0.52, 0.24, 0.38, 'sawtooth')
+      this.tone(296, 0.54, 0.22, 0.24, 'triangle')
+      this.tone(108, 0.74, 0.34, 0.26, 'triangle')
+    } else {
+      // Quick engine shutoff wind-down
+      this.tone(125, 0, 0.16, 0.30, 'triangle')
+      this.tone(82, 0.13, 0.22, 0.22, 'sine')
+    }
+  }
+
+  /** Synchronizes audible turn-signal relay, gear shift clunks, reverse chime, handbrake ratchet & engine starter every frame. */
   updateCabinSounds(dt: number, state: CarState) {
     if (this.muted || !Number.isFinite(dt) || dt <= 0) return
+    if (this.lastIgnition !== undefined && this.lastIgnition !== state.ignition) {
+      if (state.ignition === 'STARTING') this.playEngineIgnition(true)
+      else if (state.ignition === 'STOPPING') this.playEngineIgnition(false)
+    }
+    this.lastIgnition = state.ignition
+
     if (this.lastGear !== undefined && this.lastGear !== state.gear) {
       this.playGearShift(state.gear)
       this.reverseBeepTimer = 0.85
@@ -504,12 +540,12 @@ export class ExamVoice implements ExamVoiceOutput {
     }
     this.lastBlinkPulse = blinkerActive ? state.blinkOn : false
 
-    // Subtle Toyota-style reverse cabin beep every 1.05s while in R gear
+    // Crisp Toyota-style reverse cabin beep every 1.0s while in R gear
     if (state.gear === 'R' && !state.handbrake) {
       this.reverseBeepTimer -= dt
       if (this.reverseBeepTimer <= 0) {
-        this.reverseBeepTimer = 1.05
-        this.tone(1046.5, 0, 0.095, 0.06, 'sine')
+        this.reverseBeepTimer = 1.0
+        this.tone(1046.5, 0, 0.105, 0.20, 'sine')
       }
     } else {
       this.reverseBeepTimer = 0.7

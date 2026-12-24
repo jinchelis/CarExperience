@@ -350,7 +350,7 @@ assert.equal(demoScorer.emergencyPhase, 'done', `Auto-Demo must trigger & cleanl
 assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoScorer.status} (${demoScorer.score}, deductions=${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score} (${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.completed.size, 11, `Auto-Demo must complete all 11 stations, got ${demoScorer.completed.size}`)
-assert.ok(demoSec < 450, `Auto-Demo should finish briskly well under 18 min, took ${Math.round(demoSec)}s`)
+assert.ok(demoSec < 465, `Auto-Demo should finish briskly well under 18 min, took ${Math.round(demoSec)}s`)
 assert.ok(pos.x >= 38 && pos.x <= 48 && pos.z >= 44 && pos.z <= 50, `Auto-Demo must park beside Driving School hall after Finish (not return to Start line), ended at (${pos.x.toFixed(1)}, ${pos.z.toFixed(1)})`)
 
 // 5b. In-Place Demo Resume & Unstick Recovery Pose checks
@@ -650,11 +650,11 @@ demoPhysics.dispose()
   assert.equal(onceTest.emergencyPhase, 'alarm', 'D1 must trigger first')
   onceCar.toggleHazards()
   onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
-  // Authentic 6.0s holding wait before clear beep "Tút!"
-  for (let i = 0; i < 40; i++) onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
-  assert.equal(onceTest.emergencyPhase, 'holding', 'Emergency must still be holding at 4.0s (waits full 6.0s before Tút!)')
+  // Authentic 10.0s holding wait before clear beep "Tút!"
+  for (let i = 0; i < 80; i++) onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
+  assert.equal(onceTest.emergencyPhase, 'holding', 'Emergency must still be holding at 8.0s (waits full 10.0s before Tút!)')
   for (let i = 0; i < 25; i++) onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
-  assert.equal(onceTest.emergencyPhase, 'cleared', 'Emergency must reach cleared after 6.0s hold')
+  assert.equal(onceTest.emergencyPhase, 'cleared', 'Emergency must reach cleared after 10.0s hold')
   onceCar.toggleHazards()
   onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
   assert.equal(onceTest.emergencyPhase, 'done', 'D1 must finish cleanly')

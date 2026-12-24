@@ -352,9 +352,224 @@ export class ExamGrounds {
     this.root.add(m)
   }
 
-  private addBluePSign(x: number, z: number, yaw: number) {
-    this.addCyl([x, 1.0, z], 0.04, 2.0, this.materials.metal, true)
-    this.makeSignBoard('P', 'HẠNG B', '#1652a8', '#ffffff', 0.75, 0.92, [x, 2.15, z], yaw)
+  private addBluePSign(x: number, z: number, yaw: number, label = 'GHÉP DỌC', sub = 'HẠNG B') {
+    this.addQcvnSignPost(x, 0, z, yaw, [
+      { kind: 'blue-p' },
+      { kind: 'blue-rect', line1: label, line2: sub },
+    ])
+  }
+
+  /**
+   * Authentic lightweight QCVN 41:2019 Vietnamese driving-school road sign post:
+   * Zero extra GLB downloads & zero extra GPU overhead — draws crisp vector octagons (R.122 STOP),
+   * red-bordered yellow warning triangles (W.224, W.220, W.219, W.202a/b, W.211a), blue P (I.408),
+   * and blue rectangular class plates onto a single transparent CanvasTexture mounted on a striped pole!
+   */
+  private addQcvnSignPost(
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    signs: readonly (
+      | { kind: 'stop' | 'pedestrian' | 'hill-up-10' | 'hill-down-10' | 'z-turn' | 's-curve' | 'train' | 'blue-p' }
+      | { kind: 'blue-rect'; line1: string; line2?: string }
+    )[],
+  ) {
+    // Authentic red-white striped Vietnamese sign pole
+    const poleSegs = signs.length >= 2 ? 6 : 5
+    for (let k = 0; k < poleSegs; k++) {
+      this.addCyl([x, y + 0.24 + k * 0.48, z], 0.048, 0.48, k % 2 === 0 ? this.materials.curbRed : this.materials.white, true)
+    }
+
+    const slotH = 220
+    const padY = 18
+    const canvasW = 280
+    const canvasH = padY * 2 + signs.length * slotH
+    const c = document.createElement('canvas')
+    c.width = canvasW
+    c.height = canvasH
+    const ctx = c.getContext('2d')!
+    ctx.clearRect(0, 0, canvasW, canvasH)
+
+    const drawWarningTriangle = (cx: number, cy: number, r = 92) => {
+      const topY = cy - r * 0.88
+      const botY = cy + r * 0.72
+      const halfB = r * 0.96
+      ctx.beginPath()
+      ctx.moveTo(cx, topY)
+      ctx.lineTo(cx + halfB, botY)
+      ctx.lineTo(cx - halfB, botY)
+      ctx.closePath()
+      ctx.lineJoin = 'round'
+      ctx.fillStyle = '#f9d423'
+      ctx.fill()
+      ctx.lineWidth = 17
+      ctx.strokeStyle = '#d32920'
+      ctx.stroke()
+    }
+
+    signs.forEach((s, idx) => {
+      const cx = canvasW / 2
+      const cy = padY + idx * slotH + slotH / 2
+
+      if (s.kind === 'stop') {
+        // R.122 Authentic Red Octagon STOP sign with crisp white border
+        const r = 88
+        ctx.beginPath()
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI / 8) + (i * Math.PI) / 4
+          const px = cx + r * Math.cos(a)
+          const py = cy + r * Math.sin(a)
+          if (i === 0) ctx.moveTo(px, py)
+          else ctx.lineTo(px, py)
+        }
+        ctx.closePath()
+        ctx.fillStyle = '#d3231c'
+        ctx.fill()
+        ctx.lineWidth = 10
+        ctx.strokeStyle = '#ffffff'
+        ctx.stroke()
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 54px Arial, sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('STOP', cx, cy + 3)
+      } else if (s.kind === 'pedestrian') {
+        // W.224 Pedestrian crossing warning triangle
+        drawWarningTriangle(cx, cy)
+        ctx.fillStyle = '#14171c'
+        // Zebra stripes along bottom
+        for (let i = -2; i <= 2; i++) {
+          ctx.fillRect(cx + i * 24 - 6, cy + 40, 12, 16)
+        }
+        // Walking pedestrian silhouette
+        ctx.beginPath(); ctx.arc(cx, cy - 22, 10, 0, Math.PI * 2); ctx.fill()
+        ctx.lineWidth = 9
+        ctx.strokeStyle = '#14171c'
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(cx, cy - 10); ctx.lineTo(cx - 2, cy + 16) // torso
+        ctx.moveTo(cx - 2, cy - 4); ctx.lineTo(cx - 18, cy + 12) // left arm
+        ctx.moveTo(cx - 2, cy - 4); ctx.lineTo(cx + 16, cy + 10) // right arm
+        ctx.moveTo(cx - 2, cy + 16); ctx.lineTo(cx - 16, cy + 38) // left leg
+        ctx.moveTo(cx - 2, cy + 16); ctx.lineTo(cx + 14, cy + 38) // right leg
+        ctx.stroke()
+      } else if (s.kind === 'hill-up-10' || s.kind === 'hill-down-10') {
+        // W.220 Uphill 10% / W.219 Downhill 10% warning triangle (matching exact user reference photo!)
+        drawWarningTriangle(cx, cy)
+        ctx.fillStyle = '#14171c'
+        ctx.beginPath()
+        if (s.kind === 'hill-up-10') {
+          ctx.moveTo(cx - 56, cy + 54)
+          ctx.lineTo(cx + 56, cy + 54)
+          ctx.lineTo(cx + 56, cy + 12)
+        } else {
+          ctx.moveTo(cx - 56, cy + 54)
+          ctx.lineTo(cx + 56, cy + 54)
+          ctx.lineTo(cx - 56, cy + 12)
+        }
+        ctx.closePath()
+        ctx.fill()
+        ctx.font = 'bold 34px Arial, sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('10%', cx + (s.kind === 'hill-up-10' ? -10 : 10), cy + 2)
+      } else if (s.kind === 'z-turn' || s.kind === 's-curve') {
+        // W.202a/b Successive sharp turns (Z-turn / S-curve) warning triangle
+        drawWarningTriangle(cx, cy)
+        ctx.strokeStyle = '#14171c'
+        ctx.fillStyle = '#14171c'
+        ctx.lineWidth = 13
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.beginPath()
+        if (s.kind === 'z-turn') {
+          ctx.moveTo(cx - 20, cy + 48)
+          ctx.lineTo(cx - 20, cy + 16)
+          ctx.lineTo(cx + 18, cy + 16)
+          ctx.lineTo(cx + 18, cy - 22)
+        } else {
+          ctx.moveTo(cx - 18, cy + 48)
+          ctx.bezierCurveTo(cx - 26, cy + 18, cx + 26, cy + 18, cx + 16, cy - 22)
+        }
+        ctx.stroke()
+        // Arrowhead at top
+        const ax = s.kind === 'z-turn' ? cx + 18 : cx + 16
+        ctx.beginPath()
+        ctx.moveTo(ax, cy - 42)
+        ctx.lineTo(ax - 15, cy - 18)
+        ctx.lineTo(ax + 15, cy - 18)
+        ctx.closePath()
+        ctx.fill()
+      } else if (s.kind === 'train') {
+        // W.211a Unbarriered railway crossing with steam locomotive silhouette (matching exact user reference photo!)
+        drawWarningTriangle(cx, cy)
+        ctx.fillStyle = '#14171c'
+        // Locomotive body + cab + smokestack + cowcatcher + wheels
+        ctx.fillRect(cx - 34, cy + 8, 56, 26)
+        ctx.fillRect(cx + 4, cy - 8, 22, 18)
+        ctx.fillRect(cx - 26, cy - 10, 11, 20)
+        // Smoke puffs
+        ctx.beginPath()
+        ctx.arc(cx - 18, cy - 20, 7, 0, Math.PI * 2)
+        ctx.arc(cx - 6, cy - 25, 9, 0, Math.PI * 2)
+        ctx.arc(cx + 8, cy - 27, 8, 0, Math.PI * 2)
+        ctx.fill()
+        // Wheels & rail bar
+        for (const wx of [-22, -6, 10]) {
+          ctx.beginPath(); ctx.arc(cx + wx, cy + 40, 7, 0, Math.PI * 2); ctx.fill()
+        }
+        ctx.fillRect(cx - 46, cy + 48, 92, 6)
+      } else if (s.kind === 'blue-p') {
+        // I.408 Authentic blue rounded-square P parking sign
+        const w = 152, h = 152
+        ctx.fillStyle = '#1658b8'
+        ctx.fillRect(cx - w / 2, cy - h / 2, w, h)
+        ctx.strokeStyle = '#ffffff'
+        ctx.lineWidth = 8
+        ctx.strokeRect(cx - w / 2 + 9, cy - h / 2 + 9, w - 18, h - 18)
+        ctx.fillStyle = '#ffffff'
+        ctx.font = 'bold 104px Arial, sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('P', cx, cy + 6)
+      } else if (s.kind === 'blue-rect') {
+        // Authentic Vietnamese blue rectangular driving-school sign plate (HẠNG B1, B2 / GHÉP DỌC HẠNG B)
+        const w = 248, h = 112
+        ctx.fillStyle = '#1658b8'
+        ctx.fillRect(cx - w / 2, cy - h / 2, w, h)
+        ctx.strokeStyle = '#ffffff'
+        ctx.lineWidth = 6
+        ctx.strokeRect(cx - w / 2 + 8, cy - h / 2 + 8, w - 16, h - 16)
+        ctx.fillStyle = '#ffffff'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        if (s.line2) {
+          ctx.font = 'bold 34px Arial, sans-serif'
+          ctx.fillText(s.line1, cx, cy - 18, w - 30)
+          ctx.font = 'bold 32px Arial, sans-serif'
+          ctx.fillText(s.line2, cx, cy + 24, w - 30)
+        } else {
+          ctx.font = 'bold 40px Arial, sans-serif'
+          ctx.fillText(s.line1, cx, cy + 2, w - 30)
+        }
+      }
+    })
+
+    const tex = new CanvasTexture(c)
+    tex.colorSpace = SRGBColorSpace
+    this.ownedTextures.push(tex)
+    const mat = new MeshBasicMaterial({ map: tex, transparent: true, side: 2 })
+    this.ownedMaterials.push(mat)
+    const worldW = 1.05
+    const worldH = worldW * (canvasH / canvasW)
+    const geo = new PlaneGeometry(worldW, worldH)
+    this.ownedGeometries.push(geo)
+    const mesh = new Mesh(geo, mat)
+    // Mount plate cleanly 6cm in front of the striped steel pole along its facing normal (zero pole z-clipping!)
+    mesh.position.set(x + Math.sin(yaw) * 0.06, y + 1.55 + worldH * 0.46, z + Math.cos(yaw) * 0.06)
+    mesh.rotation.y = yaw
+    this.root.add(mesh)
   }
 
   /** Overhead gantry spanning across a road so drivers see Bài 9 / Start / Finish commands directly ahead! */
@@ -542,7 +757,8 @@ export class ExamGrounds {
     this.addBox([54.05, 0.09, 22.0], [0.35, 0.18, 0.42], this.materials.curbBlack)
     this.addBox([54.05, 0.09, 22.42], [0.35, 0.18, 0.36], this.materials.white)
     this.addPole(62.8, 0, 22.0, 1.45, true)
-    this.makeSignBoard('STOP', 'VAI NGANG CỌC TRÁI / GƯƠNG TRÙNG VẠCH TRẮNG', '#c83228', '#ffffff', 2.8, 1.1, [63.8, 2.25, 22.0], Math.PI)
+    // Authentic QCVN Bài 2 stacked post: W.224 Pedestrian Crossing + R.122 Red Octagon STOP!
+    this.addQcvnSignPost(63.4, 0, 22.0, 0, [{ kind: 'pedestrian' }, { kind: 'stop' }])
 
     // All official FULL-WIDTH (7.4m) yellow stop lines (Crossroads 5 & Bài 10B final intersection get white stop bars; Bài 11 Finish gets a crisp white threshold line!)
     for (const sl of examStopLines) {
@@ -622,7 +838,9 @@ export class ExamGrounds {
     this.addPole(xCenter - (halfW + 0.35), yellowY, yellowZ, 1.5, true)
     this.addBox([xCenter - (halfW + 0.15), yellowY + 0.22, yellowZ], [0.28, 0.22, 0.42], this.materials.curbBlack)
     this.addPole(xCenter + (halfW + 0.35), yellowY, yellowZ, 1.5, true)
-    this.makeSignBoard('STOP · DỐC 12%', 'CỘT B NGANG CỌC TRÁI & VẠCH VÀNG', '#c83228', '#ffffff', 2.8, 1.1, [xCenter + halfW + 1.15, yellowY + 2.3, yellowZ], Math.PI)
+    // Authentic QCVN Bài 3 Hill signs: W.220 Uphill 10% + R.122 Red Octagon STOP at climb, plus W.219 Downhill 10% at crest!
+    this.addQcvnSignPost(xCenter + halfW + 0.95, yellowY, yellowZ, 0, [{ kind: 'hill-up-10' }, { kind: 'stop' }])
+    this.addQcvnSignPost(xCenter + halfW + 0.85, smoothHillY(-13.8), -13.8, 0, [{ kind: 'hill-down-10' }])
   }
 
   /**
@@ -698,7 +916,8 @@ export class ExamGrounds {
 
     this.addPole(27.8, 0, -21.1, 1.15, true)
     this.addPole(33.8, 0, -16.5, 1.15, true)
-    this.makeSignBoard('BÀI 4B · HẠNG B', 'ĐÔI ĐŨA & VUÔNG GÓC (CHỮ Z)', '#1652a8', '#ffffff', 2.8, 1.0, [22.2, 2.2, -35.5], 0)
+    // Authentic QCVN Bài 4B stacked post: W.202a Z-Turn Warning + Blue "HẠNG B1, B2" plate!
+    this.addQcvnSignPost(22.2, 0, -35.5, Math.PI, [{ kind: 'z-turn' }, { kind: 'blue-rect', line1: 'HẠNG B1, B2' }])
   }
 
   /**
@@ -815,7 +1034,8 @@ export class ExamGrounds {
     this.addGroundLetter('B', -15.1, 36.2, 3.2, Math.PI)
     this.addGroundLetter('B', 12.4, 37.8, 3.6, Math.PI)
 
-    this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO (CHỮ S)', '#d49a16', '#11151b', 3.0, 1.0, [-40.5, 2.2, -7.8], Math.PI / 2)
+    // Authentic QCVN Bài 6B stacked post: W.202b S-Curve Warning + Blue "HẠNG B1, B2" plate!
+    this.addQcvnSignPost(-40.5, 0, -7.8, -Math.PI / 2, [{ kind: 's-curve' }, { kind: 'blue-rect', line1: 'HẠNG B1, B2' }])
   }
 
   /**
@@ -960,7 +1180,7 @@ export class ExamGrounds {
           this.addCyl([signPt[0], 1.0, signPt[1]], 0.04, 2.0, this.materials.metal, true)
           this.makeSignBoard('TẬP GHÉP NGANG', 'TỰ DO · NGOÀI BÀI THI', '#177a52', '#ffffff', 1.65, 0.92, [signPt[0], 2.15, signPt[1]], bay.yaw - Math.PI / 2)
         } else {
-          this.addBluePSign(signPt[0], signPt[1], isLeft ? bay.yaw + Math.PI / 2 : bay.yaw - Math.PI / 2)
+          this.addBluePSign(signPt[0], signPt[1], isLeft ? bay.yaw + Math.PI / 2 : bay.yaw - Math.PI / 2, 'GHÉP NGANG', 'HẠNG B')
         }
       }
     }
@@ -1042,7 +1262,8 @@ export class ExamGrounds {
     this.addBox([yellowX, 0.09, -39.4], [0.42, 0.18, 0.35], this.materials.curbBlack)
     this.addBox([yellowX + 0.42, 0.09, -39.4], [0.36, 0.18, 0.35], this.materials.white)
     this.addPole(yellowX, 0, -48.6, 1.45, true)
-    this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'VAI NGANG CỌC TRÁI / GƯƠNG TRÙNG VẠCH TRẮNG', '#c83228', '#ffffff', 2.8, 1.1, [yellowX, 2.3, -49.6], -Math.PI / 2)
+    // Authentic QCVN Bài 8 Railway stacked post: W.211a Steam Train Warning + R.122 Red Octagon STOP!
+    this.addQcvnSignPost(yellowX, 0, -49.6, Math.PI / 2, [{ kind: 'train' }, { kind: 'stop' }])
   }
 
   /**

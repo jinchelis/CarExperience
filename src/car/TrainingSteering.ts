@@ -18,8 +18,8 @@ export class TrainingSteering {
   /** Base & peak wheel turn rates: starts gentle (0.58 norm/s), ramps smoothly to 1.22 norm/s (~1.1s center-to-lock). */
   readonly minKeyTurnRate = 0.58
   readonly maxKeyTurnRate = 1.22
-  /** Realistic brisk hand-over-hand sweep rate for 1-tap Straighten (F) or Full Lock (~0.32s center-to-lock, ~0.65s lock-to-lock). */
-  readonly quickSweepRate = 3.1
+  /** Natural human hand-over-hand sweep rate for 1-tap Straighten (F) or Full Lock (~0.54s center-to-lock, ~1.08s lock-to-lock). */
+  readonly quickSweepRate = 1.85
 
   /** Called every physics step (dt = 1/60). Returns normalized steeringInput [-1..1]. */
   update(dt: number, keyAxis: number, speedMs: number, holdMode: boolean): number {
@@ -52,11 +52,13 @@ export class TrainingSteering {
           this.target += Math.sign(diff) * step
         }
       } else {
-        // Real-world caster effect: zero self-centering when stationary or slow bay-parking creep (< 5.8 km/h = 1.6 m/s),
-        // realistic progressive self-centering when rolling on roads so the wheel unwinds naturally out of turns!
+        // Authentic training-car caster self-centering:
+        // - Dead stopped or very slow bay-parking creep (< 2.7 km/h = 0.75 m/s): holds exact wheel angle for bay alignment!
+        // - Rolling out of turns (> 2.7 km/h): gentle, clearly noticeable progressive self-centering (not snappy like a sports car,
+        //   just realistic mechanical caster helping the wheel unwind smoothly while exiting corners!).
         const absSpeed = Math.abs(speedMs)
-        if (absSpeed > 1.6 && Math.abs(this.target) > 1e-4) {
-          const casterStrength = Math.min(2.1, ((absSpeed - 1.6) / 5.5) * 1.45)
+        if (absSpeed > 0.75 && Math.abs(this.target) > 1e-4) {
+          const casterStrength = Math.min(1.55, 0.34 + ((absSpeed - 0.75) / 4.2) * 1.15)
           this.target = MathUtils.damp(this.target, 0, casterStrength, dt)
           if (Math.abs(this.target) < 0.008) this.target = 0
         }

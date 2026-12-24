@@ -30,19 +30,19 @@ const steer = new TrainingSteering()
 for (let i = 0; i < 60; i++) steer.update(1 / 60, 1, 0, true)
 assert.ok(steer.target > 0.95, `expected near full left lock, got ${steer.target}`)
 const held = steer.target
-for (let i = 0; i < 120; i++) steer.update(1 / 60, 0, 1.2, true)
-assert.equal(steer.target, held, 'steering angle must stay held while creeping')
-for (let i = 0; i < 120; i++) steer.update(1 / 60, 0, 6.0, true)
-assert.ok(steer.target < held * 0.6, 'caster should gently center steering at road speed')
+for (let i = 0; i < 120; i++) steer.update(1 / 60, 0, 0.5, true)
+assert.equal(steer.target, held, 'steering angle must stay held while dead-slow bay creeping (<2.7 km/h)')
+for (let i = 0; i < 120; i++) steer.update(1 / 60, 0, 1.5, true)
+assert.ok(steer.target < held * 0.72 && steer.target > held * 0.15, 'gentle training-car caster should visibly unwind steering while rolling out of turns (~5.4 km/h)')
 steer.fullLock('right')
-for (let i = 0; i < 60; i++) steer.update(1 / 60, 0, 0, true)
+for (let i = 0; i < 70; i++) steer.update(1 / 60, 0, 0, true)
 assert.equal(steer.target, -1)
 assert.equal(formatSteeringTurns(-1, 540, 'vi'), 'Phải 1.5 vòng · 540°')
 assert.equal(formatSteeringTurns(1 / 3, 540, 'vi'), 'Trái 0.5 vòng · 180°')
 assert.equal(formatSteeringTurns(2 / 3, 540, 'vi'), 'Trái 1 vòng · 360°')
 steer.straighten()
-for (let i = 0; i < 24; i++) steer.update(1 / 60, 0, 0, true)
-assert.equal(steer.target, 0, '1-tap F straighten should unwind naturally like hand-over-hand steering (~0.32s)')
+for (let i = 0; i < 36; i++) steer.update(1 / 60, 0, 0, true)
+assert.equal(steer.target, 0, '1-tap F straighten should unwind naturally like real human hands (~0.54s)')
 assert.equal(formatSteeringTurns(0, 540, 'vi'), 'Thẳng lái · 0°')
 
 // 2. Calm B1 Creep & B2 Half-Clutch + Handbrake Physics on Corolla/Vios Spec
@@ -735,6 +735,75 @@ demoPhysics.dispose()
   for (let i = 0; i < 620; i++) spdScorer.update(0.1, new Vector3(59.8, 0, 27.0), Math.PI, spdCar, 'G')
   assert.equal(spdScorer.status, 'failed', 'Exceeding 24 km/h continuously >1 min (<80 pts) must fail exam')
   assert.ok(spdScorer.score < 80, `Expected <80 pts after >1 min overspeed, got ${spdScorer.score}`)
+
+  // 17. ALL-FAULTS STRICT SCORING AUDIT (deliberately fail EVERY station to verify strict deductions & FAIL triggers!)
+  const auditCar = new CarState()
+  // 17a. Bài 1: Left signal NOT cancelled after passing Start -> -5 pts!
+  const f1 = new ExamScoring(mockVoice)
+  f1.startExam()
+  auditCar.setCruiseIndicator('left')
+  auditCar.speed = 1.5
+  f1.update(0.1, new Vector3(59.8, 0, 37.0), Math.PI, auditCar, 'G')
+  f1.update(0.1, new Vector3(59.8, 0, 35.0), Math.PI, auditCar, 'G')
+  f1.update(0.1, new Vector3(59.8, 0, 25.5), Math.PI, auditCar, 'G')
+  assert.equal(f1.score, 95, 'Failing to cancel left signal after Start line must deduct 5 pts')
+  auditCar.setCruiseIndicator(undefined)
+
+  // 17b. Bài 2: Strict ±50 cm tolerance (stopping 55 cm early must deduct 5 pts!)
+  const f2 = new ExamScoring(mockVoice)
+  f2.startFromStation('pedestrian')
+  auditCar.speed = 0
+  for (let i = 0; i < 4; i++) f2.update(0.1, new Vector3(59.8, 0, 22.55), Math.PI, auditCar, 'G')
+  assert.equal(f2.score, 95, 'Stopping 55 cm before Bài 2 yellow line must deduct 5 pts under strict ±50cm rule')
+
+  // 17c. Bài 3: Strict ±50 cm tolerance on Hill (stopping 55 cm past line must deduct 5 pts!)
+  const f3 = new ExamScoring(mockVoice)
+  f3.startFromStation('hill-start')
+  for (let i = 0; i < 4; i++) f3.update(0.1, new Vector3(59.8, smoothHillY(0.95), 0.95), Math.PI, auditCar, 'G')
+  assert.equal(f3.score, 95, 'Stopping 55 cm past Bài 3 hill yellow line must deduct 5 pts under strict ±50cm rule')
+
+  // 17d. Bài 4B: Touching Đôi đũa rail (rightWheelX = 24.45 > 24.42) -> -5 pts!
+  const f4 = new ExamScoring(mockVoice)
+  f4.startFromStation('wheel-track-z')
+  auditCar.speed = 1.2
+  f4.update(0.1, new Vector3(25.19, 0, -28.0), 0, auditCar, 'G')
+  assert.equal(f4.score, 95, 'Touching Bài 4B Đôi đũa rail must deduct 5 pts')
+
+  // 17e. Bài 5: Running red light (-10 pts) + Bài 7B missing left signal (-5) + Bài 8 stopping 55cm early (-5) + Bài 11 missing right signal (-5) -> 75/100 FAIL!
+  const fMulti = new ExamScoring(mockVoice)
+  fMulti.startFromStation('intersection')
+  auditCar.speed = 2.0
+  // Run red light at Crossroads East arm (-10 -> 90)
+  fMulti.update(0.1, new Vector3(6.5, 0, 0.2), -Math.PI / 2, auditCar, 'R')
+  fMulti.update(0.1, new Vector3(5.0, 0, 0.2), -Math.PI / 2, auditCar, 'R')
+  assert.equal(fMulti.score, 90, 'Running red light at Crossroads 5 must deduct 10 pts')
+  // Skip left signal after Bài 7B (-5 -> 85)
+  fMulti.completed.add('intersection')
+  fMulti.completed.add('s-curve')
+  fMulti.completed.add('vertical-parking')
+  fMulti.update(0.1, new Vector3(-6.5, 0, 4.2), Math.PI / 2, auditCar, 'G')
+  fMulti.update(0.1, new Vector3(-5.0, 0, 4.2), Math.PI / 2, auditCar, 'G')
+  assert.equal(fMulti.score, 85, 'Missing left signal after Bài 7B must deduct 5 pts')
+  // Stop 55cm early at Bài 8 Railway (-5 -> 80)
+  auditCar.speed = 0
+  for (let i = 0; i < 4; i++) fMulti.update(0.1, new Vector3(-15.45, 0, -45.5), -Math.PI / 2, auditCar, 'G')
+  assert.equal(fMulti.score, 80, 'Stopping 55cm early at Bài 8 Railway must deduct 5 pts')
+  // Cross Bài 11 Finish without right signal (-5 -> 75 -> FAILED!)
+  fMulti.completed.add('speed-change')
+  fMulti.completed.add('parallel-parking')
+  auditCar.speed = 1.5
+  fMulti.update(0.1, new Vector3(28.5, 0, 34.0), 0, auditCar, 'G')
+  fMulti.update(0.1, new Vector3(28.5, 0, 35.8), 0, auditCar, 'G')
+  assert.equal(fMulti.score, 75, 'Missing right signal at Finish must drop score to 75')
+  assert.equal(fMulti.status, 'failed', 'Dropping below 80/100 must trigger THI TRƯỢT (failed)')
+
+  // 17f. Bài 9: Failing BOTH >20 km/h AND <20 km/h checks -> -5 pts!
+  const f9 = new ExamScoring(mockVoice)
+  f9.startFromStation('speed-change')
+  auditCar.speed = 15 / 3.6
+  f9.update(0.1, new Vector3(-72.5, 0, 0.0), 0, auditCar, 'G')
+  f9.update(0.1, new Vector3(-72.5, 0, 26.0), 0, auditCar, 'G')
+  assert.equal(f9.score, 95, 'Failing to exceed 20 km/h in Bài 9 must deduct 5 pts')
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

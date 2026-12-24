@@ -2968,3 +2968,271 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.1);
 }
+
+
+/* ==========================================================================
+   Onboarding 3-Step Welcome, User Guide & Policy Modal + Top-Drop Alert
+   ========================================================================== */
+.onboarding-drop-alert {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 120;
+  max-width: min(92vw, 580px);
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(111, 217, 178, 0.45);
+  background: rgba(14, 24, 34, 0.94);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 22px rgba(56, 189, 148, 0.25);
+  color: #f0fdf8;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -140%);
+  opacity: 0;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
+}
+.onboarding-drop-alert[data-visible="true"] {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+.onboarding-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(6, 10, 16, 0.78);
+  backdrop-filter: blur(10px);
+}
+.onboarding-backdrop[hidden] { display: none; }
+
+.onboarding-card {
+  width: min(94vw, 680px);
+  max-height: min(88vh, 660px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(165deg, rgba(16, 23, 34, 0.97), rgba(10, 15, 24, 0.98));
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+  color: #eef3f8;
+  overflow: hidden;
+}
+
+.onboarding-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.onboarding-steps {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.onboarding-step-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(226, 234, 244, 0.68);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.onboarding-step-tab[aria-selected="true"] {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.6);
+  color: #e6f7ff;
+}
+.onboarding-step-tab[data-done="true"] {
+  color: #86efac;
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+.onboarding-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.onboarding-close:hover { background: rgba(255, 255, 255, 0.16); }
+
+.onboarding-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 24px;
+}
+
+.onboarding-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+.onboarding-title {
+  margin: 0 0 10px;
+  font-size: clamp(19px, 2.5vw, 24px);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+.onboarding-lead,
+.onboarding-sub {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(226, 234, 244, 0.88);
+}
+
+.onboarding-bullets {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(214, 226, 238, 0.88);
+}
+
+.onboarding-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.onboarding-guide-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.onboarding-guide-icon {
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.onboarding-guide-item h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.onboarding-guide-item p {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.5;
+  color: rgba(214, 226, 238, 0.84);
+}
+
+.onboarding-policy-scroll {
+  max-height: 230px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.onboarding-policy-block h3 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #93c5fd;
+}
+.onboarding-policy-block p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(216, 226, 238, 0.86);
+}
+
+.onboarding-agree {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e6f7ff;
+  cursor: pointer;
+}
+.onboarding-agree-input {
+  width: 18px;
+  height: 18px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.onboarding-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+.onboarding-btn {
+  padding: 10px 20px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.15s ease, opacity 0.2s, background 0.2s;
+}
+.onboarding-btn-ghost {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+.onboarding-btn-ghost:hover { background: rgba(255, 255, 255, 0.14); }
+.onboarding-btn-primary {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+}
+.onboarding-btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+.onboarding-btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.prestart-guide-btn {
+  width: auto !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}

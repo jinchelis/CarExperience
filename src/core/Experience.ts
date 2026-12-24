@@ -26,6 +26,7 @@ import { CameraManager } from '../camera/CameraManager'
 import { MiniatureCamera } from '../camera/MiniatureCamera'
 import { inspectModel } from '../debug/ModelInspector'
 import { Overlay } from '../debug/Overlay'
+import { OnboardingModal } from '../ui/OnboardingModal'
 import { PreStartDirector, type ExperienceMode } from '../ui/PreStartDirector'
 import { detectLanguage, type Language } from '../ui/i18n'
 
@@ -117,6 +118,7 @@ export class Experience {
   private controls
   private language: Language = detectLanguage()
   private preStart: PreStartDirector
+  private onboarding: OnboardingModal
   private overlay: Overlay
   private routeMap?: RouteMap
   private inspector?: VisualMeshInspector
@@ -203,6 +205,7 @@ export class Experience {
       },
       onOpenControls: device => this.overlay.openHelp(device),
       onOpenSettings: () => this.overlay.openSettings(),
+      onOpenGuidePolicy: () => this.onboarding.open(true, 2),
       onLanguageChange: lang => this.setLanguage(lang),
       onTimePreview: time => {
         this.studio.timeOfDay = time
@@ -210,6 +213,7 @@ export class Experience {
       },
       onModeChange: nextMode => this.navigateToMode(nextMode),
     })
+    this.onboarding = new OnboardingModal(container, this.language)
 
     this.camera.position.set(6, 3, 6)
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
@@ -230,6 +234,7 @@ export class Experience {
   private setLanguage(lang: Language) {
     this.language = lang
     this.preStart.setLanguage(lang)
+    this.onboarding.setLanguage(lang)
     this.overlay.setLanguage(lang)
     this.overlay.setExperienceMode(this.mode)
     this.trainingPanel?.setLanguage(lang)
@@ -250,10 +255,12 @@ export class Experience {
       if (this.disposed) return
       this.preStart.setReady()
       const restored = this.restoreReloadResumeState()
-      if (restored || new URLSearchParams(window.location.search).has('skipIntro')) {
+      const skipIntro = new URLSearchParams(window.location.search).has('skipIntro')
+      if (restored || skipIntro) {
         this.preStart.completeImmediately()
         if (this.mode === 'exam' && this.carState.ignition === 'OFF') this.carState.toggleEngine()
       }
+      this.onboarding.initOnLaunch(restored || skipIntro)
     } catch (error) {
       if (this.disposed) return
       console.error('Vehicle experience loading/initialization failed:', error)
@@ -1145,6 +1152,7 @@ export class Experience {
     window.removeEventListener('resize', this.resize)
     window.removeEventListener('keydown', this.cancelDemoOnManualKey)
     this.preStart.dispose()
+    this.onboarding.dispose()
     this.overlay.dispose()
     this.trainingPanel?.dispose()
     this.examVoice?.dispose()

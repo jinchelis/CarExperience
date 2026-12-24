@@ -9,6 +9,7 @@ interface PreStartCallbacks {
   onStart(): void
   onOpenControls(device?: 'keyboard' | 'xbox' | 'wheel'): void
   onOpenSettings(): void
+  onOpenGuidePolicy(): void
   onLanguageChange(lang: Language): void
   onTimePreview(time: TimeOfDay): void
   onModeChange(mode: ExperienceMode): void
@@ -111,6 +112,7 @@ export class PreStartDirector {
             <button type="button" data-mode="exam" aria-pressed="${mode === 'exam'}"></button>
             <button type="button" data-mode="scenic" aria-pressed="${mode === 'scenic'}"></button>
           </div>
+          <button type="button" class="prestart-lang prestart-guide-btn" aria-label="Guide and policy">ℹ</button>
           <button type="button" class="prestart-lang prestart-settings" aria-label="Graphics settings">⚙</button>
           <button type="button" class="prestart-lang" aria-label="Switch language"></button>
         </div>
@@ -185,7 +187,12 @@ export class PreStartDirector {
     this.progressTrack = this.root.querySelector('.prestart-progress-track')!
     this.startButton = this.root.querySelector('.prestart-cta')!
     this.controlsButton = this.root.querySelector('.prestart-link')!
-    this.langButton = this.root.querySelector('.prestart-lang:not(.prestart-settings)')!
+    this.langButton = this.root.querySelector('.prestart-lang:not(.prestart-settings):not(.prestart-guide-btn)')!
+    const guideBtn = this.root.querySelector<HTMLButtonElement>('.prestart-guide-btn')!
+    guideBtn.onclick = event => {
+      event.stopPropagation()
+      this.callbacks.onOpenGuidePolicy()
+    }
     const settingsBtn = this.root.querySelector<HTMLButtonElement>('.prestart-settings')!
     settingsBtn.onclick = event => {
       event.stopPropagation()
@@ -286,6 +293,11 @@ export class PreStartDirector {
     for (const el of this.root.querySelectorAll<HTMLElement>('[data-px-vi]')) {
       const txt = vi ? el.dataset.pxVi : el.dataset.pxEn
       if (txt) el.textContent = txt
+    }
+    const guideBtn = this.root.querySelector<HTMLButtonElement>('.prestart-guide-btn')
+    if (guideBtn) {
+      guideBtn.textContent = language === 'vi' ? 'ℹ Hướng dẫn' : 'ℹ Guide'
+      guideBtn.title = language === 'vi' ? 'Xem lại Hướng dẫn sử dụng & Chính sách' : 'Re-read User Guide & Policy'
     }
     this.langButton.textContent = language === 'en' ? 'VI' : 'EN'
     this.skipButton.textContent = t.skipFlyin

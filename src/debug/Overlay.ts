@@ -298,7 +298,6 @@ export class Overlay {
               <button type="button" class="veh-chip" data-veh="hazards" aria-pressed="false"><span data-i18n="hazards"></span><kbd>H</kbd></button>
               <button type="button" class="veh-chip" data-veh="leftSignal" aria-pressed="false"><span data-i18n="leftSignal"></span><kbd>Q</kbd></button>
               <button type="button" class="veh-chip" data-veh="rightSignal" aria-pressed="false"><span data-i18n="rightSignal"></span><kbd>R</kbd></button>
-              <button type="button" class="veh-chip exam-only-chip" data-veh-exam="lights" aria-pressed="false"><span data-i18n="headlights"></span><kbd>L</kbd></button>
               <button type="button" class="veh-chip exam-only-chip" data-veh-exam="handbrake" aria-pressed="false"><span class="exam-hb-label">Phanh tay</span><kbd>Space</kbd></button>
               <button type="button" class="veh-chip exam-only-chip" data-veh-exam="mirrorDip" aria-pressed="false"><span class="exam-mirror-label">Cụp gương</span></button>
               <button type="button" class="veh-chip scenic-only-chip" data-veh="leftDoor" aria-pressed="false"><span data-i18n="leftDoor"></span><kbd>Z</kbd></button>
@@ -656,7 +655,7 @@ export class Overlay {
     this.vehButtons.rightDoor.onclick = () => this.actions.door('right')
     this.vehButtons.hood.onclick = () => this.actions.hood()
     this.vehButtons.trunk.onclick = () => this.actions.trunk()
-    container.querySelector<HTMLButtonElement>('[data-veh-exam="lights"]')!.onclick = () => this.actions.headlights(this.prevState.headlightMode === 'ON' ? 'OFF' : 'ON')
+    // Headlights/wipers are disabled in Exam Mode for GPU performance (static HUD icons only).
     container.querySelector<HTMLButtonElement>('[data-veh-exam="handbrake"]')!.onclick = () => this.actions.toggleHandbrake()
     container.querySelector<HTMLButtonElement>('[data-veh-exam="mirrorDip"]')!.onclick = () => this.actions.toggleMirrorDip()
     container.querySelector<HTMLButtonElement>('[data-action="veh-recover"]')!.onclick = () => {

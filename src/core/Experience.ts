@@ -153,6 +153,8 @@ export class Experience {
       this.carState.steeringHoldMode = true
       this.carState.transmission = 'B1'
       this.carState.setGear('D')
+      this.carState.headlightMode = 'OFF'
+      this.carState.wiperControl = 'OFF'
       this.carState.handbrake = true
       this.carState.speedLimitKmh = 15
     } else {
@@ -166,8 +168,8 @@ export class Experience {
       timeOfDay: time => { this.studio.timeOfDay = time; this.preStart.setTimeOfDay(time) },
       weather: condition => { this.weather?.setCondition(condition, true) },
       autoWeather: active => { this.weather?.setAutoWeather(active) },
-      headlights: mode => { this.carState.headlightMode = mode },
-      wipers: mode => { this.carState.wiperControl = mode },
+      headlights: mode => { if (this.mode !== 'exam') this.carState.headlightMode = mode },
+      wipers: mode => { if (this.mode !== 'exam') this.carState.wiperControl = mode },
       music: this.radio.toggle,
       track: this.radio.select,
       camera: mode => { this.cameras?.setPlayerMode(mode) },
@@ -1123,7 +1125,7 @@ export class Experience {
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)
     if (!this.physics) this.carState.update(delta)
     this.exteriorLights?.update(this.carState)
-    this.wipers?.update(delta, this.carState)
+    if (this.mode !== 'exam') this.wipers?.update(delta, this.carState)
     this.windshieldRain?.update(delta, this.weather?.amount ?? 0, cockpit)
     this.doors?.update(delta, this.carState)
     this.bodyPanels?.update(delta, this.carState)

@@ -252,10 +252,10 @@ export class TrainingPanel {
           <div class="exam-voice-wrap">
             <button type="button" class="exam-voice-btn" aria-pressed="true" aria-haspopup="true" aria-expanded="false"></button>
             <div class="exam-volume-popover" hidden role="group" aria-label="Exam speaker volume">
-              <span class="exam-volume-pct">80%</span>
+              <span class="exam-volume-pct">60%</span>
               <div class="exam-volume-track">
                 <div class="exam-volume-fill"></div>
-                <input type="range" class="exam-volume-slider" min="0" max="100" value="80" aria-label="Exam speaker volume" />
+                <input type="range" class="exam-volume-slider" min="0" max="100" value="60" aria-label="Exam speaker volume" />
               </div>
             </div>
           </div>

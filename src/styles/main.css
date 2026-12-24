@@ -1912,35 +1912,35 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 .exam-volume-popover {
   position: absolute;
-  top: calc(100% + 7px);
+  top: calc(100% + 6px);
   right: 0;
   z-index: 30;
-  width: 44px;
-  padding: 8px 6px 9px;
-  border-radius: 12px;
+  width: 32px;
+  padding: 6px 4px 7px;
+  border-radius: 9px;
   border: 1px solid var(--border-strong);
   background: rgba(15, 20, 28, 0.94);
   backdrop-filter: var(--blur);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.48);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
 }
 .exam-volume-popover[hidden] {
   display: none;
 }
 .exam-volume-pct {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--emerald);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 .exam-volume-track {
   position: relative;
-  width: 14px;
-  height: 98px;
+  width: 8px;
+  height: 68px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1951,7 +1951,7 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 80%;
+  height: 60%;
   border-radius: 999px;
   background: linear-gradient(180deg, #6fd9b2 0%, #24b47e 100%);
   pointer-events: none;
@@ -1961,8 +1961,8 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 98px;
-  height: 36px;
+  width: 68px;
+  height: 28px;
   margin: 0;
   transform: translate(-50%, -50%) rotate(-90deg);
   opacity: 0;

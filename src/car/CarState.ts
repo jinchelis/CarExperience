@@ -78,7 +78,10 @@ export class CarState {
   get blinkOn() { return (this.leftIndicator || this.rightIndicator || this.hazardLights) && this.blinkElapsed < this.blinkInterval }
   get headlights() { return this.headlightMode === 'AUTO' ? this.environmentHeadlights : this.headlightMode === 'ON' }
   setEnvironmentHeadlights(requested: boolean) { this.environmentHeadlights = requested }
-  toggleHeadlights = () => { this.headlightMode = this.headlights ? 'OFF' : 'ON' }
+  toggleHeadlights = () => {
+    if (this.trainingMode) return
+    this.headlightMode = this.headlights ? 'OFF' : 'ON'
+  }
   toggleIndicator = (side: IndicatorSide) => {
     const active = !this.hazardLights && this.manualIndicator === side
     this.hazardLights = false
@@ -100,7 +103,10 @@ export class CarState {
     this.cruiseIndicator = side
     if (previous !== this.indicator) this.blinkElapsed = 0
   }
-  cycleWipers = () => { this.wiperControl = this.wiperMode === 'OFF' ? 'LOW' : this.wiperMode === 'LOW' ? 'HIGH' : 'OFF' }
+  cycleWipers = () => {
+    if (this.trainingMode) return
+    this.wiperControl = this.wiperMode === 'OFF' ? 'LOW' : this.wiperMode === 'LOW' ? 'HIGH' : 'OFF'
+  }
   readonly options: EngineOptions
   private elapsed = 0
   private stopRpm = 0

@@ -93,9 +93,9 @@ function resolveDeductionClipKey(points: number, reasonVi: string): string {
  * - Falls back gracefully to Web Speech API for English mode or uncached custom clips.
  */
 export class ExamVoice implements ExamVoiceOutput {
-  private static readonly VOLUME_KEY = 'carexperience_exam_volume'
+  private static readonly VOLUME_KEY = 'carexperience_exam_volume_v2'
   private _muted = false
-  private volume = 0.8
+  private volume = 0.60
   private language: Language
   private readonly baseUrl: string
   private ctx?: AudioContext
@@ -138,12 +138,18 @@ export class ExamVoice implements ExamVoiceOutput {
     if (value) this.stopCurrentVoice()
   }
 
+  /** Perceptual quadratic volume curve: 60% default -> 0.36 comfortable, 50% -> 0.25 (like old 25%), 20-30% -> super gentle! */
+  private getEffectiveGain(): number {
+    if (this._muted) return 0
+    return this.volume * this.volume
+  }
+
   getVolume(): number {
     return this._muted ? 0 : this.volume
   }
 
   setVolume(value: number) {
-    const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0.8))
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0.60))
     this.volume = clamped
     this._muted = clamped <= 0.005
     this.saveVolume(clamped)
@@ -159,7 +165,7 @@ export class ExamVoice implements ExamVoiceOutput {
         if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed
       }
     } catch { /* ignore private-mode storage restrictions */ }
-    return 0.8
+    return 0.60
   }
 
   private saveVolume(v: number) {
@@ -172,7 +178,7 @@ export class ExamVoice implements ExamVoiceOutput {
 
   private syncMasterGain() {
     if (!this.ctx || !this.masterGain) return
-    const target = this._muted ? 0 : this.volume
+    const target = this.getEffectiveGain()
     try {
       this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015)
     } catch {
@@ -208,7 +214,7 @@ export class ExamVoice implements ExamVoiceOutput {
       try {
         this.ctx = new AudioCtx()
         this.masterGain = this.ctx.createGain()
-        this.masterGain.gain.value = this._muted ? 0 : this.volume
+        this.masterGain.gain.value = this.getEffectiveGain()
         this.masterGain.connect(this.ctx.destination)
         this.paBus = this.createCabinPaBus(this.ctx, this.masterGain)
       } catch { return }
@@ -563,7 +569,7 @@ export class ExamVoice implements ExamVoiceOutput {
     u.lang = this.language === 'vi' ? 'vi-VN' : 'en-US'
     u.rate = this.language === 'vi' ? 1.04 : 1.0
     u.pitch = this.language === 'vi' ? 1.08 : 1.05
-    u.volume = Math.max(0, Math.min(1, this.volume))
+    u.volume = Math.max(0, Math.min(1, this.getEffectiveGain()))
     if (this.language === 'vi' && this.preferredViVoice) u.voice = this.preferredViVoice
     if (this.language === 'en' && this.preferredEnVoice) u.voice = this.preferredEnVoice
     try { synth.speak(u) } catch { /* ignore headless browser errors */ }

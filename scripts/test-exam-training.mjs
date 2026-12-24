@@ -13,6 +13,7 @@ import {
   B_PILLAR_STOP_LEAD,
   buildSCurveEdges,
   evaluateNearestBay,
+  examEmergencySpots,
   examParkingBays,
   examStations,
   examStopLines,
@@ -217,14 +218,14 @@ assert.equal(scorer.status, 'passed')
 assert.equal(scorer.score, 85)
 assert.ok(events.includes('PASS:85'))
 
-// Emergency Stop Hazard Penalty Test (ignoring siren for > 3.5s -> -10 pts!)
+// Emergency Stop Hazard Penalty Test across D2 (ignoring siren for > 3.5s -> -10 pts!)
 const emScorer = new ExamScoring(mockVoice)
-emScorer.startExam()
+emScorer.startExam(false, 'D2')
 emScorer.completed.add('vertical-parking')
 const emCar = new CarState()
 emCar.speed = 2.0
 emScorer.update(0.1, new Vector3(2.2, 0, -18.0), Math.PI, emCar, 'G')
-assert.equal(emScorer.emergencyPhase, 'alarm', 'Emergency siren must trigger on Northbound straight after Bài 7B')
+assert.equal(emScorer.emergencyPhase, 'alarm', 'Emergency siren must trigger at D2 on Northbound straight after Bài 7B')
 for (let i = 0; i < 40; i++) emScorer.update(0.1, new Vector3(2.2, 0, -18.0), Math.PI, emCar, 'G')
 assert.equal(emScorer.score, 90, 'failing to stop & turn on Hazards within 3.5s must deduct 10 pts')
 
@@ -312,7 +313,7 @@ demoPhysics.reset(demoCar, getStationPose('start'))
 
 const demoScorer = new ExamScoring(mockVoice)
 const demoDriver = new ExamDemoDriver()
-demoScorer.startExam(true)
+demoScorer.startExam(true, 'D4')
 demoDriver.start(demoCar)
 
 const euler = new Euler(0, 0, 0, 'YXZ')
@@ -599,6 +600,40 @@ demoPhysics.dispose()
   // Pull up straight & stop at z=39.8 for 0.5s -> triggers "Bắt đầu thi!"
   for (let i = 0; i < 5; i++) lineupScorer.update(0.12, new Vector3(59.8, 0, 39.8), Math.PI, idleCar, 'G')
   assert.equal(lineupStartedCount, 1, 'Stopping straight before Start line must trigger "Bắt đầu thi!"')
+
+  // 14. Post-Bài 10B Final Traffic Light Intersection (announcements + right signal check) & All 4 Emergency D Spots (D1..D4)
+  assert.equal(examEmergencySpots.length, 4, 'Must define all 4 official emergency-stop D spots (D1..D4)')
+  const postParEvents = []
+  const postParScorer = new ExamScoring({
+    ...mockVoice,
+    announceStation(st) { postParEvents.push(st) },
+  })
+  postParScorer.startExam(false, 'D4')
+  postParScorer.completed.add('start')
+  postParScorer.completed.add('speed-change')
+  postParScorer.completed.add('parallel-parking')
+  const postParCar = new CarState()
+  postParCar.speed = 1.5
+  // Exiting parallel bay onto lane (x=12.4, z=20.0) -> announces 'intersection' ("Bài thi qua ngã tư có tín hiệu")
+  postParScorer.update(0.1, new Vector3(12.4, 0, 20.0), Math.PI, postParCar, 'G')
+  assert.ok(postParEvents.includes('intersection'), 'Exiting Bài 10B must announce final traffic-light intersection')
+  // Crossing z = 9.8 WITHOUT right turn signal -> -5 pts & announces 'finish'
+  postParScorer.update(0.1, new Vector3(12.4, 0, 10.6), Math.PI, postParCar, 'G')
+  postParScorer.update(0.1, new Vector3(12.4, 0, 9.2), Math.PI, postParCar, 'G')
+  assert.equal(postParScorer.score, 95, 'Crossing final traffic light after Bài 10B without right turn signal must deduct 5 pts')
+  assert.ok(postParEvents.includes('finish'), 'Clearing final traffic light must announce Finish station')
+  // Now entering D4 straight before Finish (28.5, 20.5) -> triggers D4 emergency alarm!
+  postParScorer.update(0.1, new Vector3(28.5, 0, 20.5), 0, postParCar, 'G')
+  assert.equal(postParScorer.emergencyPhase, 'alarm', 'D4 emergency spot must trigger after final traffic light before Finish')
+
+  // Verify D1, D2, D3 each trigger when selected as active spot
+  for (const spot of examEmergencySpots.filter(s => s.id !== 'D4')) {
+    const sTest = new ExamScoring(mockVoice)
+    sTest.startExam(false, spot.id)
+    sTest.completed.add(spot.requires)
+    sTest.update(0.1, new Vector3(spot.x, 0, spot.z), spot.yaw, postParCar, 'G')
+    assert.equal(sTest.emergencyPhase, 'alarm', `Emergency spot ${spot.id} must trigger when active`)
+  }
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

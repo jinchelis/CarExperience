@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, Shape, SRGBColorSpace, Vector3, type Material } from 'three'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import type { GraphicsProfile } from '../core/GraphicsSettings.ts'
-import { B_PILLAR_STOP_LEAD, buildSCurveEdges, examBounds, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, S_CURVE_BLOCK, S_CURVE_HALF_WIDTH, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
+import { B_PILLAR_STOP_LEAD, buildSCurveEdges, examBounds, examEmergencySpots, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, S_CURVE_BLOCK, S_CURVE_HALF_WIDTH, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
 
 export type TrafficSignalPhase = 'G' | 'Y' | 'R'
 
@@ -517,9 +517,9 @@ export class ExamGrounds {
     this.addPole(62.8, 0, 22.0, 1.45, true)
     this.makeSignBoard('STOP', 'VAI NGANG CỌC TRÁI / GƯƠNG TRÙNG VẠCH TRẮNG', '#c83228', '#ffffff', 2.8, 1.1, [63.8, 2.25, 22.0], Math.PI)
 
-    // All official FULL-WIDTH (7.4m) yellow stop lines (Crossroads 5 gets dedicated TikTok-authentic white stop bar + yellow lane/guide lines!)
+    // All official FULL-WIDTH (7.4m) yellow stop lines (Crossroads 5 & Bài 10B final intersection get dedicated white stop bars + yellow guides!)
     for (const sl of examStopLines) {
-      if (sl.station === 'hill-start' || sl.station === 'intersection') continue
+      if (sl.station === 'hill-start' || sl.station === 'intersection' || sl.id === 'stop-parallel-exit') continue
       this.addBox([sl.x, sl.y + 0.014, sl.z], [sl.width, 0.014, 0.30], this.materials.yellow, sl.yaw)
     }
   }
@@ -1141,8 +1141,30 @@ export class ExamGrounds {
     addJunctionStopSign(-7.8, 6.7, -Math.PI / 2, '↖ XI-NHAN TRÁI', 'RẼ TRÁI -> BÀI 8 ĐƯỜNG SẮT')
     // South approach
     makeStackedRoadSign(4.6, 7.8, 0, '↑')
-    // Bài 10B exit signal roadside sign (z = +9.8): right turn toward Finish!
-    addJunctionStopSign(16.6, 9.8, 0, '↗ XI-NHAN PHẢI', 'VỀ VẠCH KẾT THÚC')
+    // Bài 10B final intersection (Ngã tư đèn tín hiệu cuối, z = +9.8): full authentic crosswalk, white stop bar, yellow guides & right-turn sign!
+    for (let i = -2; i <= 2; i++) {
+      this.addBox([12.2 + i * 1.15, 0.014, 8.35], [0.46, 0.012, 1.85], this.materials.white)
+    }
+    this.addBox([12.2, 0.015, 9.8], [6.4, 0.014, 0.34], this.materials.white)
+    this.addLine(10.0, 11.4, 11.5, 11.4, 0.14, this.materials.yellow, 0.017)
+    this.addLine(12.9, 11.4, 14.4, 11.4, 0.14, this.materials.yellow, 0.017)
+    this.addGroundLetter('↱', 12.4, 13.8, 2.8, Math.PI)
+    this.addRoadStencil('XI-NHAN PHẢI', 12.4, 16.6, 4.6, 1.4, Math.PI)
+    makeStackedRoadSign(16.6, 8.5, 0, '↱')
+    addJunctionStopSign(16.6, 10.6, 0, '↗ XI-NHAN PHẢI', 'NGÃ TƯ CUỐI -> KẾT THÚC')
+
+    // Authentic Vietnam Emergency-Stop ("Điểm D") road markers & roadside D warning posts (D1..D4)
+    for (const spot of examEmergencySpots) {
+      // Bold yellow border box + painted "D" letter on the asphalt so students recognize every emergency zone
+      this.addLine(spot.x - 1.6, spot.z - 1.6, spot.x + 1.6, spot.z - 1.6, 0.12, this.materials.yellow, 0.017)
+      this.addLine(spot.x - 1.6, spot.z + 1.6, spot.x + 1.6, spot.z + 1.6, 0.12, this.materials.yellow, 0.017)
+      this.addGroundLetter(spot.id, spot.x, spot.z, 2.5, spot.yaw)
+      // Yellow-black striped roadside D post + warning mini-sign
+      this.addCyl([spot.postX, 0.45, spot.postZ], 0.05, 0.9, this.materials.yellow, true)
+      this.addCyl([spot.postX, 1.25, spot.postZ], 0.05, 0.7, this.materials.curbBlack, true)
+      this.makeSignBoard(`⚠ ${spot.id}`, 'KHẨN CẤP (H)', '#f4c430', '#141820', 1.15, 0.72, [spot.postX, 1.95, spot.postZ], spot.yaw)
+    }
+
     // Guide sign at SW corner of Bài 7 exit pointing North up the inner West lane (right of double yellow line)!
     addJunctionStopSign(-53.2, 38.0, Math.PI / 2, '↱ RA NGÃ TƯ', 'LÊN CÁNH TÂY RẼ TRÁI')
 

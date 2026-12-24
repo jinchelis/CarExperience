@@ -52,6 +52,99 @@ export interface StopLineSensor {
   poleOffsetBack: number
 }
 
+export type EmergencySpotId = 'D1' | 'D2' | 'D3' | 'D4'
+
+export interface EmergencySpotSpec {
+  id: EmergencySpotId
+  /** Ground marker center X/Z and travel direction yaw. */
+  x: number
+  z: number
+  yaw: number
+  /** Trigger AABB on straight road segment. */
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+  /** Prerequisite station that must be completed before this D spot can fire. */
+  requires: ExamStationId
+  /** Optional: must also have cleared the final Bài 10B exit traffic light (D4). */
+  requiresPostParallelSignal?: boolean
+  /** Roadside D warning post offset (x, z). */
+  postX: number
+  postZ: number
+  labelVi: string
+  labelEn: string
+}
+
+/**
+ * Authentic Vietnam B1/B2 Emergency-Stop ("Điểm D — Tình huống khẩn cấp") locations:
+ * Each exam run randomly activates ONE of these 4 straight-road D spots (just like real chip cars!),
+ * keeping candidates alert at every D marker across the course.
+ */
+export const examEmergencySpots: readonly EmergencySpotSpec[] = [
+  {
+    id: 'D1',
+    x: -2.2,
+    z: 21.0,
+    yaw: 0,
+    minX: -5.0,
+    maxX: 0.8,
+    minZ: 15.5,
+    maxZ: 26.5,
+    requires: 's-curve',
+    postX: -5.6,
+    postZ: 21.0,
+    labelVi: 'Điểm D1 (đường thẳng xuống Ghép dọc)',
+    labelEn: 'Point D1 (straight to Vertical Parking)',
+  },
+  {
+    id: 'D2',
+    x: 2.2,
+    z: -19.0,
+    yaw: Math.PI,
+    minX: -0.8,
+    maxX: 5.0,
+    minZ: -24.0,
+    maxZ: -14.0,
+    requires: 'vertical-parking',
+    postX: 5.4,
+    postZ: -19.0,
+    labelVi: 'Điểm D2 (sau Ghép dọc lên Đường sắt)',
+    labelEn: 'Point D2 (straight to Railway)',
+  },
+  {
+    id: 'D3',
+    x: -44.0,
+    z: -45.5,
+    yaw: -Math.PI / 2,
+    minX: -50.0,
+    maxX: -38.0,
+    minZ: -48.2,
+    maxZ: -41.5,
+    requires: 'rail-crossing',
+    postX: -44.0,
+    postZ: -49.0,
+    labelVi: 'Điểm D3 (sau Đường sắt sang Tăng tốc)',
+    labelEn: 'Point D3 (after Railway before Speed Change)',
+  },
+  {
+    id: 'D4',
+    x: 28.5,
+    z: 20.5,
+    yaw: 0,
+    minX: 25.0,
+    maxX: 32.0,
+    minZ: 15.5,
+    maxZ: 25.5,
+    requires: 'parallel-parking',
+    requiresPostParallelSignal: true,
+    postX: 33.4,
+    postZ: 20.5,
+    labelVi: 'Điểm D4 (sau Ngã tư cuối trước Kết thúc)',
+    labelEn: 'Point D4 (after final traffic light before Finish)',
+  },
+]
+
 export const examBounds = { minX: -88, maxX: 74, minZ: -58, maxZ: 64 }
 
 /**

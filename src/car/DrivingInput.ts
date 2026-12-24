@@ -139,6 +139,10 @@ export class DrivingInput {
   toggleHalfClutch() {
     const isHalf = this.virtualClutch !== undefined && Math.abs(this.virtualClutch - 0.46) < 0.06
     this.virtualClutch = isHalf ? undefined : 0.46
+    // Jump immediately past pedal free-play (0% -> 34%) so Ctrl feels responsive, then glide smoothly 34% -> 46%!
+    if (!isHalf && this.state.clutch < 0.34) {
+      this.state.clutch = 0.34
+    }
   }
 
   private down = (e: KeyboardEvent) => {

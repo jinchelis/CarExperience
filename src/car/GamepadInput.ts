@@ -329,9 +329,10 @@ export class GamepadInput {
     if (justPressed(1)) { s.toggleHandbrake(); this.rumble('click') } // B / Circle: Handbrake
     if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
     if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
-    // L3 (button 10): Toggle 46% Half-Clutch ("Nửa côn") in manual Hạng B mode (glides smoothly at 0.42/s!)
+    // L3 (button 10): Toggle 46% Half-Clutch ("Nửa côn") — jumps past free-play to 34% then glides smoothly to 46%!
     if (justPressed(10) && s.transmission === 'B2') {
       this.halfClutchLatch = !this.halfClutchLatch
+      if (this.halfClutchLatch && s.clutch < 0.34) s.clutch = 0.34
       this.rumble('click')
     }
     if (justPressed(11)) {                             // R3: Fast Smooth Straighten back to 0° (Toyota Vios center)

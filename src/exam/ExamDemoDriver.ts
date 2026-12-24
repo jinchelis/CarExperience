@@ -89,32 +89,31 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -48.0, z: -9.5, speedKmh: 8.5, radius: 1.6 },
     { x: -46.8, z: -16.0, speedKmh: 7.8, radius: 1.5 },
     ...sCurvePoints,
-    // Turn RIGHT out of S-curve (-9.5, -16.0) onto Southbound x = -2.2 straight through Crossroads 5 (stop line z = -3.8!)
+    // Turn RIGHT out of S-curve (-9.5, -16.0) onto Southbound x = -2.2 straight through Crossroads 5 all the way down to South road (z = 41.2)!
     { x: -4.2, z: -14.0, speedKmh: 8.2, radius: 1.5 },
     { x: -2.2, z: -6.8, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
-    { x: -2.2, z: 14.5, speedKmh: 14.0, radius: 1.8 },
+    { x: -2.2, z: 37.0, speedKmh: 16.0, radius: 2.0 },
 
-    // 7. Bài 7B — Authentic 2-Court Vertical Bay Parking (YouTube Short layout) into Court 1 vertical-1 (-32.225, 33.0, yaw = -PI/2):
-    // Turn RIGHT onto Westbound approach (z = 14.6) -> turn LEFT Southbound into Court 1 (x = -36.68 hugging East bay curb)
-    // -> FULL STOP at bay-center white line (z = 32.85) + crank FULL RIGHT (-1) -> 45° SW -> FULL STOP + shift R + crank FULL LEFT (+1) -> straight back!
-    { x: -6.5, z: 14.6, speedKmh: 9.0, radius: 1.6 },
-    { x: -34.0, z: 14.6, speedKmh: 12.0, radius: 1.8 },
-    { x: -36.68, z: 22.5, speedKmh: 8.0, radius: 1.4 },
-    { x: -36.68, z: 27.5, speedKmh: 6.8, mirrorDip: true, radius: 1.0, stationEntry: 'vertical-parking' },
-    { x: -36.68, z: 32.85, speedKmh: 4.8, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
-    { x: -32.225, z: 33.0, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: -Math.PI / 2, holdSec: 0.85, radius: 0.45 },
+    // 7. Bài 7B — Flipped 2-Court Vertical Bay Parking (opening SOUTH onto wide South road z = 41.2, above double yellow line z = 43.8!):
+    // Turn RIGHT Westbound along z = 41.2 -> turn RIGHT Northbound into Court 1 (x = -36.32 hugging West bay curb)
+    // -> FULL STOP at bay-center white line (z = 26.15) + crank FULL RIGHT (-1) -> 45° NE -> FULL STOP + R FULL LEFT (+1) -> straight West over twin yellow lines!
+    { x: -6.5, z: 41.2, speedKmh: 9.5, radius: 1.6 },
+    { x: -33.2, z: 41.2, speedKmh: 13.0, radius: 1.8 },
+    { x: -36.32, z: 37.5, speedKmh: 8.0, radius: 1.3 },
+    { x: -36.32, z: 31.5, speedKmh: 6.8, mirrorDip: true, radius: 1.0, stationEntry: 'vertical-parking' },
+    { x: -36.32, z: 26.15, speedKmh: 4.8, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
+    { x: -40.775, z: 26.0, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI / 2, holdSec: 0.85, radius: 0.45 },
 
-    // Exit vertical-1 (facing West -X) -> pull straight out -> TURN RIGHT Northbound up Court 1 (x = -38.8)
-    // -> TURN LEFT Westbound along Bài 7 road (z = 16.5) -> TURN RIGHT Northbound up dedicated Inner West Corridor (x = -57.4)
-    // -> TURN RIGHT Eastbound onto Crossroads 5 West arm (z = +4.2) -> WAIT RED LIGHT at x = -5.8 with LEFT SIGNAL (Q)
-    // -> TURN LEFT (90° Northbound!) inside Crossroads 5 onto x = +2.2 -> straight North -> TURN LEFT onto z = -45.5 -> Bài 8 Railway!
-    { x: -37.2, z: 33.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, radius: 1.1 },
-    { x: -38.8, z: 28.5, speedKmh: 8.0, radius: 1.4 },
-    { x: -38.8, z: 20.4, speedKmh: 8.5, radius: 1.4 },
-    { x: -43.5, z: 16.5, speedKmh: 9.5, radius: 1.6 },
-    { x: -54.0, z: 16.5, speedKmh: 11.0, radius: 1.6 },
-    { x: -57.4, z: 13.0, speedKmh: 9.0, radius: 1.6 },
-    { x: -57.4, z: 7.2, speedKmh: 9.5, radius: 1.6 },
+    // Exit vertical-1 (facing East +X) -> pull straight out East -> TURN RIGHT Southbound down Court 1 (x = -34.2)
+    // -> TURN RIGHT Westbound along South road (z = 41.2, above double yellow line) -> TURN RIGHT Northbound up inner West lane (x = -58.0, right of double yellow line x = -64.3!)
+    // -> TURN RIGHT Eastbound onto Crossroads 5 West arm (z = +4.2) -> WAIT RED LIGHT at x = -5.8 with LEFT SIGNAL (Q) -> TURN LEFT Northbound -> Bài 8!
+    { x: -35.8, z: 26.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, radius: 1.1 },
+    { x: -34.2, z: 30.5, speedKmh: 8.0, radius: 1.4 },
+    { x: -34.2, z: 38.4, speedKmh: 8.5, radius: 1.4 },
+    { x: -38.5, z: 41.2, speedKmh: 9.5, radius: 1.6 },
+    { x: -54.5, z: 41.2, speedKmh: 13.0, radius: 1.8 },
+    { x: -58.0, z: 37.0, speedKmh: 9.5, radius: 1.6 },
+    { x: -58.0, z: 8.0, speedKmh: 16.0, radius: 1.8 },
     { x: -53.5, z: 4.2, speedKmh: 10.5, radius: 1.6 },
     { x: -16.0, z: 4.2, speedKmh: 15.0, radius: 1.8 },
     { x: -9.2, z: 4.2, speedKmh: 9.5, signal: 'left', waitRedLight: true, radius: 1.3 },
@@ -127,18 +126,18 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -15.95, z: -45.5, speedKmh: 7.5, holdSec: 0.65, radius: 0.35, stationEntry: 'rail-crossing' },
     { x: -67.0, z: -45.5, speedKmh: 22.0, radius: 2.2 },
 
-    // 9. Bài 9 — Tăng tốc đường bằng on OUTER WEST straight (x = -72.5 heading +Z with 3 overhead gantries directly ahead!)
+    // 9. Bài 9 — Tăng tốc đường bằng on OUTER WEST lane (x = -72.5, left of double yellow divider x = -64.3, heading +Z South!)
     { x: -72.5, z: -40.5, speedKmh: 10.5, radius: 1.8 },
     { x: -72.5, z: -22.0, speedKmh: 22.0, radius: 2.2, stationEntry: 'speed-change' },
     { x: -72.5, z: 8.0, speedKmh: 28.0, radius: 2.5 },
     { x: -72.5, z: 22.0, speedKmh: 14.0, radius: 2.0 },
-    { x: -72.5, z: 40.5, speedKmh: 18.0, radius: 2.0 },
+    { x: -72.5, z: 42.5, speedKmh: 16.0, radius: 2.0 },
 
-    // South straight -> stop right at the white centerline sightline of Bài 10B (x = 8.2, z = 45.5),
-    // crank FULL LEFT (+1.0) while stopped -> turn crisply onto x = 12.8 -> align dead-straight along x = 13.55 with ZERO curb snag!
-    { x: -67.0, z: 45.5, speedKmh: 11.0, radius: 1.8 },
-    { x: 3.0, z: 45.5, speedKmh: 18.0, radius: 2.0 },
-    { x: 8.2, z: 45.5, speedKmh: 6.0, stopAndSteer: 1.0, radius: 0.45 },
+    // South straight (below double yellow divider z = 43.8 -> Eastbound lane z = 46.6!)
+    // Stop right at the white centerline sightline of Bài 10B (x = 8.4, z = 46.6), crank FULL LEFT (+1.0) -> dead-straight into x = 13.55!
+    { x: -66.5, z: 46.6, speedKmh: 11.0, radius: 1.8 },
+    { x: 3.0, z: 46.6, speedKmh: 18.0, radius: 2.0 },
+    { x: 8.4, z: 46.6, speedKmh: 6.0, stopAndSteer: 1.0, radius: 0.45 },
     { x: 12.6, z: 41.2, speedKmh: 7.0, radius: 1.2 },
     { x: 13.50, z: 37.2, speedKmh: 7.5, radius: 1.0 },
 
@@ -706,21 +705,25 @@ export class ExamDemoDriver {
 
     let steerCmd = 0
     if (wp.verticalManeuver) {
-      // Exact 1-Shot Kinematic Vietnamese Vertical Parking into Court 1 vertical-1 (-32.225, 33.0, yaw = -PI/2):
-      // Stage 0 (D): Full RIGHT lock (-1) until 45° SW (|yawErrFromBay| <= 0.785) -> FULL STOP + shift R + crank FULL LEFT (+1)!
-      // Stage 1 (R): Full LEFT lock (+1) -> clean uninterrupted arc straight into bay -> FULL STOP + straighten (0)!
-      // Stage 2 (R): Straighten & glide smoothly East (+X) over twin yellow rear sensor lines until "Bính boong!"
-      const bayYaw = wp.alignYaw ?? -Math.PI / 2
+      // Exact 1-Shot Kinematic Vietnamese Vertical Parking into flipped Court 1 vertical-1 (-40.775, 26.0, yaw = +PI/2):
+      // Stage 0 (D): Full RIGHT lock (-1) until 45° NE (|yawErrFromBay| <= 0.785) -> FULL STOP + shift R + crank FULL LEFT (+1)!
+      // Stage 1 (R): Full LEFT lock (+1) -> clean uninterrupted arc straight West into bay -> FULL STOP + straighten (0)!
+      // Stage 2 (R): Straighten & glide smoothly West (-X) over twin yellow rear sensor lines until "Tút-Tút!"
+      const bayYaw = wp.alignYaw ?? Math.PI / 2
       const yawErrFromBay = wrapAngle(bayYaw - yaw)
+      const facingEast = Math.sin(bayYaw) >= 0
       if (this.verticalStage === 0) {
         steerCmd = -1
-        if (Math.abs(yawErrFromBay) <= 0.785 || pos.x <= -40.2) {
+        const hitFarWall = facingEast ? pos.x >= -32.8 : pos.x <= -40.2
+        if (Math.abs(yawErrFromBay) <= 0.785 || hitFarWall) {
           this.verticalStage = 1
           this.requestStationarySteer(1.0, 'R', false)
           return
         }
       } else if (this.verticalStage === 1) {
-        const tightLeftCorner = pos.z > 33.42 && pos.x > -35.8 && pos.x < -34.2 && Math.abs(yawErrFromBay) > 0.20
+        const tightLeftCorner = facingEast
+          ? (pos.z < 25.58 && pos.x < -37.2 && pos.x > -38.8 && Math.abs(yawErrFromBay) > 0.20)
+          : (pos.z > 33.42 && pos.x > -35.8 && pos.x < -34.2 && Math.abs(yawErrFromBay) > 0.20)
         if (tightLeftCorner) {
           steerCmd = 0
           this.overrideStatusVi = 'Mô Phỏng · Hẹp trái — trả thẳng lùi qua góc vàng rồi hết lái trái'
@@ -739,7 +742,8 @@ export class ExamDemoDriver {
         }
       } else {
         const latErr = pos.z - wp.z
-        steerCmd = Math.max(-0.55, Math.min(0.55, -latErr * 0.75 - yawErrFromBay * 1.95))
+        const latSign = facingEast ? 1 : -1
+        steerCmd = Math.max(-0.55, Math.min(0.55, latSign * latErr * 0.75 - yawErrFromBay * 1.95))
       }
     } else if (wp.parallelManeuver) {
       // Exact Textbook Vietnamese Parallel Parking into flush parallel-1 (cx = +16.0, cz = +32.0, yaw = PI):

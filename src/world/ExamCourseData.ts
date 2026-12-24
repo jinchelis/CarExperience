@@ -163,9 +163,9 @@ export const examStations: readonly ExamStation[] = [
     number: 7,
     nameVi: '7. Ghép xe dọc (2 chuồng 7B)',
     nameEn: '7. Vertical Bay Parking (2 Courts 7B)',
-    tipVi: '2 chuồng dọc song song chuẩn sân thi: bám lề trái vào sân tới vai ngang vạch trắng giữa chuồng → đánh hết lái phải tiến 45° → số R hết lái trái lùi qua 2 vạch vàng cảm biến → tiến ra chuồng rẽ phải ra đường → rẽ trái đi đường riêng lên cánh Tây Ngã tư → dừng đèn đỏ, bật xi-nhan trái (Q) RẼ TRÁI lên Bài 8 Đường sắt!',
-    tipEn: 'Two parallel vertical courts: hug left curb to bay-center line → full right 45° → R full left over twin yellow lines → exit court, turn left onto inner West lane up to Crossroads West arm → stop at signal, signal LEFT (Q) and TURN LEFT to Railway!',
-    spawn: { x: -36.68, y: 0.05, z: 24.5, yaw: 0 },
+    tipVi: 'Đi đường Nam (phía trên vạch vàng đôi) rẽ phải vào sân ghép dọc hướng Bắc, bám lề trái tới vai ngang vạch trắng giữa chuồng → hết lái phải tiến 45° → số R hết lái trái lùi qua 2 vạch vàng cảm biến → ra chuồng rẽ phải ra đường Nam → rẽ phải lên làn trong (bên phải vạch vàng đôi) tới cánh Tây Ngã tư → dừng đèn đỏ, bật xi-nhan trái (Q) RẼ TRÁI lên Bài 8!',
+    tipEn: 'Enter vertical court heading North from the South road, hug left curb to bay-center white line → full right 45° → R full left over twin yellow lines → exit right onto South road → right onto inner West lane (right of double yellow divider) to Crossroads West arm → stop at signal, signal LEFT (Q) & TURN LEFT to Railway!',
+    spawn: { x: -36.32, y: 0.05, z: 34.5, yaw: Math.PI },
     featured: true,
   },
   {
@@ -215,10 +215,11 @@ export const examStations: readonly ExamStation[] = [
  *   the extended Bài 11 Finish straight (ignored during scored exam / Auto-Demo!).
  */
 export const examParkingBays: readonly ParkingBayZone[] = [
-  // Two parallel staggered dead-end vertical parking courts branching South off z = 20.4 (matching YouTube Short layout):
-  // Both bays sit on the EAST (+X, driver's left on entry) opening WEST (-X, yaw = -PI/2) so exiting ALWAYS turns RIGHT!
-  { id: 'vertical-1', kind: 'vertical', cx: -32.225, cz: 33.0, width: 2.35, depth: 5.55, yaw: -Math.PI / 2 },
-  { id: 'vertical-2', kind: 'vertical', cx: -15.225, cz: 29.4, width: 2.35, depth: 5.55, yaw: -Math.PI / 2 },
+  // Two flipped staggered vertical parking courts opening SOUTH toward the wide South road (z = 38.6):
+  // Entering Northbound (yaw = PI), both bays sit on the WEST (-X, driver's left!) opening EAST (+X, yaw = +PI/2)
+  // so exiting ALWAYS turns RIGHT (South out court -> RIGHT West along South road -> RIGHT North up inner West lane)!
+  { id: 'vertical-1', kind: 'vertical', cx: -40.775, cz: 26.0, width: 2.35, depth: 5.55, yaw: Math.PI / 2 },
+  { id: 'vertical-2', kind: 'vertical', cx: -21.275, cz: 29.6, width: 2.35, depth: 5.55, yaw: Math.PI / 2 },
   { id: 'parallel-1', kind: 'parallel', side: 'right', cx: 16.0, cz: 32.0, width: 2.25, depth: 6.45, yaw: Math.PI },
   { id: 'parallel-2', kind: 'parallel', side: 'right', cx: 16.0, cz: 22.0, width: 2.25, depth: 6.45, yaw: Math.PI },
   { id: 'practice-parallel', kind: 'parallel', side: 'right', practiceOnly: true, cx: 21.8, cz: 22.0, width: 2.25, depth: 6.45, yaw: 0 },
@@ -308,17 +309,12 @@ export const examGrassIslands: readonly GrassIslandSpec[] = [
   { cx: -23.5, cz: -16.8, w: 8.4, d: 7.6 },
   { cx: -41.0, cz: -25.6, w: 9.0, d: 7.6 },
   { cx: -8.8, cz: -26.0, w: 5.4, d: 7.0 },
-  // 3. Bottom-Left islands framing the 2 parallel staggered vertical parking courts + dedicated inner West exit lane!
-  { cx: -28.8, cz: 9.9, w: 47.2, d: 5.4 },
-  { cx: -47.2, cz: 30.2, w: 10.4, d: 19.2 },
-  { cx: -29.9, cz: 25.9, w: 9.6, d: 10.6 },
-  { cx: -27.0, cz: 33.0, w: 3.8, d: 3.6, decorate: false },
-  { cx: -20.4, cz: 37.8, w: 28.4, d: 4.0 },
-  { cx: -12.0, cz: 24.1, w: 11.4, d: 7.0 },
-  { cx: -9.1, cz: 29.4, w: 5.6, d: 3.6, decorate: false },
-  { cx: -12.0, cz: 33.5, w: 11.4, d: 4.6 },
-  // 3b. Dedicated curbed West divider separating outer Bài 9 Speed-Change (x=-71) from inner Bài 7 exit corridor (x=-56.5)!
-  { cx: -64.3, cz: 0.3, w: 3.8, d: 79.0 },
+  // 3. Lightweight Bottom-Left islands framing the 2 flipped South-opening vertical courts
+  //    (West & South opposing lanes use crisp double yellow dividers — zero heavy grass divider islands!)
+  { cx: -29.0, cz: 13.4, w: 46.0, d: 12.2 },
+  { cx: -48.0, cz: 29.2, w: 7.6, d: 18.8 },
+  { cx: -27.8, cz: 29.2, w: 6.2, d: 18.8 },
+  { cx: -8.6, cz: 29.2, w: 5.6, d: 18.8 },
   // 4. South-Center medians framing Bài 10B & Bài 11 Finish
   { cx: 5.7, cz: 24.9, w: 2.2, d: 28.2 },
   { cx: 18.9, cz: 26.2, w: 3.0, d: 25.4 },
@@ -331,7 +327,7 @@ export const examSequenceTriggerZones: readonly AabbTriggerZone[] = [
   { station: 'wheel-track-z', requires: 'hill-start', minX: 23.2, maxX: 27.4, minZ: -36.0, maxZ: -22.0, labelVi: 'Bài 4 (Đôi đũa)', labelEn: 'Station 4 (Wheel Track)', reqVi: 'Bài 3 (Dốc Đề-pa)', reqEn: 'Station 3 (Hill Start)' },
   { station: 'intersection', requires: 'wheel-track-z', minX: -4.2, maxX: 4.2, minZ: -2.2, maxZ: 6.2, labelVi: 'Bài 5 (Ngã tư)', labelEn: 'Station 5 (Junction)', reqVi: 'Bài 4 (Đôi đũa & Chữ Z)', reqEn: 'Station 4 (Wheel Track & Z)' },
   { station: 's-curve', requires: 'intersection', minX: -40.0, maxX: -14.0, minZ: -28.0, maxZ: -15.0, labelVi: 'Bài 6 (Chữ S)', labelEn: 'Station 6 (S-Curve)', reqVi: 'Bài 5 (Ngã tư)', reqEn: 'Station 5 (Junction)' },
-  { station: 'vertical-parking', requires: 's-curve', minX: -41.5, maxX: -18.2, minZ: 23.0, maxZ: 39.0, labelVi: 'Bài 7 (Ghép dọc)', labelEn: 'Station 7 (Vertical Bay)', reqVi: 'Bài 6 (Chữ S)', reqEn: 'Station 6 (S-Curve)' },
+  { station: 'vertical-parking', requires: 's-curve', minX: -44.0, maxX: -11.5, minZ: 19.8, maxZ: 38.6, labelVi: 'Bài 7 (Ghép dọc)', labelEn: 'Station 7 (Vertical Bay)', reqVi: 'Bài 6 (Chữ S)', reqEn: 'Station 6 (S-Curve)' },
   { station: 'rail-crossing', requires: 'vertical-parking', minX: -26.0, maxX: -12.0, minZ: -48.5, maxZ: -40.5, labelVi: 'Bài 8 (Đường sắt)', labelEn: 'Station 8 (Railway)', reqVi: 'Bài 7 (Ghép dọc)', reqEn: 'Station 7 (Vertical Bay)' },
   { station: 'speed-change', requires: 'rail-crossing', minX: -75.5, maxX: -67.0, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
   { station: 'parallel-parking', requires: 'speed-change', minX: 9.5, maxX: 17.5, minZ: 19.0, maxZ: 37.5, labelVi: 'Bài 10 (Ghép ngang)', labelEn: 'Station 10 (Parallel Bay)', reqVi: 'Bài 9 (Tăng tốc)', reqEn: 'Station 9 (Speed Change)' },

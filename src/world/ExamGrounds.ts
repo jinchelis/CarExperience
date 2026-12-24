@@ -432,8 +432,6 @@ export class ExamGrounds {
     for (const isl of examGrassIslands) {
       addIsland(isl.cx, isl.cz, isl.w, isl.d, isl.decorate ?? true)
     }
-    // Signature shade tree hugging Bay 1's south-back corner (matching YouTube Short!)
-    addTree(-31.8, 36.8, 1.05)
 
     // 5. Perimeter shade trees outside the outer yellow-black fence for authentic Vietnamese exam-center atmosphere!
     for (const [tx, tz] of [
@@ -458,11 +456,11 @@ export class ExamGrounds {
   }
 
   private buildTwoLaneMarkings() {
-    // Outer solid yellow boundary around the expanded perimeter ring (West pushed to -75.5 for outer Bài 9!)
+    // Outer solid yellow boundary around the expanded perimeter ring (West -75.5, South +49.4 for wide 2-way South road!)
     this.addLine(-75.5, -48.2, 62.5, -48.2, 0.16, this.materials.yellow)
-    this.addLine(62.5, -48.2, 62.5, 48.2, 0.16, this.materials.yellow)
-    this.addLine(62.5, 48.2, -75.5, 48.2, 0.16, this.materials.yellow)
-    this.addLine(-75.5, 48.2, -75.5, -48.2, 0.16, this.materials.yellow)
+    this.addLine(62.5, -48.2, 62.5, 49.4, 0.16, this.materials.yellow)
+    this.addLine(62.5, 49.4, -75.5, 49.4, 0.16, this.materials.yellow)
+    this.addLine(-75.5, 49.4, -75.5, -48.2, 0.16, this.materials.yellow)
 
     // East 2-lane straight (x = +58: Bài 1 -> Bài 2 -> Bài 3 Taller 2.15m Hill -> Corner)
     this.addDashedLaneDivider(58, 42, 58, 10)
@@ -474,30 +472,32 @@ export class ExamGrounds {
     this.addDashedLaneDivider(56, -44, -69, -44)
     this.addLine(54, -40.1, -67, -40.1, 0.12, this.materials.yellow)
 
-    // Outer West 2-lane straight (x = -71.0: dedicated Bài 9 Speed Change, separated by grass median x=-64.3!)
+    // Wide West 2-way road (x ∈ [-75.5, -52.0]):
+    // SOLID DOUBLE YELLOW DIVIDER (x = -64.3) separating outer Bài 9 (x=-71 Southbound) & inner Bài 7 exit (x=-58 Northbound) — zero heavy grass divider!
+    this.addLine(-64.15, -39.5, -64.15, 43.8, 0.18, this.materials.yellow, 0.017)
+    this.addLine(-64.45, -39.5, -64.45, 43.8, 0.18, this.materials.yellow, 0.017)
     this.addDashedLaneDivider(-71.0, -40, -71.0, 40)
-    this.addLine(-66.8, -40, -66.8, 40, 0.12, this.materials.yellow)
+    this.addDashedLaneDivider(-58.0, 38, -58.0, 4.2)
+    this.addGroundLetter('↱', -58.0, 40.8, 2.8, Math.PI / 2)
+    this.addGroundLetter('↱', -58.0, 4.2, 2.8, Math.PI)
+    this.addRoadStencil('RA NGÃ TƯ', -58.0, 22.0, 4.8, 1.5, Math.PI / 2)
 
-    // Dedicated Inner West Bài 7 exit corridor (x = -57.4, z = 18 -> +4.2) leading cleanly to Crossroads 5 West arm!
-    this.addDashedLaneDivider(-57.4, 16.5, -57.4, 4.2)
-    this.addGroundLetter('↱', -56.5, 16.5, 2.8, Math.PI / 2)
-    this.addGroundLetter('↱', -56.5, 4.2, 2.8, Math.PI)
-    this.addRoadStencil('RA NGÃ TƯ', -56.5, 10.5, 4.6, 1.5, Math.PI / 2)
+    // Wide South 2-way road (z ∈ [38.6, 49.4]):
+    // SOLID DOUBLE YELLOW DIVIDER (z = 43.8) separating North lane (z=41.2 Westbound Bài 7 entry/exit) & South lane (z=46.6 Eastbound Bài 9->10B)!
+    this.addLine(-64.3, 43.65, 4.2, 43.65, 0.18, this.materials.yellow, 0.017)
+    this.addLine(-64.3, 43.95, 4.2, 43.95, 0.18, this.materials.yellow, 0.017)
+    this.addDashedLaneDivider(6.0, 45.5, 56, 45.5)
+    this.addLine(6.0, 40.1, 54, 40.1, 0.12, this.materials.yellow)
+    this.addGroundLetter('↰', -34.6, 41.2, 2.6, Math.PI / 2)
+    this.addGroundLetter('↰', -15.1, 41.2, 2.6, Math.PI / 2)
 
-    // South 2-lane straight (z = +44: Bài 9 exit -> Bài 10B -> return past Nhà Điều Hành to Start!)
-    this.addDashedLaneDivider(-69, 44, 56, 44)
-    this.addLine(-67, 40.1, 54, 40.1, 0.12, this.materials.yellow)
-
-    // Central North-South 2-lane axis through Crossroads 5 (x = 0)
-    this.addDashedLaneDivider(0, 38, 0, 8.0)
+    // Central North-South 2-lane axis through Crossroads 5 (x = 0: Southbound x=-2.2 straight down to South road z=41.2!)
+    this.addDashedLaneDivider(0, 40, 0, 8.0)
     this.addDashedLaneDivider(0, -4.0, 0, -40)
 
     // Central East-West 2-lane axis through Crossroads 5 (z = +2: Westbound z=-2/0.2, Eastbound Bài 7->5 z=+4.2!)
-    this.addDashedLaneDivider(-55, 2, -6.0, 2)
+    this.addDashedLaneDivider(-56, 2, -6.0, 2)
     this.addDashedLaneDivider(6.0, 2, 22, 2)
-
-    // Bài 7 Approach / Exit 2-lane road (z = +16.5 extending cleanly West to Inner West Corridor x = -56.5!)
-    this.addDashedLaneDivider(-55, 16.5, -6.5, 16.5)
 
     // Bài 10B Northbound lane (shifted rightward to x = +12.2!) & Bài 11 Finish straight (shifted rightward to x = +28.5!)
     this.addDashedLaneDivider(12.2, 40, 12.2, 10.0)
@@ -729,18 +729,17 @@ export class ExamGrounds {
     this.addGroundLetter('B1', -34.0, -2.5, 3.2, -Math.PI / 2)
     this.addRoadStencil('ĐI THẲNG', -2.2, -9.2, 4.6, 1.6, Math.PI)
     this.addGroundLetter('B', 26.0, -41.5, 3.8, 0)
-    this.addGroundLetter('B', -38.4, 22.8, 3.2, 0)
-    this.addGroundLetter('B', -21.4, 22.0, 3.2, 0)
+    this.addGroundLetter('B', -34.6, 36.2, 3.2, Math.PI)
+    this.addGroundLetter('B', -15.1, 36.2, 3.2, Math.PI)
     this.addGroundLetter('B', 12.4, 37.8, 3.6, Math.PI)
 
     this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -12.6], Math.PI / 2)
   }
 
   /**
-   * Bài 7B — Two parallel staggered dead-end vertical parking courts (matching YouTube Short overhead drone video!):
-   * - Both branch South (+Z) off the 2-lane approach/exit road (z ∈ [12.6, 20.4]).
-   * - Both recessed bays sit on the EAST (+X, driver's left on entry) and open WEST (-X, yaw = -PI/2)
-   *   so exiting ALWAYS turns RIGHT (North out the court) -> RIGHT again (East toward Crossroads 5) -> LEFT signal -> LEFT North -> LEFT into Bài 8!
+   * Bài 7B — Two flipped staggered dead-end vertical parking courts opening SOUTH (z = 38.6) toward the wide South road:
+   * - Entering Northbound (yaw = PI), both recessed bays sit on the WEST (-X, driver's left!) opening EAST (+X, yaw = +PI/2)
+   *   so exiting ALWAYS turns RIGHT (South out court -> RIGHT West along South road above double yellow line -> RIGHT North up inner West lane -> Crossroads 5 West arm)!
    */
   private buildParkingBays() {
     const buildVerticalCourt = (
@@ -754,39 +753,39 @@ export class ExamGrounds {
       sightlineZ: number,
     ) => {
       const w = xEast - xWest
-      const len = zDeadEnd - zMouth
+      const len = zMouth - zDeadEnd
       const cx = (xWest + xEast) / 2
-      const cz = (zMouth + zDeadEnd) / 2
+      const cz = (zDeadEnd + zMouth) / 2
       // Concrete court slab + realistic slab joints
       this.addConcretePad(cx, cz, w, len)
-      this.addLine(cx, zMouth + 0.2, cx, zDeadEnd - 0.2, 0.04, this.materials.curbBlack, 0.017)
+      this.addLine(cx, zDeadEnd + 0.2, cx, zMouth - 0.2, 0.04, this.materials.curbBlack, 0.017)
       this.addLine(xWest + 0.2, zThroatLine, xEast - 0.2, zThroatLine, 0.16, this.materials.white, 0.020)
-      // White inner border lines along dead-end maneuvering box (matching video!)
-      this.addLine(xWest + 0.32, zThroatLine, xWest + 0.32, zDeadEnd - 0.32, 0.10, this.materials.white, 0.019)
-      this.addLine(xWest + 0.32, zDeadEnd - 0.32, xEast - 0.32, zDeadEnd - 0.32, 0.10, this.materials.white, 0.019)
-      this.addLine(xEast - 0.32, zThroatLine, xEast - 0.32, bayCenterZ - bayHalfW, 0.10, this.materials.white, 0.019)
-      this.addLine(xEast - 0.32, bayCenterZ + bayHalfW, xEast - 0.32, zDeadEnd - 0.32, 0.10, this.materials.white, 0.019)
-      // White threshold line across the bay mouth
-      this.addLine(xEast, bayCenterZ - bayHalfW, xEast, bayCenterZ + bayHalfW, 0.14, this.materials.white, 0.020)
+      // White inner border lines along North dead-end maneuvering box
+      this.addLine(xEast - 0.32, zDeadEnd + 0.32, xEast - 0.32, zThroatLine, 0.10, this.materials.white, 0.019)
+      this.addLine(xWest + 0.32, zDeadEnd + 0.32, xEast - 0.32, zDeadEnd + 0.32, 0.10, this.materials.white, 0.019)
+      this.addLine(xWest + 0.32, zDeadEnd + 0.32, xWest + 0.32, bayCenterZ - bayHalfW, 0.10, this.materials.white, 0.019)
+      this.addLine(xWest + 0.32, bayCenterZ + bayHalfW, xWest + 0.32, zThroatLine, 0.10, this.materials.white, 0.019)
+      // White threshold line across the bay mouth on the West wall
+      this.addLine(xWest, bayCenterZ - bayHalfW, xWest, bayCenterZ + bayHalfW, 0.14, this.materials.white, 0.020)
 
-      // Continuous red-white curbs framing West wall, South dead-end wall, and East wall (split cleanly at bay mouth!)
-      this.addRedWhiteCurb(xWest, zMouth, xWest, zDeadEnd, 0.15, 0.24, true)
+      // Continuous red-white curbs framing East wall, North dead-end wall, and West wall (split cleanly at bay mouth!)
+      this.addRedWhiteCurb(xEast, zDeadEnd, xEast, zMouth, 0.15, 0.24, true)
       this.addRedWhiteCurb(xWest, zDeadEnd, xEast, zDeadEnd, 0.15, 0.24, true)
-      this.addRedWhiteCurb(xEast, zMouth, xEast, bayCenterZ - bayHalfW - 0.30, 0.15, 0.24, true)
-      this.addRedWhiteCurb(xEast, bayCenterZ + bayHalfW + 0.30, xEast, zDeadEnd, 0.15, 0.24, true)
+      this.addRedWhiteCurb(xWest, zDeadEnd, xWest, bayCenterZ - bayHalfW - 0.30, 0.15, 0.24, true)
+      this.addRedWhiteCurb(xWest, bayCenterZ + bayHalfW + 0.30, xWest, zMouth, 0.15, 0.24, true)
 
-      // Entrance posts & sightline markers (white bay-center strip on left curb + opposite corner alignment post)
+      // South entrance posts & sightline markers (white bay-center strip on LEFT/West curb + opposite 45° NE corner post on East wall)
       this.addPole(xWest, 0, zMouth, 1.35, true)
       this.addPole(xEast, 0, zMouth, 1.35, true)
-      this.addLine(xEast - 1.75, sightlineZ, xEast - 0.25, sightlineZ, 0.16, this.materials.white, 0.021)
-      this.addPole(xWest - 0.18, 0, bayCenterZ + 3.4, 1.35, true)
-      this.addBox([xWest + 0.02, 0.28, bayCenterZ + 3.4], [0.16, 0.45, 0.22], this.materials.white)
+      this.addLine(xWest + 0.25, sightlineZ, xWest + 1.75, sightlineZ, 0.16, this.materials.white, 0.021)
+      this.addPole(xEast + 0.18, 0, bayCenterZ - 3.4, 1.35, true)
+      this.addBox([xEast - 0.02, 0.28, bayCenterZ - 3.4], [0.16, 0.45, 0.22], this.materials.white)
     }
 
-    // Court 1 (West — deeper throat like Car #9 in YouTube Short)
-    buildVerticalCourt(-41.8, -35.0, 20.4, 39.2, 27.4, 33.0, 1.175, 32.85)
-    // Court 2 (East — staggered slightly North like Car #1 in YouTube Short)
-    buildVerticalCourt(-24.8, -18.0, 20.4, 35.6, 23.8, 29.4, 1.175, 29.25)
+    // Court 1 (West — deeper throat, opens South z=38.6, Bay 1 on West wall at cz=26.0)
+    buildVerticalCourt(-38.0, -31.2, 38.6, 19.8, 31.6, 26.0, 1.175, 26.15)
+    // Court 2 (East — staggered slightly South, opens South z=38.6, Bay 2 on West wall at cz=29.6)
+    buildVerticalCourt(-18.5, -11.7, 38.6, 23.4, 35.2, 29.6, 1.175, 29.75)
 
     for (const bay of examParkingBays) {
       const cos = Math.cos(bay.yaw), sin = Math.sin(bay.yaw)
@@ -1093,8 +1092,8 @@ export class ExamGrounds {
     makeStackedRoadSign(4.6, 7.8, 0, '↑')
     // Bài 10B exit signal roadside sign (z = +9.8): right turn toward Finish!
     addJunctionStopSign(16.6, 9.8, 0, '↗ XI-NHAN PHẢI', 'VỀ VẠCH KẾT THÚC')
-    // Guide sign at West end of Bài 7 road pointing North up the dedicated inner exit corridor!
-    addJunctionStopSign(-53.4, 12.2, Math.PI / 2, '↱ RA NGÃ TƯ', 'LÊN CÁNH TÂY RẼ TRÁI')
+    // Guide sign at SW corner of Bài 7 exit pointing North up the inner West lane (right of double yellow line)!
+    addJunctionStopSign(-53.2, 38.0, Math.PI / 2, '↱ RA NGÃ TƯ', 'LÊN CÁNH TÂY RẼ TRÁI')
 
     const red = new MeshStandardMaterial({ color: 0x3b1111, emissive: 0xff2b20, emissiveIntensity: 0 })
     const yellow = new MeshStandardMaterial({ color: 0x3b3111, emissive: 0xffc820, emissiveIntensity: 0 })

@@ -614,9 +614,9 @@ export class ExamScoring {
       }
     }
 
-    // 7. Bài 7B — Ghép xe dọc vào nơi đỗ (2 chuồng dọc song song · quá 2 phút -5đ, lặp lại mỗi 2 phút!)
+    // 7. Bài 7B — Ghép xe dọc vào nơi đỗ (2 chuồng dọc lật hướng Nam · quá 2 phút -5đ, lặp lại mỗi 2 phút!)
     if (!this.completed.has('vertical-parking')) {
-      if (!this.verticalEntered && ((x > -42.5 && x < -12.0 && z >= 20.4 && z <= 40.5) || bayReading?.kind === 'vertical')) {
+      if (!this.verticalEntered && ((x > -44.0 && x < -11.5 && z >= 19.8 && z <= 38.6) || bayReading?.kind === 'vertical')) {
         this.verticalEntered = true
         this.verticalElapsedSec = 0
         this.stationElapsedSec = 0

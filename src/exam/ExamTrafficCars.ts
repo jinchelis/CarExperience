@@ -61,7 +61,7 @@ const EXAM_ZONES: readonly ZoneBox[] = [
   { id: 'hill-start', minX: 53.5, maxX: 62.5, minZ: -12.0, maxZ: 10.5 },
   { id: 'wheel-track-z', minX: 22.5, maxX: 44.5, minZ: -39.5, maxZ: 3.5 },
   { id: 's-curve', minX: -43.5, maxX: -8.5, minZ: -30.0, maxZ: -13.0 },
-  { id: 'vertical-parking', minX: -43.0, maxX: -12.0, minZ: 20.0, maxZ: 40.0 },
+  { id: 'vertical-parking', minX: -44.0, maxX: -11.5, minZ: 19.8, maxZ: 38.6 },
   { id: 'rail-crossing', minX: -27.0, maxX: -12.0, minZ: -49.0, maxZ: -39.0 },
   { id: 'parallel-parking', minX: 9.0, maxX: 18.0, minZ: 17.5, maxZ: 36.5 },
 ]
@@ -226,15 +226,15 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     // Bài 6B Hậu Giang S-Curve
     ...sPts,
     { x: -2.2, z: -7.0, speedKmh: 9, waitRedLight: true },
-    { x: -2.2, z: 15.8, speedKmh: 12 },
-    // Bài 7B Two parallel vertical courts (AI enters Court 2 -> pauses -> exits LEFT West -> Inner West Corridor x=-57.4 -> Crossroads 5 West arm -> LEFT signal & TURN LEFT North -> Bài 8!)
-    { x: -18.0, z: 14.6, speedKmh: 11 },
-    { x: -21.4, z: 22.5, speedKmh: 8 },
-    { x: -21.4, z: 29.4, speedKmh: 7, zone: 'vertical-parking', holdSec: 2.2 },
-    { x: -21.4, z: 20.6, speedKmh: 8 },
-    { x: -54.0, z: 16.5, speedKmh: 11 },
-    { x: -57.4, z: 12.5, speedKmh: 9 },
-    { x: -57.4, z: 6.5, speedKmh: 9 },
+    { x: -2.2, z: 37.0, speedKmh: 14 },
+    // Bài 7B Two flipped vertical courts opening SOUTH (AI enters Court 2 Northbound -> pauses -> exits South -> West above double yellow -> North inner West lane x=-58 -> Crossroads 5 West arm!)
+    { x: -11.0, z: 41.2, speedKmh: 10 },
+    { x: -15.1, z: 36.5, speedKmh: 8 },
+    { x: -15.1, z: 29.6, speedKmh: 7, zone: 'vertical-parking', holdSec: 2.2 },
+    { x: -15.1, z: 38.4, speedKmh: 8 },
+    { x: -54.5, z: 41.2, speedKmh: 12 },
+    { x: -58.0, z: 36.5, speedKmh: 9 },
+    { x: -58.0, z: 7.5, speedKmh: 13 },
     { x: -52.0, z: 4.2, speedKmh: 11 },
     // Crossroads 5 West arm with LEFT turn signal -> TURN LEFT Northbound -> Bài 8 Railway!
     { x: -9.2, z: 4.2, speedKmh: 10, signal: 'left', waitRedLight: true },
@@ -244,13 +244,13 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     { x: -4.0, z: -45.5, speedKmh: 10, signal: 'none' },
     { x: -16.0, z: -45.5, speedKmh: 8, zone: 'rail-crossing', holdSec: 1.5 },
     { x: -67.0, z: -45.5, speedKmh: 16 },
-    // Bài 9 Speed change straight on OUTER WEST road (x = -72.5!)
+    // Bài 9 Speed change straight on OUTER WEST lane (x = -72.5, left of double yellow divider!)
     { x: -72.5, z: -38.0, speedKmh: 12 },
     { x: -72.5, z: 8.0, speedKmh: 22 },
-    { x: -72.5, z: 40.5, speedKmh: 14 },
-    // Bài 10B Parallel parking station
-    { x: -66.0, z: 45.5, speedKmh: 11 },
-    { x: 9.5, z: 45.5, speedKmh: 16 },
+    { x: -72.5, z: 42.5, speedKmh: 14 },
+    // Bài 10B Parallel parking station (Eastbound below double yellow divider z = 46.6!)
+    { x: -66.0, z: 46.6, speedKmh: 11 },
+    { x: 9.5, z: 46.6, speedKmh: 16 },
     { x: 13.7, z: 39.5, speedKmh: 9 },
     { x: 13.7, z: 31.5, speedKmh: 7, zone: 'parallel-parking', holdSec: 2.4 },
     { x: 12.4, z: 13.0, speedKmh: 10, signal: 'right', waitRedLight: true },

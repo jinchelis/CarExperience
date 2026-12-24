@@ -270,22 +270,23 @@ const addIslandBox = (cx, cz, w, d) => {
   addCurbCollider(cx + w / 2, cz + d / 2, cx - w / 2, cz + d / 2)
   addCurbCollider(cx - w / 2, cz + d / 2, cx - w / 2, cz - d / 2)
 }
-// Court 1 dead-end walls + recessed Bay 1 curbs (matching YouTube Short 2-court vertical parking!)
-addCurbCollider(-41.8, 20.4, -41.8, 39.2)
-addCurbCollider(-41.8, 39.2, -35.0, 39.2)
-addCurbCollider(-35.0, 20.4, -35.0, 31.525)
-addCurbCollider(-35.0, 34.475, -35.0, 39.2)
-addCurbCollider(-35.0, 31.525, -29.15, 31.525)
-addCurbCollider(-29.15, 31.525, -29.15, 34.475)
-addCurbCollider(-29.15, 34.475, -35.0, 34.475)
-// Hậu Giang S-curve inner/flank grass islands + West Bài 9 divider & Bài 7 exit corner islands!
+// Flipped Court 1 dead-end walls + recessed Bay 1 curbs (opens SOUTH z=38.6, Bay 1 on WEST wall at cz=26.0!)
+addCurbCollider(-31.2, 19.8, -31.2, 38.6)
+addCurbCollider(-38.0, 19.8, -31.2, 19.8)
+addCurbCollider(-38.0, 19.8, -38.0, 24.525)
+addCurbCollider(-38.0, 27.475, -38.0, 38.6)
+addCurbCollider(-38.0, 24.525, -43.85, 24.525)
+addCurbCollider(-43.85, 24.525, -43.85, 27.475)
+addCurbCollider(-43.85, 27.475, -38.0, 27.475)
+// Hậu Giang S-curve + compact Bài 7B grass islands (zero heavy West grass divider!)
 addIslandBox(-23.5, -16.8, 8.4, 7.6)
 addIslandBox(-41.0, -25.6, 9.0, 7.6)
 addIslandBox(-8.8, -26.0, 5.4, 7.0)
 addIslandBox(-26.8, -9.2, 24.4, 6.0)
-addIslandBox(-28.8, 9.9, 47.2, 5.4)
-addIslandBox(-47.2, 30.2, 10.4, 19.2)
-addIslandBox(-64.3, 0.3, 3.8, 79.0)
+addIslandBox(-29.0, 13.4, 46.0, 12.2)
+addIslandBox(-48.0, 29.2, 7.6, 18.8)
+addIslandBox(-27.8, 29.2, 6.2, 18.8)
+addIslandBox(-8.6, 29.2, 5.6, 18.8)
 
 // Add parallel-1 flush bay curbs (cx = 16.0, cz = 32.0) to verify textbook 4-stage parallel parking & full-left exit NEVER clip a curb!
 addCurbCollider(17.405, 28.515, 17.405, 35.485)
@@ -335,16 +336,16 @@ assert.ok(demoSec < 450, `Auto-Demo should finish briskly well under 18 min, too
 
 // 5b. In-Place Demo Resume & Unstick Recovery Pose checks
 const resumeTestDriver = new ExamDemoDriver()
-resumeTestDriver.resumeInPlace(new Vector3(-36.68, 0, 27.5), demoCar)
+resumeTestDriver.resumeInPlace(new Vector3(-36.32, 0, 31.5), demoCar)
 assert.equal(resumeTestDriver.active, true, 'resumeInPlace must reactivate Auto-Demo in place')
 assert.ok(resumeTestDriver.hasProgress, 'resumeInPlace mid-course must NOT reset back to Bài 1 index 0')
-const recovery = resumeTestDriver.getInPlaceRecoveryPose(new Vector3(-36.68, 0, 27.5))
-assert.ok(recovery.position.distanceTo(new Vector3(-36.68, 0, 27.5)) < 6.0, 'in-place recovery must respawn near current location, not Bài 1')
+const recovery = resumeTestDriver.getInPlaceRecoveryPose(new Vector3(-36.32, 0, 31.5))
+assert.ok(recovery.position.distanceTo(new Vector3(-36.32, 0, 31.5)) < 6.0, 'in-place recovery must respawn near current location, not Bài 1')
 
-// 6. Human-like Adaptive Bay Self-Correction Test (deliberately crooked & tight inside Bay 1 vertical-1!)
+// 6. Human-like Adaptive Bay Self-Correction Test (deliberately crooked & tight inside flipped Bay 1 vertical-1!)
 demoPhysics.reset(demoCar, {
-  position: new Vector3(-33.4, 0.05, 33.42),
-  rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2 - 0.24),
+  position: new Vector3(-39.6, 0.05, 25.58),
+  rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2 - 0.24),
 })
 demoDriver.startAtBay('vertical', demoCar, true)
 let triggeredAdjust = false
@@ -435,15 +436,15 @@ demoPhysics.dispose()
   assert.equal(curbTest.status, 'failed', 'Mounting a curbed grass island must immediately fail (Game Over)')
   assert.ok(curbTest.failReasonVi.includes('leo lên vỉa hè'), 'failReasonVi must clearly explain curb mount')
 
-  // 8c. Lightweight 2D XZ Wheel-vs-Line-Segment "ống hơi" check inside Vertical Bay (-5pts when tire touches inner pipe!)
+  // 8c. Lightweight 2D XZ Wheel-vs-Line-Segment "ống hơi" check inside flipped Vertical Bay (-5pts when tire touches inner pipe!)
   const pipeTest = new ExamScoring()
   pipeTest.startExam()
   pipeTest.completed.add('start')
   pipeTest.completed.add('s-curve')
-  // Bay 1 side wall is at z = 34.175 (cx=-32.225, cz=33.0, width=2.35): car centered at z=33.42 puts left wheels right on z=34.16 (within 0.08m!)
-  const pipePos = new Vector3(-32.225, 0.05, 33.42)
-  const pipeBay = evaluateNearestBay(pipePos, -Math.PI / 2)
-  pipeTest.update(0.1, pipePos, -Math.PI / 2, idleCar, 'G', pipeBay)
+  // Flipped Bay 1 side wall is at z = 27.175 (cx=-40.775, cz=26.0, width=2.35): car centered at z=26.42 puts right wheels right on z=27.16 (within 0.08m!)
+  const pipePos = new Vector3(-40.775, 0.05, 26.42)
+  const pipeBay = evaluateNearestBay(pipePos, Math.PI / 2)
+  pipeTest.update(0.1, pipePos, Math.PI / 2, idleCar, 'G', pipeBay)
   assert.equal(pipeTest.score, 95, '2D wheel-vs-segment sensor pipe touch inside bay must deduct 5 points')
 
   // 9. Vietnam Intersection Right-of-Way & Anti-Deadlock (Bài 4 exit + Crossroads 5 rules)
@@ -554,9 +555,9 @@ demoPhysics.dispose()
   const parCar = new CarState()
   parCar.trainingMode = true; parCar.transmission = 'B1'; parCar.steeringHoldMode = true; parCar.toggleEngine()
   for (let i = 0; i < 120; i++) parCar.update(1 / 60)
-  parPhys.reset(parCar, { position: new Vector3(-5.0, 0.05, 45.5), rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2) })
+  parPhys.reset(parCar, { position: new Vector3(-5.0, 0.05, 46.6), rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2) })
   const parDriver = new ExamDemoDriver()
-  parDriver.resumeInPlace(new Vector3(-5.0, 0.05, 45.5), parCar, Math.PI / 2)
+  parDriver.resumeInPlace(new Vector3(-5.0, 0.05, 46.6), parCar, Math.PI / 2)
   let parAdjusts = 0, parParked = false
   for (let step = 0; step < 60 * 45; step++) {
     const t = parPhys.body.translation(), r = parPhys.body.rotation()

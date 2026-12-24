@@ -18,8 +18,8 @@ export class TrainingSteering {
   /** Base & peak wheel turn rates: starts gentle (0.58 norm/s), ramps smoothly to 1.22 norm/s (~1.1s center-to-lock). */
   readonly minKeyTurnRate = 0.58
   readonly maxKeyTurnRate = 1.22
-  /** Fast, crisp sweep rate for 1-tap Straighten (F) or Full Lock (~0.19s from full lock to straight!). */
-  readonly quickSweepRate = 5.2
+  /** Realistic brisk hand-over-hand sweep rate for 1-tap Straighten (F) or Full Lock (~0.32s center-to-lock, ~0.65s lock-to-lock). */
+  readonly quickSweepRate = 3.1
 
   /** Called every physics step (dt = 1/60). Returns normalized steeringInput [-1..1]. */
   update(dt: number, keyAxis: number, speedMs: number, holdMode: boolean): number {

@@ -41,8 +41,8 @@ assert.equal(formatSteeringTurns(-1, 540, 'vi'), 'Phải 1.5 vòng · 540°')
 assert.equal(formatSteeringTurns(1 / 3, 540, 'vi'), 'Trái 0.5 vòng · 180°')
 assert.equal(formatSteeringTurns(2 / 3, 540, 'vi'), 'Trái 1 vòng · 360°')
 steer.straighten()
-for (let i = 0; i < 15; i++) steer.update(1 / 60, 0, 0, true)
-assert.equal(steer.target, 0, '1-tap F straighten should unwind briskly from full lock in ~0.2s')
+for (let i = 0; i < 24; i++) steer.update(1 / 60, 0, 0, true)
+assert.equal(steer.target, 0, '1-tap F straighten should unwind naturally like hand-over-hand steering (~0.32s)')
 assert.equal(formatSteeringTurns(0, 540, 'vi'), 'Thẳng lái · 0°')
 
 // 2. Calm B1 Creep & B2 Half-Clutch + Handbrake Physics on Corolla/Vios Spec

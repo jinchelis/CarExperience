@@ -43,8 +43,8 @@ const labels = {
     seatAdjust: 'Chỉnh ghế',
     seatHint: 'W/S: Tiến/Lùi · ↑/↓: Cao/Thấp · Esc xong',
     gearHint: 'Chuyển số:',
-    clutch: 'Chân côn (B2)',
-    halfClutch: 'Nửa côn',
+    clutch: 'Chân côn (Số sàn)',
+    halfClutch: 'Nửa côn (46%)',
     pedalBrake: 'PHANH',
     pedalGas: 'GA',
     switchScenic: 'Phố Nhật SLS',
@@ -57,7 +57,7 @@ const labels = {
     bayAngle: 'Lệch',
     tipTitle: 'Điểm canh',
     b1Hint: 'B1 · Tự bò 3.5–4 km/h',
-    b2Hint: 'B2 · Đỡ côn + Phanh tay',
+    b2Hint: 'Hạng B · Đỡ côn + Phanh tay',
     examStart: 'Thi Thật',
     examRetry: 'Thi Lại',
     demoStart: 'Mô Phỏng',
@@ -92,8 +92,8 @@ const labels = {
     seatAdjust: 'Seat',
     seatHint: 'W/S: Fwd/Back · ↑/↓: Up/Down · Esc done',
     gearHint: 'Shift gears:',
-    clutch: 'Clutch (B2)',
-    halfClutch: 'Half-Clutch',
+    clutch: 'Clutch (Manual B)',
+    halfClutch: 'Half-Clutch (46%)',
     pedalBrake: 'BRAKE',
     pedalGas: 'GAS',
     switchScenic: 'Sakura SLS',
@@ -106,7 +106,7 @@ const labels = {
     bayAngle: 'Angle',
     tipTitle: 'Sightline Tip',
     b1Hint: 'B1 · Auto Creep ~3.5 km/h',
-    b2Hint: 'B2 · Half-Clutch & Hill Hold',
+    b2Hint: 'Class B · Half-Clutch & Hill Hold',
     examStart: 'Start Exam',
     examRetry: 'Retry',
     demoStart: 'Auto Demo',
@@ -324,7 +324,7 @@ export class TrainingPanel {
         <div class="gearbox-card">
           <div class="trans-row" role="group" aria-label="Transmission">
             <button type="button" class="trans-btn" data-trans="B1" aria-pressed="true">B1</button>
-            <button type="button" class="trans-btn" data-trans="B2" aria-pressed="false">B2</button>
+            <button type="button" class="trans-btn" data-trans="B2" aria-pressed="false">B (Sàn)</button>
             <button type="button" class="handbrake-btn" aria-pressed="true"></button>
           </div>
           <div class="gear-row" role="group" aria-label="Gear">
@@ -537,7 +537,7 @@ export class TrainingPanel {
     }
     this.halfClutchBtn.onclick = () => {
       const current = Number(this.clutchSlider.value)
-      const next = Math.abs(current - 52) < 6 ? 0 : 52
+      const next = Math.abs(current - 46) < 6 ? 0 : 46
       this.clutchSlider.value = String(next)
       this.actions.setClutch(next === 0 ? undefined : next / 100)
     }

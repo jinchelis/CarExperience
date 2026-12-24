@@ -16,7 +16,7 @@ const copy = {
     step2Tab: '02 · Hướng dẫn',
     step3Tab: '03 · Chính sách',
     welcomeTitle: 'Chào mừng đến với Car Experience',
-    welcomeLead: 'Hệ thống mô phỏng 11 bài thi sa hình hạng B1 / B2 chuẩn QCVN dành cho học viên và giáo viên hướng dẫn — hoạt động trực tiếp trên trình duyệt, không cần cài đặt.',
+    welcomeLead: 'Hệ thống mô phỏng 11 bài thi sa hình hạng B (Số tự động / Số sàn) chuẩn QCVN dành cho học viên và giáo viên hướng dẫn — hoạt động trực tiếp trên trình duyệt, không cần cài đặt.',
     welcomeSpecs: [
       { label: 'Sa hình chuẩn QCVN', value: 'Đủ 11 bài liên hoàn, chấm điểm tự động 100/100 và bắt lỗi trực tiếp như xe chip.' },
       { label: 'Gương & Điểm canh thật', value: 'Gương chiếu hậu trực tiếp, chức năng cụp gương lùi, liếc cột B và chỉnh vị trí ghế.' },
@@ -50,7 +50,7 @@ const copy = {
     policyBlocks: [
       {
         heading: 'Mục đích ôn luyện',
-        body: 'Car Experience là công cụ mô phỏng hỗ trợ luyện tập kỹ năng sa hình hạng B1/B2. Điểm số và thông báo trong hệ thống chỉ phục vụ mục đích thực hành, không thay thế kỳ thi sát hạch chính thức.',
+        body: 'Car Experience là công cụ mô phỏng hỗ trợ luyện tập kỹ năng sa hình hạng B. Điểm số và thông báo trong hệ thống chỉ phục vụ mục đích thực hành, không thay thế kỳ thi sát hạch chính thức.',
       },
       {
         heading: 'Bản quyền & Quyền sở hữu',
@@ -74,7 +74,7 @@ const copy = {
     step2Tab: '02 · Guide',
     step3Tab: '03 · Policy',
     welcomeTitle: 'Welcome to Car Experience',
-    welcomeLead: 'A browser-based simulator for all 11 official Vietnam B1/B2 driving exam stations with live wing mirrors, 100-point automated scoring, and autonomous demonstration runs.',
+    welcomeLead: 'A browser-based simulator for all 11 official Vietnam Class B driving exam stations with live wing mirrors, 100-point automated scoring, and autonomous demonstration runs.',
     welcomeSpecs: [
       { label: 'Official 11-Station Rules', value: 'Full QCVN scoring, red-light and overspeed tracking, and immediate disqualification checks.' },
       { label: 'Live Mirrors & Sightlines', value: 'Real cockpit wing mirrors, parking dip toggle, 90° B-pillar glance, and adjustable seating.' },
@@ -108,7 +108,7 @@ const copy = {
     policyBlocks: [
       {
         heading: 'Educational Purpose',
-        body: 'Car Experience is a practice simulator for B1/B2 driving skills. Simulated exam results are for training purposes only and do not replace official licensing exams.',
+        body: 'Car Experience is a practice simulator for Class B driving skills. Simulated exam results are for training purposes only and do not replace official licensing exams.',
       },
       {
         heading: 'Ownership & Copyright',

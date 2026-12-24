@@ -1,6 +1,6 @@
-# Car Experience — Sân Sát Hạch Lái Xe Hạng B1 / B2 (3D Web & PWA)
+# Car Experience — Sân Sát Hạch Lái Xe Hạng B (3D Web & PWA)
 
-> Mô phỏng **11 bài thi sa hình liên hoàn chuẩn QCVN Việt Nam** trên nền web 3D (Three.js + Rapier3D Physics), hỗ trợ **hạng B1 (số tự động)** & **hạng B2 (số sàn R/N/1/2 + chân côn)**, chấm điểm tự động **100/100**, gương chiếu hậu 3D thời gian thực, giọng loa sát hạch tiếng Việt, và tối ưu chạy mượt trên cả **máy tính iGPU trường lái lẫn điện thoại (PWA)**.
+> Mô phỏng **11 bài thi sa hình liên hoàn chuẩn QCVN Việt Nam** trên nền web 3D (Three.js + Rapier3D Physics), hỗ trợ **hạng B1 (số tự động)** & **hạng B (số sàn R/N/1/2 + chân côn)**, chấm điểm tự động **100/100**, gương chiếu hậu 3D thời gian thực, giọng loa sát hạch tiếng Việt, và tối ưu chạy mượt trên cả **máy tính iGPU trường lái lẫn điện thoại (PWA)**.
 
 ---
 
@@ -15,13 +15,13 @@
   6. **Đường vòng quanh co (Chữ S)** — Đường chữ S khép kín `4.60m` kèm cảm biến ống hơi hai bên.
   7. **Ghép xe dọc vào nơi đỗ (2 chuồng 7B)** — Gương chiếu hậu cụp nhìn vệt bánh xe, cột mốc đỏ chói, 2 vạch vàng cảm biến sau, giới hạn 2 phút/bài (`-5đ` mỗi 2 phút quá giờ).
   8. **Tạm dừng ở chỗ có đường sắt chạy qua** — Biển W.211a + chữ thập X đỏ-trắng W.242a + đèn nháy đường sắt, dừng chuẩn `±50 cm`.
-  9. **Thay đổi số trên đường bằng (Tăng tốc)** — Làn đơn `5.8m` có 3 biển báo chuẩn QCVN cắm lề phải (`BẮT ĐẦU TĂNG SỐ`, `20` xanh, `20` đỏ) + vạch vàng ngang. Xe số sàn **B2** cần lên **Số `2`** vượt `> 20 km/h` rồi giảm `< 20 km/h` về **Số `1`** trước biển `20` đỏ.
+  9. **Thay đổi số trên đường bằng (Tăng tốc)** — Làn đơn `5.8m` có 3 biển báo chuẩn QCVN cắm lề phải (`BẮT ĐẦU TĂNG SỐ`, `20` xanh, `20` đỏ) + vạch vàng ngang. Xe số sàn **Hạng B** cần lên **Số `2`** vượt `> 20 km/h` rồi giảm `< 20 km/h` về **Số `1`** trước biển `20` đỏ.
   10. **Ghép xe ngang vào nơi đỗ (10B)** — Chuồng dài rộng `7.40m × 2.40m`, cột canh góc **vàng chói** dễ nhìn trong gương cụp, 2 vạch vàng cảm biến sau, đèn giao thông ngã tư cuối + xi-nhan phải.
   11. **Kết thúc** — Bật xi-nhan phải (`R`) qua vạch đích → đỗ trả xe trước Nhà điều hành hoặc chạy vào **Bãi đỗ xe** bên trường.
 - **Tình huống khẩn cấp (3 Điểm D1–D3):** Kích hoạt ngẫu nhiên tối đa 1 lần/lượt thi, đèn chữ **D** nháy đỏ cảnh báo sớm trong cụm đồng hồ, phanh dừng + bật Hazard (`H`) chờ 10s tới tiếng *"Tút!"* rồi tắt Hazard đi tiếp.
 - **Hộp số & vật lý lái chân thực (Rapier3D 60Hz):**
   - **Hạng B1 (Số tự động `P / R / N / D`):** Tự bò chậm ~3.8 km/h để canh điểm, chân ga lũy tiến mượt.
-  - **Hạng B2 (Số sàn `R / N / 1 / 2` + Chân côn):** Đạp côn `≥ 78%` cắt hoàn toàn không bò, vùng bắt côn mượt quanh `Nửa côn (~50%)`, Số `1` khỏe leo dốc (giới hạn ~19.5 km/h), Số `2` kéo Bài 9 lên `32 km/h`.
+  - **Hạng B (Số sàn `R / N / 1 / 2` + Chân côn):** Đạp côn `≥ 78%` cắt hoàn toàn không bò, rà tới điểm **Nửa côn (`46%`)** rồi nhả phanh tay xe tự bò vượt dốc Đề-pa `12%` không cần đệm ga, Số `1` khỏe leo dốc (giới hạn ~19.5 km/h), Số `2` kéo Bài 9 lên `32 km/h`.
   - **Luật quá tốc độ QCVN:** Chạy `> 24 km/h` ngoài Bài 9 trừ `1đ` mỗi `3s` liên tục (dưới `80đ` báo trượt).
 - **Chế độ Mô Phỏng (Auto-Demo 11/11):** Xe tự lái hoàn chỉnh toàn bộ 11 bài đạt **100/100**, có dừng hẳn đánh lái chuẩn điểm canh, nhường xe khác theo luật giao thông, và hỗ trợ học viên bấm **Tiếp MP / Dừng MP** bất kỳ lúc nào.
 - **Gương chiếu hậu 3D thời gian thực & Cụp gương lùi:** Luôn duy trì gương chiếu hậu hai bên ở mọi mức đồ họa để học viên quan sát vệt bánh xe và góc chuồng.
@@ -43,8 +43,8 @@
 | `F` | Trả thẳng lái |
 | `Space` | Kéo / Hạ phanh tay |
 | `Q` / `R` / `H` | Xi-nhan trái / Xi-nhan phải / Đèn khẩn cấp (Hazard) |
-| `↑` / `↓` (hoặc `1` / `2` ở B2) | Chuyển số (`P/R/N/D` ở B1 · `R/N/1/2` ở B2) |
-| `Shift trái` / `Ctrl trái` | Đạp côn hết / Đỡ nửa côn (khi chọn B2) |
+| `↑` / `↓` (hoặc `1` / `2` ở Số sàn) | Chuyển số (`P/R/N/D` ở B1 · `R/N/1/2` ở Số sàn B) |
+| `Shift trái` / `Ctrl trái` | Đạp côn hết / Đỡ nửa côn `46%` (khi chọn Số sàn B) |
 | `Z` / `V` (giữ) | Liếc ngang 90° cột B trái / gương phải để canh điểm |
 | `C` | Đổi góc nhìn (`Sau xe` / `Khoang lái` / `Toàn cảnh`) |
 | `L` / `E` | Bật/tắt đèn pha / Khởi động-tắt máy |

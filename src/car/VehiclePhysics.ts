@@ -171,14 +171,16 @@ export class VehiclePhysics {
     s.reverseLights = s.gear === 'R'
     s.brakeLights = s.brake > 0.02
 
-    // Authentic B2 clutch pedal bite curve:
-    // - Depressed >= 78% (e.g. 80-100%): 100% DISENGAGED (0 propulsion — zero unwanted creep when holding clutch!)
-    // - Bite zone (25%..78%): smooth progressive engagement so 50% ("Nửa côn") creeps gently ~2.0 km/h & holds hill!
+    // Authentic manual (Hạng B) clutch pedal bite curve:
+    // - Depressed >= 78% (e.g. 80-100%): 100% DISENGAGED (0 propulsion — zero creep on flat, authentic rollback on hill!)
+    // - Bite zone (25%..78%): around "Nửa côn" (42%-54%), first-gear bite torque smoothly holds & climbs the 12% Đề-pa hill
+    //   the moment handbrake/foot brake is released (no gas needed!), while creeping calmly ~2.0–2.4 km/h on flat!
     // - Released <= 25%: 100% engaged.
     const clutchLinear = s.transmission === 'B1'
       ? 1
       : Math.max(0, Math.min(1, (0.78 - s.clutch) / 0.53))
-    const clutchEngage = s.transmission === 'B1' ? 1 : clutchLinear * clutchLinear
+    const clutchTorque = s.transmission === 'B1' ? 1 : Math.sqrt(clutchLinear)
+    const clutchEngage = s.transmission === 'B1' ? 1 : clutchLinear
 
     const canPropel = s.engineRunning && inDrive && !s.handbrake && clutchEngage > 0.005
     const rawThrottle = s.engineRunning ? s.driveDemand : 0
@@ -217,16 +219,16 @@ export class VehiclePhysics {
         const speedErr = desiredSpeed - signedSpeed
         if (speedErr > 0) {
           // Strong low-end torque climbs 12% Đề-pa hill cleanly from dead stop while settling accurately at desiredSpeed on flat!
-          const maxTorque = c.engineForce * (rawThrottle > 0.55 ? 0.96 : 0.82)
-          engineForce = Math.min(maxTorque, speedErr * c.engineForce * 1.55) * brakeAtten * clutchEngage * dirSign
+          const maxTorque = c.engineForce * (rawThrottle > 0.55 ? 0.96 : 0.85)
+          engineForce = Math.min(maxTorque, speedErr * c.engineForce * 1.65) * brakeAtten * clutchTorque * dirSign
         } else if (speedErr < -0.18) {
           // Gentle natural engine braking when easing off throttle from high speed to cruise
           engineForce = -Math.min(360, (-speedErr) * 420) * dirSign
         }
       } else {
-        // Smooth proportional controller for B1/B2 off-throttle creep
+        // Smooth proportional controller for B1 (auto) / B (manual half-clutch) off-throttle creep & 12% hill start!
         const creepError = Math.max(0, targetCreep - signedSpeed)
-        const creepForce = Math.min(c.engineForce * 0.88, creepError * c.engineForce * 1.45) * brakeAtten * clutchEngage
+        const creepForce = Math.min(c.engineForce * 0.96, creepError * c.engineForce * 2.15) * brakeAtten * clutchTorque
         engineForce = creepForce * dirSign
         if (signedSpeed > targetCreep + 0.06 && (Math.abs(this.steering) > 0.15 || s.transmission === 'B2')) {
           engineForce = -Math.min(320, (signedSpeed - targetCreep) * 520) * dirSign

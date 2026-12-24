@@ -916,8 +916,8 @@ export class ExamGrounds {
 
     this.addPole(27.8, 0, -21.1, 1.15, true)
     this.addPole(33.8, 0, -16.5, 1.15, true)
-    // Authentic QCVN Bài 4B stacked post: W.202a Z-Turn Warning + Blue "HẠNG B1, B2" plate!
-    this.addQcvnSignPost(22.2, 0, -35.5, Math.PI, [{ kind: 'z-turn' }, { kind: 'blue-rect', line1: 'HẠNG B1, B2' }])
+    // Authentic QCVN Bài 4B stacked post: W.202a Z-Turn Warning + Blue "HẠNG B" plate!
+    this.addQcvnSignPost(22.2, 0, -35.5, Math.PI, [{ kind: 'z-turn' }, { kind: 'blue-rect', line1: 'HẠNG B' }])
   }
 
   /**
@@ -1034,8 +1034,8 @@ export class ExamGrounds {
     this.addGroundLetter('B', -15.1, 36.2, 3.2, Math.PI)
     this.addGroundLetter('B', 12.4, 37.8, 3.6, Math.PI)
 
-    // Authentic QCVN Bài 6B stacked post: W.202b S-Curve Warning + Blue "HẠNG B1, B2" plate!
-    this.addQcvnSignPost(-40.5, 0, -7.8, -Math.PI / 2, [{ kind: 's-curve' }, { kind: 'blue-rect', line1: 'HẠNG B1, B2' }])
+    // Authentic QCVN Bài 6B stacked post: W.202b S-Curve Warning + Blue "HẠNG B" plate!
+    this.addQcvnSignPost(-40.5, 0, -7.8, -Math.PI / 2, [{ kind: 's-curve' }, { kind: 'blue-rect', line1: 'HẠNG B' }])
   }
 
   /**
@@ -1583,7 +1583,7 @@ export class ExamGrounds {
       this.addBox([wx, 2.55, bz - 4.14], [3.6, 1.55, 0.10], this.materials.glass)
     }
     this.addBox([bx, 1.35, bz - 4.14], [2.8, 2.6, 0.12], this.materials.glass)
-    this.makeSignBoard('HỘI TRƯỜNG · NHÀ ĐIỀU HÀNH', 'TRUNG TÂM SÁT HẠCH LÁI XE HẠNG B1 / B2', '#1754a8', '#ffffff', 12.5, 1.3, [bx, 5.55, bz - 5.85], 0)
+    this.makeSignBoard('HỘI TRƯỜNG · NHÀ ĐIỀU HÀNH', 'TRUNG TÂM SÁT HẠCH LÁI XE HẠNG B', '#1754a8', '#ffffff', 12.5, 1.3, [bx, 5.55, bz - 5.85], 0)
 
     // 3 PA Horn Loudspeaker masts (Start line, Finish line, and Admin Hall porch!)
     this.addLoudspeakerPole(53.0, 38.5, Math.PI / 2)

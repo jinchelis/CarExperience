@@ -148,7 +148,7 @@ export class Experience {
     this.studio.applyGraphicsProfile(this.graphics)
 
     if (this.mode === 'exam') {
-      document.title = 'Car Experience — Sân Sát Hạch Hạng B1/B2'
+      document.title = 'Car Experience — Sân Sát Hạch Hạng B'
       this.carState.trainingMode = true
       this.carState.steeringHoldMode = true
       this.carState.transmission = 'B1'
@@ -419,7 +419,7 @@ export class Experience {
       toggleHazards: () => { this.carState.toggleHazards() },
       setTransmission: mode => {
         this.carState.setTransmission(mode)
-        this.overlay.showToast(mode === 'B1' ? 'Hạng B1 · Số tự động (P/R/N/D)' : 'Hạng B2 · Số sàn (R/N/1/2 + Đỡ côn)')
+        this.overlay.showToast(mode === 'B1' ? 'Hạng B Tự động (P/R/N/D)' : 'Hạng B Số sàn (R/N/1/2 + Đỡ côn)')
       },
       setGear: gear => { this.carState.setGear(gear) },
       toggleHandbrake: () => { this.carState.toggleHandbrake() },

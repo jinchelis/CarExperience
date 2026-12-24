@@ -1,7 +1,7 @@
 {
   "name": "Car Experience",
   "short_name": "Car Experience",
-  "description": "Mô phỏng sân sát hạch lái xe hạng B1/B2 chuẩn Việt Nam 3D",
+  "description": "Mô phỏng sân sát hạch lái xe hạng B (Số tự động / Số sàn) chuẩn Việt Nam 3D",
   "start_url": "/?mode=exam",
   "scope": "/",
   "display": "standalone",

@@ -91,9 +91,9 @@ export class DrivingInput {
     if (!s.trainingMode) return
     const keyAxis = Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')) - Number(this.keys.has('KeyD') || this.keys.has('ArrowRight'))
     s.steeringInput = this.trainingSteering.update(dt, keyAxis, s.speed, s.steeringHoldMode)
-    // In B2 mode, ShiftLeft acts as keyboard clutch pedal unless overridden by virtual clutch slider
+    // In manual (Hạng B) mode, ShiftLeft = full clutch (95%), ControlLeft = half-clutch bite point (46%)
     if (s.transmission === 'B2' && this.virtualClutch === undefined) {
-      const targetClutch = this.keys.has('ShiftLeft') ? 0.95 : this.keys.has('ControlLeft') ? 0.52 : 0
+      const targetClutch = this.keys.has('ShiftLeft') ? 0.95 : this.keys.has('ControlLeft') ? 0.46 : 0
       s.clutch += (targetClutch - s.clutch) * Math.min(1, dt * 8)
     }
   }

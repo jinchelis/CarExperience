@@ -31,10 +31,10 @@ const modeCopy = {
   en: {
     examTab: 'VN Driving Exam · Corolla',
     scenicTab: 'Sakura Canal · SLS AMG',
-    examPlate: 'VIETNAM B1 / B2 · 11-STATION EXAM GROUNDS',
+    examPlate: 'VIETNAM CLASS B · 11-STATION EXAM GROUNDS',
     examEyebrow: '2014 TOYOTA COROLLA E180 · B-CLASS TRAINER',
     examBrand: 'Vietnam Driving',
-    examModel: 'B1 / B2 Exam',
+    examModel: 'Class B Exam',
     examSubtitle: '11 Official Sa-Hình Stations · Live Mirrors & Precision Steering',
     examCta: 'Enter Exam Grounds',
     examLoading: 'Preparing Practice Sedan & Exam Grounds…',
@@ -42,10 +42,10 @@ const modeCopy = {
   vi: {
     examTab: 'Sân Sát Hạch VN · Corolla',
     scenicTab: 'Kênh Sakura · SLS AMG',
-    examPlate: 'SÁT HẠCH LÁI XE HẠNG B1 / B2 · VIỆT NAM',
+    examPlate: 'SÁT HẠCH LÁI XE HẠNG B · VIỆT NAM',
     examEyebrow: 'TOYOTA COROLLA E180 · ĐIỂM CANH CHUẨN VIOS',
     examBrand: 'Sân Sát Hạch',
-    examModel: 'Hạng B1 · B2',
+    examModel: 'Hạng B',
     examSubtitle: '11 Bài Sa Hình Chuẩn VN · Gương Chiếu Hậu Thật & Ghép Dọc / Ngang',
     examCta: 'Vào Sân Tập Lái',
     examLoading: 'Đang chuẩn bị xe tập lái & sân sa hình…',
@@ -175,7 +175,7 @@ export class PreStartDirector {
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">Menu</kbd><span data-px-vi="Đèn khẩn cấp (Hazard)" data-px-en="Hazard lights">Đèn khẩn cấp (Hazard)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">◀ / ▶</kbd><span data-px-vi="Liếc 90° Cột B / Gương P" data-px-en="90° B-Pillar / Right mirror">Liếc 90° Cột B / Gương P</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-px-vi="Nút chờ (chưa gán)" data-px-en="Reserved">Nút chờ (chưa gán)</span></div>
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓ / A</kbd><span data-px-vi="Rà côn (Hạng B2)" data-px-en="B2 clutch">Rà côn (Hạng B2)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓ / A</kbd><span data-px-vi="Rà côn (Số sàn)" data-px-en="Manual clutch">Rà côn (Số sàn)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">View</kbd><span data-px-vi="Đổi góc camera" data-px-en="Switch camera">Đổi góc camera</span></div>
               </div>
               <p class="prestart-xbox-note"></p>

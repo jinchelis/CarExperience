@@ -181,12 +181,12 @@ export class Overlay {
           </div>
           <div class="exam-class-wrap">
             <button type="button" class="exam-class-btn" aria-haspopup="listbox" aria-expanded="false">
-              <span class="exam-class-label" data-x-vi="Hạng B1/B2" data-x-en="Class B1/B2">Hạng B1/B2</span>
+              <span class="exam-class-label" data-x-vi="Hạng B" data-x-en="Class B">Hạng B</span>
               <span class="exam-class-chev" aria-hidden="true">▾</span>
             </button>
             <div class="exam-class-menu" role="listbox" aria-label="Chọn hạng xe" hidden>
               <button type="button" class="exam-class-item is-active" role="option" aria-selected="true" data-class="B1B2">
-                <span class="exam-class-item-name" data-x-vi="Hạng B1 / B2" data-x-en="Class B1 / B2">Hạng B1 / B2</span>
+                <span class="exam-class-item-name" data-x-vi="Hạng B (Tự động / Số sàn)" data-x-en="Class B (Auto / Manual)">Hạng B (Tự động / Số sàn)</span>
                 <span class="exam-class-item-tag" data-x-vi="Đang chọn ✓" data-x-en="Active ✓">Đang chọn ✓</span>
               </button>
               <button type="button" class="exam-class-item is-soon" role="option" aria-selected="false" disabled data-class="C">
@@ -322,7 +322,7 @@ export class Overlay {
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">Menu</kbd><span data-x-vi="Đèn khẩn cấp (Hazard)" data-x-en="Hazard lights">Đèn khẩn cấp (Hazard)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">◀▶</kbd><span data-x-vi="Liếc 90° Cột B / Gương P" data-x-en="90° B-Pillar / Right mirror">Liếc 90° Cột B / Gương P</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Nút chờ (chưa gán)" data-x-en="Reserved (unassigned)">Nút chờ (chưa gán)</span></div>
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓</kbd><kbd class="kbd-xbox">A</kbd><span data-x-vi="Rà côn (Hạng B2)" data-x-en="B2 manual clutch">Rà côn (Hạng B2)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓</kbd><kbd class="kbd-xbox">A</kbd><span data-x-vi="Rà côn (Số sàn)" data-x-en="Manual clutch">Rà côn (Số sàn)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">View</kbd><span data-x-vi="Đổi góc camera" data-x-en="Switch camera">Đổi góc camera</span></div>
               </div>
             </details>
@@ -471,7 +471,7 @@ export class Overlay {
                 <li><kbd class="kbd-xbox">D-Pad ↑</kbd><kbd class="kbd-xbox">Y</kbd><span data-x-vi="Lên số (P → R → N → D)" data-x-en="Shift up (P → R → N → D)">Lên số (P → R → N → D)</span></li>
                 <li><kbd class="kbd-xbox">D-Pad ↓</kbd><kbd class="kbd-xbox">X</kbd><span data-x-vi="Xuống số (D → N → R → P)" data-x-en="Shift down (D → N → R → P)">Xuống số (D → N → R → P)</span></li>
                 <li><kbd class="kbd-xbox">B</kbd><span data-x-vi="Phanh tay (Xuất phát / Đề-pa)" data-x-en="Handbrake (Start / Hill)">Phanh tay (Xuất phát / Đề-pa)</span></li>
-                <li><kbd class="kbd-xbox">RS ↓</kbd><kbd class="kbd-xbox">A</kbd><span data-x-vi="Rà côn / Đạp côn (Hạng B2)" data-x-en="Analog / Full clutch (B2)">Rà côn / Đạp côn (Hạng B2)</span></li>
+                <li><kbd class="kbd-xbox">RS ↓</kbd><kbd class="kbd-xbox">A</kbd><span data-x-vi="Rà côn / Đạp côn (Số sàn)" data-x-en="Analog / Full clutch (Manual)">Rà côn / Đạp côn (Số sàn)</span></li>
               </ul>
             </div>
             <div class="help-col">
@@ -502,7 +502,7 @@ export class Overlay {
                 <li><kbd>Wheel</kbd><span data-x-vi="Đánh lái tuyến tính 1:1 (deadzone 0.006)" data-x-en="1:1 linear steering (0.006 deadzone)">Đánh lái tuyến tính 1:1 (deadzone 0.006)</span></li>
                 <li><kbd>Gas</kbd><span data-x-vi="Bàn đạp Ga analog (tự căn mốc nghỉ)" data-x-en="Analog Gas pedal (auto resting baseline)">Bàn đạp Ga analog (tự căn mốc nghỉ)</span></li>
                 <li><kbd>Brake</kbd><span data-x-vi="Bàn đạp Phanh analog" data-x-en="Analog Brake pedal">Bàn đạp Phanh analog</span></li>
-                <li><kbd>Clutch</kbd><span data-x-vi="Bàn đạp Côn (Hạng B2)" data-x-en="Analog Clutch pedal (B2)">Bàn đạp Côn (Hạng B2)</span></li>
+                <li><kbd>Clutch</kbd><span data-x-vi="Bàn đạp Côn (Số sàn)" data-x-en="Analog Clutch pedal (Manual)">Bàn đạp Côn (Số sàn)</span></li>
               </ul>
             </div>
             <div class="help-col">
@@ -817,9 +817,9 @@ export class Overlay {
     this.hudRoot.dataset.expMode = mode
     this.helpBackdrop.dataset.expMode = mode
     const brand = this.hudRoot.querySelector<HTMLElement>('.brand-mark')
-    if (brand) brand.innerHTML = mode === 'exam' ? 'COROLLA <strong>B1/B2</strong>' : 'SLS <strong>AMG</strong>'
+    if (brand) brand.innerHTML = mode === 'exam' ? 'COROLLA <strong>HẠNG B</strong>' : 'SLS <strong>AMG</strong>'
     const eyebrow = this.helpBackdrop.querySelector<HTMLElement>('.help-eyebrow')
-    if (eyebrow) eyebrow.textContent = mode === 'exam' ? 'TOYOTA COROLLA E180 · B1 / B2' : 'MERCEDES-BENZ SLS AMG'
+    if (eyebrow) eyebrow.textContent = mode === 'exam' ? 'TOYOTA COROLLA E180 · HẠNG B' : 'MERCEDES-BENZ SLS AMG'
     const modeBtn = this.helpBackdrop.querySelector<HTMLElement>('.help-mode-btn')
     if (modeBtn) {
       modeBtn.textContent = mode === 'exam'

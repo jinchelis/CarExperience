@@ -62,9 +62,15 @@ assert.ok(Math.abs(state.speed) < 0.05, `handbrake should hold car still, got ${
 
 state.handbrake = false
 state.setGear('D')
-for (let i = 0; i < 240; i++) physics.update(1 / 60, state)
+for (let i = 0; i < 300; i++) physics.update(1 / 60, state)
 const creepKmh = state.speed * 3.6
-assert.ok(creepKmh > 2.6 && creepKmh < 4.5, `expected calm B1 creep ~3.5 km/h, got ${creepKmh.toFixed(2)} km/h`)
+assert.ok(creepKmh >= 5.0 && creepKmh <= 6.5, `expected brisk straight B1 creep ~5.8-6.0 km/h, got ${creepKmh.toFixed(2)} km/h`)
+// While steering hard in turns, creep naturally eases to ~4-5 km/h!
+state.steeringInput = 1
+for (let i = 0; i < 240; i++) physics.update(1 / 60, state)
+const turnCreepKmh = state.speed * 3.6
+assert.ok(turnCreepKmh >= 3.8 && turnCreepKmh <= 5.2, `expected turning B1 creep ~4-5 km/h, got ${turnCreepKmh.toFixed(2)} km/h`)
+state.steeringInput = 0
 
 state.driveDemand = 1
 for (let i = 0; i < 360; i++) physics.update(1 / 60, state)
@@ -105,10 +111,10 @@ assert.ok(sCurveControlPoints.length >= 6, 'clean 2-bend S-curve spline points s
 assert.ok(examStopLines.every(sl => sl.width >= 6.8), 'all exam stop lines must span full road width')
 assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10B exit traffic signal stop line must exist')
 assert.equal(smoothHillY(10), 0)
-assert.equal(smoothHillY(-10), 1.5)
+assert.equal(smoothHillY(-10), 1.8)
 assert.equal(smoothHillY(-30), 0)
-// Exact 10.0% grade (1m rise per 10m horizontal ≈ 5.71°) along the ramp climb!
-assert.ok(Math.abs((smoothHillY(1.5) - smoothHillY(2.5)) - 0.10) < 1e-6, 'Hill ramp grade must be exactly 10.0% (~5.71°)')
+// Exact 12.0% grade (10% QCVN + 2% laptop margin ≈ 6.84°) along the 15m ramp climb -> 1.80m crest!
+assert.ok(Math.abs((smoothHillY(1.5) - smoothHillY(2.5)) - 0.12) < 1e-6, 'Hill ramp grade must be exactly 12.0% (~6.84°)')
 assert.equal(isInSpeedChangeZone(-71, 0), true)
 assert.equal(isInSpeedChangeZone(-57, 0), false)
 assert.equal(isInSpeedChangeZone(58, 0), false)
@@ -295,8 +301,8 @@ for (let i = 0; i < sEdges.left.length - 1; i++) {
   addCurbCollider(sEdges.left[i][0], sEdges.left[i][1], sEdges.left[i + 1][0], sEdges.left[i + 1][1])
   addCurbCollider(sEdges.right[i][0], sEdges.right[i][1], sEdges.right[i + 1][0], sEdges.right[i + 1][1])
 }
-addIslandBox(-29.0, 13.4, 46.0, 12.2)
-addIslandBox(-48.0, 29.2, 7.6, 18.8)
+addIslandBox(-32.25, 13.4, 52.5, 12.2)
+addIslandBox(-51.35, 29.2, 14.3, 18.8)
 addIslandBox(-27.8, 29.2, 6.2, 18.8)
 addIslandBox(-8.6, 29.2, 5.6, 18.8)
 
@@ -339,7 +345,7 @@ for (let step = 0; step < 60 * 500; step++) {
   demoScorer.update(1 / 60, pos, euler.y, demoCar, signalPhase, bay)
   if (!demoDriver.active) break
 }
-assert.ok(peakHillY >= 1.38 && peakHillY <= 1.85, `Corolla must climb the 1.50m (10%) hill cleanly from a dead stop, peak y=${peakHillY.toFixed(2)}m`)
+assert.ok(peakHillY >= 1.68 && peakHillY <= 2.05, `Corolla must climb the 1.80m (12%) hill cleanly from a dead stop, peak y=${peakHillY.toFixed(2)}m`)
 assert.equal(demoScorer.emergencyPhase, 'done', `Auto-Demo must trigger & cleanly pass Emergency Stop (Hazard), got ${demoScorer.emergencyPhase}`)
 assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoScorer.status} (${demoScorer.score}, deductions=${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score} (${JSON.stringify(demoScorer.deductions)})`)

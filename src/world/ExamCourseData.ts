@@ -139,9 +139,9 @@ export const examBounds = { minX: -88, maxX: 74, minZ: -58, maxZ: 64 }
 export const B_PILLAR_STOP_LEAD = 2.45
 
 /**
- * Authentic QCVN Bài 3 (Dốc Đề-pa) elevation profile along East straight x = +58:
- * - Exact 10.0% grade (1m vertical rise per 10m horizontal ≈ 5.71° angle)
- * - 15m climb (z = +10.0 -> -5.5 with 0.5m smooth C1 entry/crest fillets) -> exact 1.50m flat crest (-5.5 -> -13.5)
+ * Calibrated Bài 3 (Dốc Đề-pa) elevation profile along East straight x = +58:
+ * - Exact 12.0% grade (10% QCVN + 2% laptop-practice margin ≈ 6.84° angle)
+ * - 15m climb (z = +10.0 -> -5.5 with 0.5m smooth C1 entry/crest fillets) -> exact 1.80m flat crest (-5.5 -> -13.5)
  * - Symmetric 15m descent (-13.5 -> -29.0) back to y = 0.
  */
 export function smoothHillY(z: number): number {
@@ -149,27 +149,27 @@ export function smoothHillY(z: number): number {
   // Climb (z: +10.0 -> -5.5)
   if (z > 9.5) {
     const s = 10 - z
-    return 0.1 * s * s
+    return 0.12 * s * s
   }
   if (z >= -5.0) {
-    return 0.025 + 0.1 * (9.5 - z)
+    return 0.03 + 0.12 * (9.5 - z)
   }
   if (z > -5.5) {
     const s = z + 5.5
-    return 1.5 - 0.1 * s * s
+    return 1.8 - 0.12 * s * s
   }
-  // Flat 8m crest at 1.50m
-  if (z >= -13.5) return 1.5
+  // Flat 8m crest at 1.80m
+  if (z >= -13.5) return 1.8
   // Descent (z: -13.5 -> -29.0)
   if (z > -14.0) {
     const s = -13.5 - z
-    return 1.5 - 0.1 * s * s
+    return 1.8 - 0.12 * s * s
   }
   if (z >= -28.5) {
-    return 1.475 - 0.1 * (-14.0 - z)
+    return 1.77 - 0.12 * (-14.0 - z)
   }
   const s = z + 29.0
-  return 0.1 * s * s
+  return 0.12 * s * s
 }
 
 /**
@@ -443,10 +443,10 @@ export const examGrassIslands: readonly GrassIslandSpec[] = [
   { cx: 45.7, cz: -4.15, w: 14.6, d: 33.5 },
   { cx: 35.0, cz: 8.4, w: 6.4, d: 8.4 },
   // 2. Top-Left Bài 6B (true letter "S") uses two seamless extruded grass polygons hugging S_CURVE_BLOCK (no boxy islands!)
-  // 3. Lightweight Bottom-Left islands framing the 2 flipped South-opening vertical courts
-  //    (West & South opposing lanes use crisp double yellow dividers — zero heavy grass divider islands!)
-  { cx: -29.0, cz: 13.4, w: 46.0, d: 12.2 },
-  { cx: -48.0, cz: 29.2, w: 7.6, d: 18.8 },
+  // 3. Compact Bottom-Left islands framing the 2 flipped South-opening vertical courts
+  //    West edge extended to x = -58.5 so inner West exit road is a crisp SINGLE lane (x ∈ [-64.3, -58.5], 5.8m wide)!
+  { cx: -32.25, cz: 13.4, w: 52.5, d: 12.2 },
+  { cx: -51.35, cz: 29.2, w: 14.3, d: 18.8 },
   { cx: -27.8, cz: 29.2, w: 6.2, d: 18.8 },
   { cx: -8.6, cz: 29.2, w: 5.6, d: 18.8 },
   // 4. South-Center medians framing Bài 10B & Bài 11 Finish

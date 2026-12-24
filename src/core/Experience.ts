@@ -991,6 +991,16 @@ export class Experience {
         snapshot,
         this.examDemo?.active ?? false,
       )
+      const dMode = snapshot?.status === 'running'
+        ? (snapshot.emergencyPhase === 'alarm' || snapshot.emergencyPhase === 'holding'
+          ? 'alarm'
+          : snapshot.emergencyWarn
+            ? 'warn'
+            : 'off')
+        : 'off'
+      this.overlay.setEmergencyDLamp(dMode)
+    } else {
+      this.overlay.setEmergencyDLamp('off')
     }
 
     if (this.cameras && this.inspector) this.inspector.setCamera(this.cameras.camera)

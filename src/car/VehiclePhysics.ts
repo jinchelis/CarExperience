@@ -189,22 +189,27 @@ export class VehiclePhysics {
     // Compute propulsion force: Creep + Throttle (handles 10% Đề-pa hill cleanly while staying calm on flat!)
     let engineForce = 0
     if (canPropel) {
-      // Target creep speed: B1 creeps smoothly at ~3.5 km/h forward / ~2.9 km/h reverse.
-      // B2 creeps proportionally to clutch bite engagement (allowing ultra-slow 1.5–3.4 km/h half-clutch control!).
-      const baseCreepSpeed = s.gear === 'R' ? 0.80 : 0.96
+      // Target creep speed: B1 creeps briskly at ~6 km/h straight when released, easing naturally to 4–5 km/h while steering/turning!
+      // B2 creeps proportionally to clutch bite engagement (allowing smooth 2–5 km/h half-clutch control!).
+      const steerDamp = 1 - 0.26 * Math.min(1, Math.abs(this.steering))
+      const baseCreepSpeed = s.gear === 'R' ? 0.95 : 1.66 * steerDamp
       const targetCreep = baseCreepSpeed * (s.transmission === 'B1' ? 1 : Math.min(1, clutchEngage * 1.15))
       const brakeAtten = Math.max(0, 1 - s.brake * 1.6)
 
-      // Smooth proportional controller for creep (strong low-speed torque for steep 13%+ Đề-pa hill without surging on flat!)
+      // Smooth proportional controller for creep (strong low-speed torque for 12% Đề-pa hill without surging on flat!)
       const creepError = Math.max(0, targetCreep - signedSpeed)
-      const creepForce = Math.min(c.engineForce * 0.85, creepError * c.engineForce * 1.45) * brakeAtten * clutchEngage
+      const creepForce = Math.min(c.engineForce * 0.88, creepError * c.engineForce * 1.45) * brakeAtten * clutchEngage
 
-      // Driver throttle force on top of creep: smooth (0.62) in normal stations (climbs 2.15m hill cleanly!), brisk (0.95) in Bài 9!
+      // Driver throttle force on top of creep: smooth (0.62) in normal stations (climbs 12% hill cleanly!), brisk (0.95) in Bài 9!
       const throttleScale = Math.max(0, 1 - Math.max(0, signedSpeed) / speedLimit)
       const throttleGain = s.speedLimitKmh > 20 ? 0.95 : 0.62
       const throttleForce = rawThrottle * c.engineForce * throttleGain * throttleScale * clutchEngage
 
       engineForce = (creepForce + throttleForce) * dirSign
+      // Gentle natural cornering scrub / engine braking when off-throttle above creep target (4-5 km/h in turns!)
+      if (rawThrottle < 0.02 && signedSpeed > targetCreep + 0.06 && Math.abs(this.steering) > 0.15) {
+        engineForce = -Math.min(320, (signedSpeed - targetCreep) * 520) * dirSign
+      }
       // Gentle engine braking if exceeding speed limit
       if (signedSpeed > speedLimit + 0.12) engineForce = -480 * dirSign
     }

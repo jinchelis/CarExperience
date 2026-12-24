@@ -111,6 +111,7 @@ export class Overlay {
   // Bottom-left automotive cluster
   private readonly speedValue: HTMLElement
   private readonly gearBadge: HTMLElement
+  private readonly hudDLamp: HTMLElement
   private readonly rpmFill: HTMLElement
   private readonly rpmText: HTMLElement
   private readonly engineBtn: HTMLButtonElement
@@ -321,6 +322,7 @@ export class Overlay {
               <div class="speed-row">
                 <span class="speed-value">0</span>
                 <span class="speed-unit">km/h</span>
+                <span class="hud-d-lamp" hidden title="Đèn D báo Tình huống khẩn cấp (Hazard H)">D</span>
                 <span class="gear-badge">OFF</span>
               </div>
               <div class="rpm-bar" aria-hidden="true"><div class="rpm-fill"></div></div>
@@ -634,6 +636,7 @@ export class Overlay {
 
     this.speedValue = container.querySelector('.speed-value')!
     this.gearBadge = container.querySelector('.gear-badge')!
+    this.hudDLamp = container.querySelector('.hud-d-lamp')!
     this.rpmFill = container.querySelector('.rpm-fill')!
     this.rpmText = container.querySelector('.rpm-text')!
     this.engineBtn = container.querySelector('.ignition-btn')!
@@ -1035,6 +1038,15 @@ export class Overlay {
       const active = String(id === track)
       if (btn.getAttribute('aria-pressed') !== active) btn.setAttribute('aria-pressed', active)
       btn.dataset.playing = String(playing && id === track)
+    }
+  }
+
+  /** Flashes the authentic ECOTEK "D" emergency-stop lamp right inside the bottom-left speedometer cluster! */
+  setEmergencyDLamp(mode: 'off' | 'warn' | 'alarm') {
+    const show = mode !== 'off'
+    if (this.hudDLamp.hidden === show) this.hudDLamp.hidden = !show
+    if (show && this.hudDLamp.dataset.mode !== mode) {
+      this.hudDLamp.dataset.mode = mode
     }
   }
 

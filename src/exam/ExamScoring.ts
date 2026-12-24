@@ -44,6 +44,8 @@ export interface ExamSnapshot {
   failReasonEn: string
   emergencyPhase: EmergencyPhase
   emergencyCountdown: number
+  /** True when approaching the active D emergency spot (authentic ECOTEK dashboard D-lamp pre-blink!). */
+  emergencyWarn: boolean
   waitingForTraffic: boolean
 }
 
@@ -145,6 +147,7 @@ export class ExamScoring {
   activeEmergencySpotId: EmergencySpotId = 'D2'
   emergencyPhase: EmergencyPhase = 'idle'
   emergencyTimer = 0
+  emergencyWarn = false
   waitingForTraffic = false
 
   constructor(voice?: ExamVoiceOutput) {
@@ -294,6 +297,7 @@ export class ExamScoring {
     this.activeEmergencySpotId = this.pickRandomEmergencySpot()
     this.emergencyPhase = 'idle'
     this.emergencyTimer = 0
+    this.emergencyWarn = false
     this.waitingForTraffic = false
   }
 
@@ -317,6 +321,7 @@ export class ExamScoring {
       failReasonEn: this.failReasonEn,
       emergencyPhase: this.emergencyPhase,
       emergencyCountdown,
+      emergencyWarn: this.emergencyWarn,
       waitingForTraffic: this.waitingForTraffic,
     }
   }
@@ -502,21 +507,22 @@ export class ExamScoring {
 
     // 0. Official 3 Vietnam Emergency-Stop Spots ("3 Điểm D1–D3 · Tình huống khẩn cấp — Hazard H"):
     // Randomly fires AT MOST ONCE per exam run at the chosen spot (D1, D2, or D3); later D spots never fire again!
+    this.emergencyWarn = false
     if (this.emergencyPhase === 'idle') {
       const spot = examEmergencySpots.find(s => s.id === this.activeEmergencySpotId)
-      if (
-        spot &&
-        this.completed.has(spot.requires) &&
-        x >= spot.minX &&
-        x <= spot.maxX &&
-        z >= spot.minZ &&
-        z <= spot.maxZ
-      ) {
-        this.emergencyPhase = 'alarm'
-        this.emergencyTimer = 0
-        this.lastEventVi = `⚠️ TÌNH HUỐNG KHẨN CẤP (${spot.id})! Dừng xe & bật Hazard (H) trong 3.5 giây!`
-        this.lastEventEn = `⚠️ EMERGENCY (${spot.id})! Stop & activate Hazards (H) within 3.5s!`
-        this.voice?.playEmergencySiren?.()
+      if (spot && this.completed.has(spot.requires)) {
+        const distToSpot = Math.hypot(x - spot.x, z - spot.z)
+        if (distToSpot <= 13.0) {
+          this.emergencyWarn = true
+        }
+        if (x >= spot.minX && x <= spot.maxX && z >= spot.minZ && z <= spot.maxZ) {
+          this.emergencyPhase = 'alarm'
+          this.emergencyTimer = 0
+          this.emergencyWarn = false
+          this.lastEventVi = `⚠️ TÌNH HUỐNG KHẨN CẤP (${spot.id})! Dừng xe & bật Hazard (H) trong 3.5 giây!`
+          this.lastEventEn = `⚠️ EMERGENCY (${spot.id})! Stop & activate Hazards (H) within 3.5s!`
+          this.voice?.playEmergencySiren?.()
+        }
       }
     } else if (this.emergencyPhase === 'alarm') {
       this.emergencyTimer += dt

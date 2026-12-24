@@ -56,7 +56,7 @@ const labels = {
     bayBack: 'Sau',
     bayAngle: 'Lệch',
     tipTitle: 'Điểm canh',
-    b1Hint: 'B1 · Tự bò ~3.5 km/h',
+    b1Hint: 'B1 · Tự bò 4–6 km/h',
     b2Hint: 'B2 · Đỡ côn + Phanh tay',
     examStart: 'Thi Thật',
     examRetry: 'Thi Lại',

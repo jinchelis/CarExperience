@@ -234,10 +234,10 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     { x: -15.1, z: 36.5, speedKmh: 8 },
     { x: -15.1, z: 29.6, speedKmh: 7, zone: 'vertical-parking', holdSec: 2.2 },
     { x: -15.1, z: 38.4, speedKmh: 8 },
-    { x: -54.5, z: 41.2, speedKmh: 12 },
-    { x: -58.0, z: 36.5, speedKmh: 9 },
-    { x: -58.0, z: 7.5, speedKmh: 13 },
-    { x: -52.0, z: 4.2, speedKmh: 11 },
+    { x: -57.5, z: 41.2, speedKmh: 11 },
+    { x: -61.2, z: 36.5, speedKmh: 8.5 },
+    { x: -61.2, z: 7.5, speedKmh: 12 },
+    { x: -55.5, z: 4.2, speedKmh: 10 },
     // Crossroads 5 West arm with LEFT turn signal -> TURN LEFT Northbound -> Bài 8 Railway!
     { x: -9.2, z: 4.2, speedKmh: 10, signal: 'left', waitRedLight: true },
     { x: -1.5, z: 4.2, speedKmh: 9, signal: 'left' },
@@ -585,7 +585,7 @@ export class ExamTrafficCars {
         const odz = otherKin.z - car.pos.z
         const fwd = odx * Math.sin(car.yaw) + odz * Math.cos(car.yaw)
         const lat = Math.abs(-odx * Math.cos(car.yaw) + odz * Math.sin(car.yaw))
-        if (fwd > 0.3 && fwd < 4.8 && lat < 1.9) {
+        if (fwd > 0.3 && fwd < 6.6 && lat < 2.1) {
           hardBlockedNose = true
           yieldedToVehicle = true
           return

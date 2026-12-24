@@ -1708,6 +1708,28 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   animation: emergencyPulse 0.45s ease-in-out infinite alternate;
 }
 .exam-d-flag[hidden] { display: none; }
+.hud-d-lamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: #e11d24;
+  box-shadow: 0 0 12px rgba(225, 29, 36, 0.78);
+  animation: emergencyPulse 0.36s ease-in-out infinite alternate;
+}
+.hud-d-lamp[data-mode="warn"] {
+  background: #d97706;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.72);
+  animation-duration: 0.55s;
+}
+.hud-d-lamp[hidden] { display: none; }
 .exam-score-timer {
   font-family: var(--font-mono);
   font-size: 10px;

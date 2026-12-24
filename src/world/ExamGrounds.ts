@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, Shape, SRGBColorSpace, Vector3, type Material } from 'three'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import type { GraphicsProfile } from '../core/GraphicsSettings.ts'
-import { B_PILLAR_STOP_LEAD, buildSCurveEdges, examBounds, examEmergencySpots, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, S_CURVE_BLOCK, S_CURVE_HALF_WIDTH, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
+import { B_PILLAR_STOP_LEAD, buildSCurveEdges, examBounds, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, S_CURVE_BLOCK, S_CURVE_HALF_WIDTH, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
 
 export type TrafficSignalPhase = 'G' | 'Y' | 'R'
 
@@ -472,15 +472,13 @@ export class ExamGrounds {
     this.addDashedLaneDivider(56, -44, -69, -44)
     this.addLine(54, -40.1, -67, -40.1, 0.12, this.materials.yellow)
 
-    // Wide West 2-way road (x ∈ [-75.5, -52.0]):
-    // SOLID DOUBLE YELLOW DIVIDER (x = -64.3) separating outer Bài 9 (x=-71 Southbound) & inner Bài 7 exit (x=-58 Northbound) — zero heavy grass divider!
+    // West 2-way road: SOLID DOUBLE YELLOW DIVIDER (x = -64.3) separating outer Bài 9 (x=-71 Southbound) & crisp SINGLE-LANE inner Bài 7 exit (x=-61.2 Northbound, x ∈ [-64.3, -58.5])!
     this.addLine(-64.15, -39.5, -64.15, 43.8, 0.18, this.materials.yellow, 0.017)
     this.addLine(-64.45, -39.5, -64.45, 43.8, 0.18, this.materials.yellow, 0.017)
     this.addDashedLaneDivider(-71.0, -40, -71.0, 40)
-    this.addDashedLaneDivider(-58.0, 38, -58.0, 4.2)
-    this.addGroundLetter('↱', -58.0, 40.8, 2.8, Math.PI / 2)
-    this.addGroundLetter('↱', -58.0, 4.2, 2.8, Math.PI)
-    this.addRoadStencil('RA NGÃ TƯ', -58.0, 22.0, 4.8, 1.5, Math.PI / 2)
+    this.addGroundLetter('↱', -61.2, 40.8, 2.6, Math.PI / 2)
+    this.addGroundLetter('↱', -61.2, 4.2, 2.6, Math.PI)
+    this.addRoadStencil('RA NGÃ TƯ', -61.2, 22.0, 4.4, 1.4, Math.PI / 2)
 
     // Wide South 2-way road (z ∈ [38.6, 49.4]):
     // SOLID DOUBLE YELLOW DIVIDER (z = 43.8) separating North lane (z=41.2 Westbound Bài 7 entry/exit) & South lane (z=46.6 Eastbound Bài 9->10B)!
@@ -495,8 +493,7 @@ export class ExamGrounds {
     this.addDashedLaneDivider(0, 40, 0, 8.0)
     this.addDashedLaneDivider(0, -4.0, 0, -40)
 
-    // Central East-West 2-lane axis through Crossroads 5 (z = +2: Westbound z=-2/0.2, Eastbound Bài 7->5 z=+4.2!)
-    this.addDashedLaneDivider(-56, 2, -6.0, 2)
+    // Central East-West axis through Crossroads 5 (z = +2): West arm uses continuous SOLID YELLOW divider all the way to x = -58.5!
     this.addDashedLaneDivider(6.0, 2, 22, 2)
 
     // Bài 10B Northbound lane (shifted rightward to x = +12.2!) & Bài 11 Finish straight (shifted rightward to x = +28.5!)
@@ -595,7 +592,7 @@ export class ExamGrounds {
     this.addPole(xCenter - (halfW + 0.35), yellowY, yellowZ, 1.5, true)
     this.addBox([xCenter - (halfW + 0.15), yellowY + 0.22, yellowZ], [0.28, 0.22, 0.42], this.materials.curbBlack)
     this.addPole(xCenter + (halfW + 0.35), yellowY, yellowZ, 1.5, true)
-    this.makeSignBoard('STOP · DỐC 10%', 'CỘT B NGANG CỌC TRÁI & VẠCH VÀNG', '#c83228', '#ffffff', 2.8, 1.1, [xCenter + halfW + 1.15, yellowY + 2.3, yellowZ], Math.PI)
+    this.makeSignBoard('STOP · DỐC 12%', 'CỘT B NGANG CỌC TRÁI & VẠCH VÀNG', '#c83228', '#ffffff', 2.8, 1.1, [xCenter + halfW + 1.15, yellowY + 2.3, yellowZ], Math.PI)
   }
 
   /**
@@ -1041,9 +1038,9 @@ export class ExamGrounds {
     this.addLine(-3.5, -5.6, -2.3, -5.6, 0.14, this.materials.yellow, 0.017)
     this.addLine(-1.4, -5.6, -0.3, -5.6, 0.14, this.materials.yellow, 0.017)
 
-    // West approach (Eastbound from Bài 7 exit -> RẼ TRÁI Northbound! South lane z ∈ [+2.0, +6.2], stop bar at x = -5.8)
+    // West approach (Eastbound from Bài 7 exit -> RẼ TRÁI Northbound! Continuous SOLID YELLOW divider all the way to x = -58.5!)
     this.addBox([-5.8, 0.015, 4.1], [0.34, 0.014, 4.0], this.materials.white)
-    this.addLine(-5.8, 2.0, -16.0, 2.0, 0.18, this.materials.yellow, 0.017)
+    this.addLine(-5.8, 2.0, -58.5, 2.0, 0.18, this.materials.yellow, 0.017)
     this.addLine(-7.6, 2.3, -7.6, 3.4, 0.14, this.materials.yellow, 0.017)
     this.addLine(-7.6, 4.6, -7.6, 5.8, 0.14, this.materials.yellow, 0.017)
     // Painted white LEFT-TURN ground arrow + yellow curved left-turn dashed guide inside the intersection!
@@ -1156,20 +1153,9 @@ export class ExamGrounds {
     makeStackedRoadSign(16.6, 8.5, 0, '↱')
     addJunctionStopSign(16.6, 10.6, 0, '↗ XI-NHAN PHẢI', 'NGÃ TƯ CUỐI -> KẾT THÚC')
 
-    // Authentic Vietnam Emergency-Stop ("Điểm D") road markers & roadside D warning posts (D1..D4)
-    for (const spot of examEmergencySpots) {
-      // Bold yellow border box + painted "D" letter on the asphalt so students recognize every emergency zone
-      this.addLine(spot.x - 1.6, spot.z - 1.6, spot.x + 1.6, spot.z - 1.6, 0.12, this.materials.yellow, 0.017)
-      this.addLine(spot.x - 1.6, spot.z + 1.6, spot.x + 1.6, spot.z + 1.6, 0.12, this.materials.yellow, 0.017)
-      this.addGroundLetter(spot.id, spot.x, spot.z, 2.5, spot.yaw)
-      // Yellow-black striped roadside D post + warning mini-sign
-      this.addCyl([spot.postX, 0.45, spot.postZ], 0.05, 0.9, this.materials.yellow, true)
-      this.addCyl([spot.postX, 1.25, spot.postZ], 0.05, 0.7, this.materials.curbBlack, true)
-      this.makeSignBoard(`⚠ ${spot.id}`, 'KHẨN CẤP (H)', '#f4c430', '#141820', 1.15, 0.72, [spot.postX, 1.95, spot.postZ], spot.yaw)
-    }
-
-    // Guide sign at SW corner of Bài 7 exit pointing North up the inner West lane (right of double yellow line)!
-    addJunctionStopSign(-53.2, 38.0, Math.PI / 2, '↱ RA NGÃ TƯ', 'LÊN CÁNH TÂY RẼ TRÁI')
+    // Guide sign tucked cleanly INSIDE the SW grass island (x = -57.0, 1.5m inside the -58.5 curb — never poking into the lane!)
+    // Note: No roadside D emergency spoilers on the map — authentic ECOTEK flashing "D" lives inside the speedometer HUD!
+    addJunctionStopSign(-57.0, 37.2, Math.PI / 2, '↱ RA NGÃ TƯ', 'LÊN CÁNH TÂY RẼ TRÁI')
 
     const red = new MeshStandardMaterial({ color: 0x3b1111, emissive: 0xff2b20, emissiveIntensity: 0 })
     const yellow = new MeshStandardMaterial({ color: 0x3b3111, emissive: 0xffc820, emissiveIntensity: 0 })

@@ -41,23 +41,23 @@ export class LiveMirrors {
       if (leftGeo) {
         this.addUnit('left', leftGeo, {
           camPos: new Vector3(1.06, 0.96, 0.56),
-          // Pre-angled like a real Vietnam driving-school Vios: shows rear flank, rear tire track & road line by default!
-          baseLook: new Vector3(0.86, 0.22, -2.55),
-          // Extra-steep downward glance focusing tightly on rear tire contact patch & bay sensor line
-          dipLook: new Vector3(0.84, 0.04, -1.45),
-          fov: 62,
+          // Normal un-dipped highway driving angle: level rear view along side body & horizon!
+          baseLook: new Vector3(1.22, 0.92, -12.0),
+          // Dipped ("Cụp gương"): tilts sharply down onto rear wheel contact patch, yellow/black bay lines & vivid red corner poles!
+          dipLook: new Vector3(0.84, 0.02, -1.75),
+          fov: 48,
           aspect: 0.211 / 0.126,
-          res: [192, 118],
+          res: [512, 320],
         })
       }
       if (rightGeo) {
         this.addUnit('right', rightGeo, {
           camPos: new Vector3(-1.06, 0.96, 0.56),
-          baseLook: new Vector3(-0.86, 0.22, -2.55),
-          dipLook: new Vector3(-0.84, 0.04, -1.45),
-          fov: 62,
+          baseLook: new Vector3(-1.22, 0.92, -12.0),
+          dipLook: new Vector3(-0.84, 0.02, -1.75),
+          fov: 48,
           aspect: 0.211 / 0.126,
-          res: [192, 118],
+          res: [512, 320],
         })
       }
       bodyMirror.visible = false
@@ -68,11 +68,11 @@ export class LiveMirrors {
       if (centerGeo) {
         this.addUnit('center', centerGeo, {
           camPos: new Vector3(0, 1.13, -1.55),
-          baseLook: new Vector3(0, 0.92, -14),
-          dipLook: new Vector3(0, 0.52, -9),
+          baseLook: new Vector3(0, 0.95, -15),
+          dipLook: new Vector3(0, 0.55, -9),
           fov: 40,
           aspect: 0.223 / 0.056,
-          res: [224, 64],
+          res: [384, 108],
         })
       }
       interiorMirror.visible = false

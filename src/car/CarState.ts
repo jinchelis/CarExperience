@@ -74,6 +74,15 @@ export class CarState {
     this.manualIndicator = active ? undefined : side
     this.blinkElapsed = 0
   }
+  get manualIndicatorSide(): IndicatorSide | undefined {
+    return this.hazardLights ? undefined : this.manualIndicator
+  }
+  clearManualIndicator = () => {
+    if (this.manualIndicator !== undefined) {
+      this.manualIndicator = undefined
+      this.blinkElapsed = 0
+    }
+  }
   toggleHazards = () => { this.hazardLights = !this.hazardLights; this.manualIndicator = undefined; this.blinkElapsed = 0 }
   setCruiseIndicator(side?: IndicatorSide) {
     const previous = this.indicator

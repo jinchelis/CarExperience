@@ -189,10 +189,10 @@ export class VehiclePhysics {
     // Compute propulsion force: Creep + Throttle (handles 10% Đề-pa hill cleanly while staying calm on flat!)
     let engineForce = 0
     if (canPropel) {
-      // Target creep speed: B1 creeps briskly at ~6 km/h straight when released, easing naturally to 4–5 km/h while steering/turning!
-      // B2 creeps proportionally to clutch bite engagement (allowing smooth 2–5 km/h half-clutch control!).
-      const steerDamp = 1 - 0.26 * Math.min(1, Math.abs(this.steering))
-      const baseCreepSpeed = s.gear === 'R' ? 0.95 : 1.66 * steerDamp
+      // Target creep speed: B1 creeps calmly at ~3.8 km/h straight (3.4–3.6 km/h in turns) so learners can feather throttle smoothly!
+      // B2 creeps proportionally to clutch bite engagement (allowing smooth 2–4 km/h half-clutch control!).
+      const steerDamp = 1 - 0.14 * Math.min(1, Math.abs(this.steering))
+      const baseCreepSpeed = s.gear === 'R' ? 0.88 : 1.07 * steerDamp
       const targetCreep = baseCreepSpeed * (s.transmission === 'B1' ? 1 : Math.min(1, clutchEngage * 1.15))
       const brakeAtten = Math.max(0, 1 - s.brake * 1.6)
 

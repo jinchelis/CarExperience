@@ -181,7 +181,7 @@ export function smoothHillY(z: number): number {
  * - East exit straight stem: (-27.5, -34.6) -> (-8.5, -34.6) heading East (+X) -> turns RIGHT onto x = -2.2 to Bài 5!
  */
 export const S_CURVE_BLOCK = { minX: -43.0, maxX: -8.5, minZ: -38.5, maxZ: -7.5 } as const
-export const S_CURVE_HALF_WIDTH = 2.05
+export const S_CURVE_HALF_WIDTH = 2.30
 
 export const sCurveControlPoints: readonly [number, number][] = (() => {
   const pts: [number, number][] = []
@@ -254,7 +254,7 @@ export const examStations: readonly ExamStation[] = [
     number: 2,
     nameVi: '2. Nhường người đi bộ',
     nameEn: '2. Pedestrian Yield',
-    tipVi: 'Chuẩn sân Thăng Bình: Giữ Z (góc 90° vuông góc) canh cột B & vai NGANG CỌC ĐỎ-TRẮNG / VẠCH ĐEN-TRẮNG BÊN TRÁI (hoặc ngó góc gương trái trùng vạch trắng phía trước)!',
+    tipVi: 'Chuẩn QCVN: Giữ Z (góc 90° vuông góc) canh cột B & vai NGANG CỌC ĐỎ-TRẮNG / VẠCH ĐEN-TRẮNG BÊN TRÁI (hoặc ngó góc gương trái trùng vạch trắng phía trước)!',
     tipEn: 'Hold Z (exact 90° left) to align your B-pillar directly with the LEFT red-white pole & yellow line (or left mirror corner over the white line)!',
     spawn: { x: 59.8, y: 0.05, z: 30.0, yaw: Math.PI },
   },
@@ -292,8 +292,8 @@ export const examStations: readonly ExamStation[] = [
     number: 6,
     nameVi: '6. Đường vòng quanh co (6B)',
     nameEn: '6. S-Curve Alley (6B)',
-    tipVi: 'Tới chữ B to ngoài đường nhựa → bo phải qua vạch vàng vào chữ S (Hậu Giang), tiến bám lưng chậm ~5 km/h rồi bo phải ra thẳng đèn đỏ!',
-    tipEn: 'Follow the open road to the painted B marker, turn RIGHT across the yellow line into S-curve 6B, then turn RIGHT straight to the traffic light!',
+    tipVi: 'Tới chữ B to ngoài đường nhựa → đi chậm vừa tới chữ B chỗ gương thì đánh hết lái phải tiến vào chữ S, bám lưng chậm ~4 km/h rồi bo phải ra thẳng đèn đỏ!',
+    tipEn: 'Follow the open road to the painted B marker, slow down & turn full RIGHT into S-curve 6B, hug the outer arc slowly then turn RIGHT to the traffic light!',
     spawn: { x: -32.0, y: 0.05, z: -2.5, yaw: -Math.PI / 2 },
     featured: true,
   },
@@ -312,7 +312,7 @@ export const examStations: readonly ExamStation[] = [
     number: 8,
     nameVi: '8. Tạm dừng đường sắt',
     nameEn: '8. Railway Crossing',
-    tipVi: 'Chuẩn sân Thăng Bình: Giữ Z (90° trái) canh cột B & vai NGANG CỌC TRÁI & VẠCH ĐEN-TRẮNG / VẠCH VÀNG (gương trái trùng vạch trắng) → cản trước dừng cách ray > 5m!',
+    tipVi: 'Chuẩn QCVN: Giữ Z (90° trái) canh cột B & vai NGANG CỌC TRÁI & VẠCH ĐEN-TRẮNG / VẠCH VÀNG (gương trái trùng vạch trắng) → cản trước dừng cách ray > 5m!',
     tipEn: 'Hold Z (exact 90° left) to align B-pillar directly with the LEFT pole & yellow line — front bumper stops > 5m clear of rails!',
     spawn: { x: -6.0, y: 0.05, z: -45.5, yaw: -Math.PI / 2 },
   },
@@ -449,9 +449,9 @@ export const examGrassIslands: readonly GrassIslandSpec[] = [
   { cx: -51.35, cz: 29.2, w: 14.3, d: 18.8 },
   { cx: -27.8, cz: 29.2, w: 6.2, d: 18.8 },
   { cx: -8.6, cz: 29.2, w: 5.6, d: 18.8 },
-  // 4. South-Center medians framing Bài 10B & Bài 11 Finish
+  // 4. South-Center medians framing Bài 10B & Bài 11 Finish (median x=18.9 extended North to z=9.0 to house final intersection signal cleanly!)
   { cx: 5.7, cz: 24.9, w: 2.2, d: 28.2 },
-  { cx: 18.9, cz: 26.2, w: 3.0, d: 25.4 },
+  { cx: 18.9, cz: 23.95, w: 3.0, d: 29.9 },
   { cx: 21.8, cz: 16.0, w: 2.6, d: 5.0 },
   { cx: 21.8, cz: 32.2, w: 2.6, d: 13.4 },
 ]
@@ -541,9 +541,9 @@ export const zTurnSensorSegments2D: readonly Segment2D[] = [
   [34.18, -16.88, 34.18, -6.0],
 ]
 
-/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 6B true letter "S" (±1.85m inner pipes). */
+/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 6B widened true letter "S" (±2.08m inner pipes). */
 export const sCurveSensorSegments2D: readonly Segment2D[] = (() => {
-  const { left, right } = buildSCurveEdges(1.85)
+  const { left, right } = buildSCurveEdges(2.08)
   const segs: Segment2D[] = []
   for (let i = 0; i < left.length - 1; i++) {
     const l0 = left[i]!, l1 = left[i + 1]!
@@ -621,7 +621,13 @@ export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperRe
   while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2
   const angleErrorDeg = Math.round(Math.abs(deltaYaw) * 180 / Math.PI)
 
-  const fullyInside = leftCm >= 0 && rightCm >= 0 && backCm >= 0 && frontCm >= 0 && angleErrorDeg <= 8
+  // Authentic QCVN bay acceptance:
+  // - Vertical bay: all 4 corners inside inner yellow/black bounds + rear wheels past twin yellow acceptance lines (<= 8°).
+  // - Parallel bay: MUST cross inside the yellow side & rear acceptance lines (rear wheels past yellow rear sensor bar: backCm <= 132,
+  //   both sides comfortably inside the bay >= 5cm, front >= 5cm, straight <= 7° — never accepts hanging halfway out!).
+  const fullyInside = bestBay.kind === 'parallel'
+    ? leftCm >= 5 && rightCm >= 5 && backCm >= 5 && backCm <= 132 && frontCm >= 5 && angleErrorDeg <= 7
+    : leftCm >= 0 && rightCm >= 0 && backCm >= 0 && frontCm >= 0 && angleErrorDeg <= 8
   return {
     bayId: bestBay.id,
     kind: bestBay.kind,

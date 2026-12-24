@@ -192,7 +192,7 @@ function wrapAngle(a: number): number {
 /**
  * Full authentic 11-Station Vietnam Exam Circuit for AI Training Cars (`XE 02`, `XE 03`, `XE 04`):
  * Every AI car performs the REAL 11 stations (Start with left blinker -> Pedestrian stop -> Hill stop & 2.15m climb
- * -> Bài 4B Đôi đũa & Chữ Z -> Crossroads 5 -> Hậu Giang S-curve -> Bài 7B T-box -> Crossroads 5 left signal
+ * -> Bài 4B Đôi đũa & Chữ Z -> Crossroads 5 -> Bài 6B S-curve -> Bài 7B T-box -> Crossroads 5 left signal
  * -> Bài 8 Railway stop -> Bài 9 Speed change -> Bài 10B Parallel -> Bài 11 Finish right signal -> Admin Hall -> Start!)
  * AND queues politely outside any occupied station just like a real driving exam!
  */
@@ -254,7 +254,7 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     { x: -66.0, z: 46.6, speedKmh: 11 },
     { x: 9.5, z: 46.6, speedKmh: 16 },
     { x: 13.7, z: 39.5, speedKmh: 9 },
-    { x: 13.7, z: 31.5, speedKmh: 7, zone: 'parallel-parking', holdSec: 2.4 },
+    { x: 13.7, z: 31.5, speedKmh: 7, zone: 'parallel-parking', holdSec: 1.2 },
     { x: 12.4, z: 13.0, speedKmh: 10, signal: 'right', waitRedLight: true },
     // Bài 11 Extended Finish straight -> Admin Hall return
     { x: 16.0, z: 7.2, speedKmh: 9, signal: 'right' },
@@ -579,13 +579,32 @@ export class ExamTrafficCars {
       }
       let yieldedToVehicle = false
       let hardBlockedNose = false
+      let hardBlockedByPlayer = false
 
-      const checkOther = (otherKin: VehicleKinematics2D) => {
+      const checkOther = (otherKin: VehicleKinematics2D, isPlayer: boolean, otherIdx: number) => {
         const odx = otherKin.x - car.pos.x
         const odz = otherKin.z - car.pos.z
+        const distOther = Math.hypot(odx, odz)
         const fwd = odx * Math.sin(car.yaw) + odz * Math.cos(car.yaw)
         const lat = Math.abs(-odx * Math.cos(car.yaw) + odz * Math.sin(car.yaw))
-        if (fwd > 0.3 && fwd < 6.6 && lat < 2.1) {
+
+        if (isPlayer) {
+          // ABSOLUTE PLAYER SAFETY SHIELD: NEVER drive into or clip through the player (even head-on or angled)!
+          if ((fwd > -0.6 && fwd < 8.2 && lat < 2.65) || (distOther < 5.4 && fwd > -0.9)) {
+            hardBlockedByPlayer = true
+            hardBlockedNose = true
+            yieldedToVehicle = true
+            return
+          }
+          if (shouldYieldToVehicle(selfKin, otherKin)) {
+            hardBlockedByPlayer = true
+            yieldedToVehicle = true
+          }
+          return
+        }
+
+        // Strict inter-NPC anti-bunching shield: maintain generous separation so AI cars NEVER pile up sideways!
+        if ((fwd > -0.3 && fwd < 8.4 && lat < 2.6) || (distOther < 6.4 && (fwd > -0.3 || i > otherIdx))) {
           hardBlockedNose = true
           yieldedToVehicle = true
           return
@@ -595,7 +614,7 @@ export class ExamTrafficCars {
         }
       }
 
-      checkOther(playerKin)
+      checkOther(playerKin, true, -1)
       for (let j = 0; j < this.agents.length; j++) {
         if (j === i) continue
         const other = this.agents[j]!
@@ -605,20 +624,20 @@ export class ExamTrafficCars {
           yaw: other.yaw,
           speedMs: other.speedMs,
           priorityRank: j + 1,
-        })
+        }, false, j)
       }
 
       if (yieldedToVehicle) {
         car.yieldWaitTimer += dt
-        // Deterministic deadlock breaker: if yielding on green for > 3.2s and nothing is physically blocking our nose, proceed smoothly!
-        if (hardBlockedNose || stoppedForLight || stoppedForZone || car.yieldWaitTimer < 3.2) {
+        // NEVER override player safety shield! Only break non-physical multi-NPC intersection ties after 3.5s.
+        if (hardBlockedByPlayer || hardBlockedNose || stoppedForLight || stoppedForZone || car.yieldWaitTimer < 3.5) {
           desiredSpeed = 0
         }
       } else {
         car.yieldWaitTimer = 0
       }
 
-      const accel = desiredSpeed > car.speedMs ? 1.8 : 4.5
+      const accel = desiredSpeed > car.speedMs ? 1.8 : (hardBlockedByPlayer || hardBlockedNose ? 14.0 : 5.5)
       car.braking = desiredSpeed < car.speedMs - 0.25 || desiredSpeed === 0
       const diff = desiredSpeed - car.speedMs
       car.speedMs += Math.sign(diff) * Math.min(Math.abs(diff), accel * dt)

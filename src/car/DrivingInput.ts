@@ -1,9 +1,62 @@
-import type { CarState, GearPosition } from './CarState.ts'
+import type { CarState, GearPosition, IndicatorSide } from './CarState.ts'
 import type { AutoCruise } from './AutoCruise.ts'
 import { isEditingTarget } from './InputGuards.ts'
 import { TrainingSteering } from './TrainingSteering.ts'
 
 const gearOrder: readonly GearPosition[] = ['P', 'R', 'N', 'D']
+
+/**
+ * Mechanical steering-column turn-signal cancel cam (105°–120° threshold on ±540° lock-to-lock):
+ * - Turning >= 105° (`0.195`) in the active signal direction arms the cam; returning below 45° (`0.083`) auto-cancels!
+ * - Turning >= 110° (`0.204`) in the OPPOSITE direction (or rolling with the wheel still un-straightened in the opposite direction)
+ *   auto-cancels immediately, just like real B1/B2 exam vehicles!
+ */
+export class IndicatorAutoCancel {
+  private trackedSide?: IndicatorSide
+  private armed = false
+  private readonly armNorm = 105 / 540       // ~105° in signal direction
+  private readonly releaseNorm = 45 / 540    // ~45° return toward straight
+  private readonly oppositeNorm = 110 / 540  // ~110° counter-turn auto-cancel
+
+  update(state: CarState) {
+    const side = state.manualIndicatorSide
+    if (!side) {
+      this.trackedSide = undefined
+      this.armed = false
+      return
+    }
+    if (side !== this.trackedSide) {
+      this.trackedSide = side
+      this.armed = false
+    }
+    // Positive steering = left (+1), negative steering = right (-1)
+    const dirSign = side === 'left' ? 1 : -1
+    const signedSteer = state.steering * dirSign
+
+    // 1. Turned past ~105° in signal direction -> arm mechanical return cam
+    if (signedSteer >= this.armNorm) {
+      this.armed = true
+    } else if (this.armed && signedSteer <= this.releaseNorm) {
+      // Returned toward straight after turning >= 105° -> click stalk OFF!
+      state.clearManualIndicator()
+      this.trackedSide = undefined
+      this.armed = false
+      return
+    }
+
+    // 2. Opposite-direction steering >= 110° (or rolling while wheel was never straightened past ~100° opposite) -> click stalk OFF!
+    if (signedSteer <= -this.oppositeNorm || (Math.abs(state.speed) > 0.25 && signedSteer <= -(100 / 540))) {
+      state.clearManualIndicator()
+      this.trackedSide = undefined
+      this.armed = false
+    }
+  }
+
+  reset() {
+    this.trackedSide = undefined
+    this.armed = false
+  }
+}
 
 export class DrivingInput {
   private state: CarState
@@ -11,6 +64,7 @@ export class DrivingInput {
   private recover?: () => void
   private readonly cruise?: Pick<AutoCruise, 'toggle' | 'stop'>
   readonly trainingSteering = new TrainingSteering()
+  readonly indicatorCancel = new IndicatorAutoCancel()
   private virtualThrottle = 0
   private virtualBrake = 0
   private virtualClutch?: number

@@ -18,7 +18,7 @@ export class CameraManager {
   private eyeWorld = new Vector3()
   private direction = new Vector3()
   private lookEuler = new Euler(0, 0, 0, 'YXZ')
-  readonly cockpit = new PerspectiveCamera(64, 1, 0.005, 1000)
+  readonly cockpit = new PerspectiveCamera(68, 1, 0.005, 1000)
   readonly eye: Vector3
   readonly limits = { yaw: 110, pitchUp: 45, pitchDown: 50 }
   private source: Object3D
@@ -27,7 +27,7 @@ export class CameraManager {
   private container: HTMLElement
   private canvas: HTMLCanvasElement
   private yaw = 0
-  private pitch = -7 * Math.PI / 180
+  private pitch = -5.5 * Math.PI / 180
   private targetYaw = 0
   private targetPitch = this.pitch
   private inspecting = false
@@ -281,18 +281,18 @@ export class CameraManager {
     this.targetPitch = MathUtils.clamp(this.targetPitch - dy * 0.002, -MathUtils.degToRad(this.limits.pitchDown), MathUtils.degToRad(this.limits.pitchUp))
   }
   resize(aspect: number) { this.cockpit.aspect = aspect; this.cockpit.updateProjectionMatrix(); this.miniature.resize(aspect) }
-  resetLook() { this.targetYaw = this.yaw = 0; this.targetPitch = this.pitch = MathUtils.degToRad(-7) }
+  resetLook() { this.targetYaw = this.yaw = 0; this.targetPitch = this.pitch = MathUtils.degToRad(-5.5) }
   /** Smooth cockpit glance presets: exact 90° perpendicular left B-pillar/shoulder glance (0 parallax error!) & right wing mirror. */
   setCockpitLook(preset: 'front' | 'left-bpillar' | 'right-mirror') {
     if (preset === 'front') {
       this.targetYaw = 0
-      this.targetPitch = MathUtils.degToRad(-7)
+      this.targetPitch = MathUtils.degToRad(-5.5)
     } else if (preset === 'left-bpillar') {
       this.targetYaw = MathUtils.degToRad(90)
-      this.targetPitch = MathUtils.degToRad(-21)
+      this.targetPitch = MathUtils.degToRad(-19)
     } else {
       this.targetYaw = MathUtils.degToRad(-42)
-      this.targetPitch = MathUtils.degToRad(-12)
+      this.targetPitch = MathUtils.degToRad(-10)
     }
   }
   update(delta: number) {

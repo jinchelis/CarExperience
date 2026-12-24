@@ -48,7 +48,7 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     .map(([x, z]) => ({
       x,
       z,
-      speedKmh: 7.4,
+      speedKmh: 5.4,
       radius: 1.25,
     }))
 
@@ -66,55 +66,54 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
-    // North-East corner -> Bài 4B (Creep West on z = -44.2 to white shoulder line x = 27.50 -> FULL STOP + crank FULL LEFT +1.0 -> slot dead-center into Đôi đũa!)
-    { x: 56.5, z: -43.5, speedKmh: 10.0, radius: 1.8 },
-    { x: 34.0, z: -44.2, speedKmh: 15.0, radius: 1.8 },
-    { x: 27.50, z: -44.2, speedKmh: 5.5, stopAndSteer: 1.0, radius: 0.45, stationEntry: 'wheel-track-z' },
-    { x: 24.79, z: -37.2, speedKmh: 6.5, radius: 0.9 },
+    // North-East corner -> Bài 4B (Creep West on z = -44.2 -> FULL STOP cleanly at x = 28.05 + crank FULL LEFT +1.0 -> dead-center into Đôi đũa with ZERO reversing!)
+    { x: 56.5, z: -43.5, speedKmh: 9.5, radius: 1.8 },
+    { x: 35.0, z: -44.2, speedKmh: 12.0, radius: 1.8 },
+    { x: 28.05, z: -44.2, speedKmh: 4.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
+    { x: 24.79, z: -37.2, speedKmh: 5.2, radius: 0.9 },
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 7.5m đôi đũa (z ∈ [-32.0, -24.5])!
-    { x: 24.79, z: -32.0, speedKmh: 7.2, radius: 0.85 },
-    { x: 24.79, z: -24.0, speedKmh: 7.2, radius: 0.85 },
-    // Authentic crisp 4.2m Chữ Z (90° LEFT -> short leg -> 90° RIGHT) with mirror-at-corner textbook stops -> DEAD-STRAIGHT WEST on z = +0.2!
-    { x: 24.95, z: -21.0, speedKmh: 5.5, stopAndSteer: 1.0, radius: 0.50 },
-    { x: 27.6, z: -18.8, speedKmh: 6.0, radius: 0.95 },
-    { x: 33.9, z: -19.05, speedKmh: 5.5, stopAndSteer: -1.0, radius: 0.50 },
-    { x: 36.1, z: -16.2, speedKmh: 6.0, radius: 0.95 },
-    { x: 36.1, z: -3.2, speedKmh: 7.5, radius: 1.1 },
-    { x: 33.0, z: 0.2, speedKmh: 7.5, radius: 1.3 },
-    { x: 14.5, z: 0.2, speedKmh: 15.0, radius: 1.8 },
+    { x: 24.79, z: -32.0, speedKmh: 5.8, radius: 0.85 },
+    { x: 24.79, z: -24.0, speedKmh: 5.5, radius: 0.85 },
+    // Authentic crisp 4.2m Chữ Z (90° LEFT -> short leg -> 90° RIGHT): hug outer wall & pre-steer cleanly BEFORE reaching wall (ZERO bumper bumps, ZERO reversing!)
+    { x: 24.79, z: -21.55, speedKmh: 4.2, stopAndSteer: 1.0, radius: 0.45 },
+    { x: 28.8, z: -19.55, speedKmh: 4.8, radius: 0.95 },
+    { x: 33.45, z: -19.55, speedKmh: 4.2, stopAndSteer: -1.0, radius: 0.45 },
+    { x: 36.1, z: -15.5, speedKmh: 5.2, radius: 0.95 },
+    { x: 36.1, z: -3.2, speedKmh: 6.8, radius: 1.1 },
+    { x: 33.0, z: 0.2, speedKmh: 7.0, radius: 1.3 },
+    { x: 14.5, z: 0.2, speedKmh: 14.0, radius: 1.8 },
 
     // 5. Bài 5 — Straight West through Crossroads 5 (stop line x = +5.8, zero S-jog!)
-    { x: 9.2, z: 0.2, speedKmh: 9.5, waitRedLight: true, radius: 1.3, stationEntry: 'intersection' },
-    { x: 0.0, z: 0.2, speedKmh: 14.0, radius: 2.0 },
-    { x: -24.0, z: -2.0, speedKmh: 16.0, radius: 2.0 },
+    { x: 9.2, z: 0.2, speedKmh: 9.0, waitRedLight: true, radius: 1.3, stationEntry: 'intersection' },
+    { x: 0.0, z: 0.2, speedKmh: 13.0, radius: 2.0 },
+    { x: -24.0, z: -2.0, speedKmh: 14.0, radius: 2.0 },
 
-    // 6. Bài 6B — Open-asphalt approach over GIANT "B" marker (-46.8, -11.4) -> True Letter "S" -> turn RIGHT Southbound into Crossroads 5!
-    { x: -45.5, z: -3.0, speedKmh: 10.5, radius: 1.8, stationEntry: 's-curve' },
-    { x: -49.2, z: -6.8, speedKmh: 7.8, radius: 1.4 },
-    { x: -48.6, z: -10.8, speedKmh: 6.5, radius: 1.2 },
-    { x: -45.2, z: -11.4, speedKmh: 6.5, radius: 1.1 },
+    // 6. Bài 6B — Smooth wide sweep around "B" marker (-46.8, -11.4) with ZERO reversing -> Widened True Letter "S" -> turn RIGHT Southbound into Crossroads 5!
+    { x: -42.0, z: -1.2, speedKmh: 9.0, radius: 1.8, stationEntry: 's-curve' },
+    { x: -50.8, z: -1.5, speedKmh: 6.2, radius: 1.6 },
+    { x: -54.2, z: -6.2, speedKmh: 5.0, radius: 1.5 },
+    { x: -51.5, z: -10.8, speedKmh: 4.6, radius: 1.3 },
+    { x: -46.2, z: -11.4, speedKmh: 4.6, radius: 1.1 },
     ...sCurvePoints,
     // Turn RIGHT out of top-right S-curve mouth (-8.5, -34.6) onto Southbound x = -2.2 straight through Crossroads 5 down to South road (z = 41.2)!
-    { x: -4.2, z: -33.2, speedKmh: 8.2, radius: 1.5 },
-    { x: -2.2, z: -28.0, speedKmh: 11.0, radius: 1.6 },
-    { x: -2.2, z: -6.8, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
-    { x: -2.2, z: 37.0, speedKmh: 16.0, radius: 2.0 },
+    { x: -4.2, z: -33.2, speedKmh: 7.5, radius: 1.5 },
+    { x: -2.2, z: -28.0, speedKmh: 10.5, radius: 1.6 },
+    { x: -2.2, z: -6.8, speedKmh: 8.0, waitRedLight: true, radius: 1.3 },
+    { x: -2.2, z: 37.0, speedKmh: 15.0, radius: 2.0 },
 
     // 7. Bài 7B — Flipped 2-Court Vertical Bay Parking (opening SOUTH onto wide South road z = 41.2, above double yellow line z = 43.8!):
     // Turn RIGHT Westbound along z = 41.2 -> turn RIGHT Northbound into Court 1 (x = -36.32 hugging West bay curb)
     // -> FULL STOP at bay-center white line (z = 26.15) + crank FULL RIGHT (-1) -> 45° NE -> FULL STOP + R FULL LEFT (+1) -> straight West over twin yellow lines!
-    { x: -6.5, z: 41.2, speedKmh: 9.5, radius: 1.6 },
-    { x: -33.2, z: 41.2, speedKmh: 13.0, radius: 1.8 },
-    { x: -36.32, z: 37.5, speedKmh: 8.0, radius: 1.3 },
-    { x: -36.32, z: 31.5, speedKmh: 6.8, mirrorDip: true, radius: 1.0, stationEntry: 'vertical-parking' },
-    { x: -36.32, z: 26.15, speedKmh: 4.8, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
-    { x: -40.775, z: 26.0, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI / 2, holdSec: 0.85, radius: 0.45 },
+    { x: -6.5, z: 41.2, speedKmh: 9.0, radius: 1.6 },
+    { x: -33.2, z: 41.2, speedKmh: 12.0, radius: 1.8 },
+    { x: -36.32, z: 37.5, speedKmh: 7.2, radius: 1.3 },
+    { x: -36.32, z: 31.5, speedKmh: 6.0, mirrorDip: true, radius: 1.0, stationEntry: 'vertical-parking' },
+    { x: -36.32, z: 26.15, speedKmh: 4.2, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
+    { x: -40.775, z: 26.0, speedKmh: 3.8, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI / 2, holdSec: 0.85, radius: 0.45 },
 
-    // Exit vertical-1 (facing East +X) -> pull straight out East -> TURN RIGHT Southbound down Court 1 (x = -34.2)
-    // -> TURN RIGHT Westbound along South road (z = 41.2, above double yellow line) -> TURN RIGHT Northbound up inner West lane (x = -58.0, right of double yellow line x = -64.3!)
-    // -> TURN RIGHT Eastbound onto Crossroads 5 West arm (z = +4.2) -> WAIT RED LIGHT at x = -5.8 with LEFT SIGNAL (Q) -> TURN LEFT Northbound -> Bài 8!
-    { x: -35.8, z: 26.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, radius: 1.1 },
-    { x: -34.2, z: 30.5, speedKmh: 8.0, radius: 1.4 },
+    // Exit vertical-1 (facing East +X): pull straight out East until shoulder aligns with bay mouth curb (x = -36.5) -> FULL STOP + crank FULL RIGHT (-1) -> creep slowly South!
+    { x: -36.5, z: 26.0, speedKmh: 4.2, gear: 'D', mirrorDip: false, stopAndSteer: -1.0, radius: 0.45 },
+    { x: -34.2, z: 30.8, speedKmh: 5.5, radius: 1.4 },
     { x: -34.2, z: 38.4, speedKmh: 8.5, radius: 1.4 },
     { x: -38.5, z: 41.2, speedKmh: 9.5, radius: 1.6 },
     { x: -57.5, z: 41.2, speedKmh: 12.0, radius: 1.8 },
@@ -193,6 +192,9 @@ export class ExamDemoDriver {
   private parallelStage: 0 | 1 | 2 | 3 = 0
   private syncedStation?: ExamStationId
   private syncedPos?: { x: number; z: number }
+  /** Realistic human reaction delay during Emergency Hazard alarm (~1.35s) & clear beep (~1.15s)! */
+  private emergencyReactTimer = 0
+  private lastEmergencyPhase: EmergencyPhase = 'idle'
 
   // Stationary stop-then-steer state ("Dừng hẳn -> Đánh lái xong -> Mới lăn bánh chuẩn điểm canh!")
   private stationarySteerTarget: number | null = null
@@ -235,6 +237,8 @@ export class ExamDemoDriver {
     this.lastSteerCmd = 0
     this.lastProgressX = Number.NaN
     this.lastProgressZ = Number.NaN
+    this.emergencyReactTimer = 0
+    this.lastEmergencyPhase = 'idle'
     this.overrideStatusVi = ''
     this.overrideStatusEn = ''
   }
@@ -458,18 +462,39 @@ export class ExamDemoDriver {
   ) {
     if (!this.active) return
 
-    // 0. IMMEDIATE EMERGENCY STOP RESPONSE ("Tình huống khẩn cấp — bật Hazard H & chờ tiếng Tút!")
+    // 0. HUMAN-LIKE EMERGENCY STOP RESPONSE ("Tình huống khẩn cấp — phản ứng tự nhiên ~1.3s -> dừng hẳn & bật Hazard H -> chờ 10s Tút -> tắt sau ~1.1s!")
+    if (emergencyPhase !== this.lastEmergencyPhase) {
+      this.emergencyReactTimer = 0
+      this.lastEmergencyPhase = emergencyPhase
+    }
     if (emergencyPhase === 'alarm' || emergencyPhase === 'holding') {
       this.stallTimer = 0
+      this.emergencyReactTimer += dt
       state.driveDemand = 0
-      state.brake = 0.95
       state.steeringInput = 0
+      // Human reaction: ease off gas & start braking calmly (~0.6s), then toggle Hazard ON around ~1.35s (well inside 5s limit!)
+      if (emergencyPhase === 'alarm' && this.emergencyReactTimer < 1.35) {
+        state.brake = this.emergencyReactTimer > 0.45 ? 0.78 : 0.25
+        this.overrideStatusVi = 'Mô Phỏng · ⚠️ Nghe còi khẩn cấp — đang rà phanh dừng xe...'
+        this.overrideStatusEn = 'Auto Demo · ⚠️ Emergency siren — braking smoothly...'
+        return
+      }
+      state.brake = 0.95
       if (!state.hazardLights) state.toggleHazards()
-      this.overrideStatusVi = 'Mô Phỏng · ⚠️ Dừng khẩn cấp — đang bật Hazard (H) chờ tiếng Tút!'
-      this.overrideStatusEn = 'Auto Demo · ⚠️ Emergency Stop — Hazards ON until clear beep!'
+      this.overrideStatusVi = 'Mô Phỏng · ⚠️ Dừng khẩn cấp — đã bật Hazard (H), chờ 10s tiếng Tút!'
+      this.overrideStatusEn = 'Auto Demo · ⚠️ Emergency Stop — Hazards ON, waiting 10s clear beep!'
       return
     }
     if (emergencyPhase === 'cleared' && state.hazardLights) {
+      this.stallTimer = 0
+      this.emergencyReactTimer += dt
+      state.driveDemand = 0
+      state.brake = 0.85
+      if (this.emergencyReactTimer < 1.15) {
+        this.overrideStatusVi = 'Mô Phỏng · Nghe tiếng Tút! Chuẩn bị tắt Hazard (H)...'
+        this.overrideStatusEn = 'Auto Demo · Clear beep heard! Turning off Hazards...'
+        return
+      }
       state.toggleHazards()
       this.overrideStatusVi = ''
       this.overrideStatusEn = ''
@@ -798,29 +823,29 @@ export class ExamDemoDriver {
     state.steeringInput = steerCmd
     this.lastSteerCmd = steerCmd
 
-    // 9. SPEED CONTROLLER (Brisk on long straights, smooth slowdown into stops & stop-and-steer sightline points)
+    // 9. SPEED CONTROLLER (Brisk on long straights, early decisive slowdown into stops & stop-and-steer sightline points!)
     let targetKmh = wp.speedKmh
-    if ((wp.holdSec || wp.stopAndSteer !== undefined) && dist < 7.5) {
-      targetKmh = Math.min(targetKmh, Math.max(3.0, dist * 1.85))
+    if ((wp.holdSec || wp.stopAndSteer !== undefined) && dist < 9.5) {
+      targetKmh = Math.min(targetKmh, Math.max(2.6, dist * 1.35))
     }
     if (Math.abs(steerCmd) > 0.65 && desiredGear === 'D') {
-      targetKmh = Math.min(targetKmh, 8.8)
+      targetKmh = Math.min(targetKmh, 6.2)
     }
 
     const dirSign = desiredGear === 'R' ? -1 : 1
     const signedKmh = state.speed * dirSign * 3.6
     const errKmh = targetKmh - signedKmh
 
-    if (errKmh > 0.4) {
+    if (errKmh > 0.35) {
       state.brake = 0
-      // Extra confident throttle when climbing the steeper 2.15m (~13.4%) Đề-pa hill from a dead stop!
+      // Extra confident throttle when climbing the 12% (1.80m) Đề-pa hill from a dead stop!
       const climbingHill = desiredGear === 'D' && pos.x > 53.5 && pos.x < 63.0 && pos.z < 10.2 && pos.z > -6.5
       state.driveDemand = climbingHill
         ? Math.min(1, Math.max(0.75, errKmh / 6))
         : Math.min(1, Math.max(0.12, errKmh / 10))
-    } else if (errKmh < -1.2) {
+    } else if (errKmh < -0.45) {
       state.driveDemand = 0
-      state.brake = Math.min(0.85, (-errKmh - 0.8) / 8)
+      state.brake = Math.min(0.92, (-errKmh - 0.15) / 5.5)
     } else {
       state.driveDemand = 0
       state.brake = 0

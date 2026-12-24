@@ -98,8 +98,8 @@ export function createSeatedDriver(shirtHex = 0x26466d): { group: Group; geometr
 export class PracticeSedanRig {
   readonly root = new Group()
   readonly mirrors: LiveMirrors
-  /** Calibrated upright exam seating (closer to steering wheel & slightly higher): clear view over hood/dashboard corners, both mirrors & exact 90° B-pillar glance! */
-  readonly cockpitEye = new Vector3(.345, 1.185, .10)
+  /** Calibrated upright exam seating: clear view below sunvisor over hood corners, both wing mirrors & exact 90° B-pillar glance! */
+  readonly cockpitEye = new Vector3(.345, 1.125, .06)
 
   private readonly wheelPivots: { steer: Group; spin: Group; restY: number }[] = []
   private readonly steeringPivot = new Group()

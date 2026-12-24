@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Euler, Quaternion, Vector3 } from 'three'
 import { CarState } from '../src/car/CarState.ts'
 import { viosSpec } from '../src/car/DrivingConfig.ts'
+import { IndicatorAutoCancel } from '../src/car/DrivingInput.ts'
 import { TrainingSteering, formatSteeringTurns } from '../src/car/TrainingSteering.ts'
 import { VehiclePhysics } from '../src/car/VehiclePhysics.ts'
 import { ExamDemoDriver } from '../src/exam/ExamDemoDriver.ts'
@@ -40,8 +41,8 @@ assert.equal(formatSteeringTurns(-1, 540, 'vi'), 'Phải 1.5 vòng · 540°')
 assert.equal(formatSteeringTurns(1 / 3, 540, 'vi'), 'Trái 0.5 vòng · 180°')
 assert.equal(formatSteeringTurns(2 / 3, 540, 'vi'), 'Trái 1 vòng · 360°')
 steer.straighten()
-for (let i = 0; i < 60; i++) steer.update(1 / 60, 0, 0, true)
-assert.equal(steer.target, 0)
+for (let i = 0; i < 15; i++) steer.update(1 / 60, 0, 0, true)
+assert.equal(steer.target, 0, '1-tap F straighten should unwind briskly from full lock in ~0.2s')
 assert.equal(formatSteeringTurns(0, 540, 'vi'), 'Thẳng lái · 0°')
 
 // 2. Calm B1 Creep & B2 Half-Clutch + Handbrake Physics on Corolla/Vios Spec
@@ -64,12 +65,12 @@ state.handbrake = false
 state.setGear('D')
 for (let i = 0; i < 300; i++) physics.update(1 / 60, state)
 const creepKmh = state.speed * 3.6
-assert.ok(creepKmh >= 5.0 && creepKmh <= 6.5, `expected brisk straight B1 creep ~5.8-6.0 km/h, got ${creepKmh.toFixed(2)} km/h`)
-// While steering hard in turns, creep naturally eases to ~4-5 km/h!
+assert.ok(creepKmh >= 3.3 && creepKmh <= 4.3, `expected calm straight B1 creep ~3.5-4.0 km/h, got ${creepKmh.toFixed(2)} km/h`)
+// While steering hard in turns, creep stays calm ~3.1-3.8 km/h!
 state.steeringInput = 1
 for (let i = 0; i < 240; i++) physics.update(1 / 60, state)
 const turnCreepKmh = state.speed * 3.6
-assert.ok(turnCreepKmh >= 3.8 && turnCreepKmh <= 5.2, `expected turning B1 creep ~4-5 km/h, got ${turnCreepKmh.toFixed(2)} km/h`)
+assert.ok(turnCreepKmh >= 2.8 && turnCreepKmh <= 3.9, `expected calm turning B1 creep ~3.1-3.7 km/h, got ${turnCreepKmh.toFixed(2)} km/h`)
 state.steeringInput = 0
 
 state.driveDemand = 1
@@ -261,7 +262,7 @@ for (let i = 0; i <= hillSteps; i++) {
 }
 demoPhysics.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(hillVerts), new Uint32Array(hillIdx)).setFriction(0.95))
 
-// Add enclosed QCVN T-box curbs & Hậu Giang S-curve inner/flank island colliders to verify zero curb snags!
+// Add enclosed QCVN T-box curbs & widened Bài 6B S-curve curbs to verify zero curb snags & zero non-bay reverses!
 const addCurbCollider = (x1, z1, x2, z2) => {
   const dx = x2 - x1, dz = z2 - z1
   const len = Math.hypot(dx, dz)
@@ -329,6 +330,7 @@ const quat = new Quaternion()
 const pos = new Vector3()
 let demoSec = 0
 let peakHillY = 0
+let nonBayReverseSteps = 0
 for (let step = 0; step < 60 * 500; step++) {
   demoSec = step / 60
   const sigT = demoSec % 20
@@ -343,14 +345,17 @@ for (let step = 0; step < 60 * 500; step++) {
   demoCar.speedLimitKmh = isInSpeedChangeZone(pos.x, pos.z) ? 32 : 24
   demoPhysics.update(1 / 60, demoCar, dt => demoDriver.step(dt, pos, euler.y, demoCar, signalPhase, bay, demoScorer.emergencyPhase))
   demoScorer.update(1 / 60, pos, euler.y, demoCar, signalPhase, bay)
+  const inParkingZone = (pos.x < -10 && pos.z > 18) || (pos.x > 9 && pos.x < 19 && pos.z > 18 && pos.z < 38)
+  if (demoCar.gear === 'R' && !inParkingZone) nonBayReverseSteps++
   if (!demoDriver.active) break
 }
+assert.equal(nonBayReverseSteps, 0, `Auto-Demo must NEVER shift Reverse outside parking bays (Bài 4B / 6B must be 100% clean forward!), saw ${nonBayReverseSteps} R steps`)
 assert.ok(peakHillY >= 1.68 && peakHillY <= 2.05, `Corolla must climb the 1.80m (12%) hill cleanly from a dead stop, peak y=${peakHillY.toFixed(2)}m`)
 assert.equal(demoScorer.emergencyPhase, 'done', `Auto-Demo must trigger & cleanly pass Emergency Stop (Hazard), got ${demoScorer.emergencyPhase}`)
 assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoScorer.status} (${demoScorer.score}, deductions=${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score} (${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.completed.size, 11, `Auto-Demo must complete all 11 stations, got ${demoScorer.completed.size}`)
-assert.ok(demoSec < 465, `Auto-Demo should finish briskly well under 18 min, took ${Math.round(demoSec)}s`)
+assert.ok(demoSec < 540, `Auto-Demo should finish briskly well under 18 min (1080s), took ${Math.round(demoSec)}s`)
 assert.ok(pos.x >= 38 && pos.x <= 48 && pos.z >= 44 && pos.z <= 50, `Auto-Demo must park beside Driving School hall after Finish (not return to Start line), ended at (${pos.x.toFixed(1)}, ${pos.z.toFixed(1)})`)
 
 // 5b. In-Place Demo Resume & Unstick Recovery Pose checks
@@ -671,6 +676,36 @@ demoPhysics.dispose()
   stopTestDriver.stop(stopCar, true)
   assert.equal(stopTestDriver.active, false)
   assert.equal(stopCar.handbrake, true, 'Stopping Auto-Demo via Dừng MP must pull handbrake')
+
+  // 15. Turn-signal 105°-120° mechanical auto-cancel + Parallel bay rear acceptance line + Single-station scored practice
+  const sigCancel = new IndicatorAutoCancel()
+  const sigCar = new CarState()
+  sigCar.toggleIndicator('left')
+  sigCar.steering = 115 / 540 // turned left ~115° -> arms cam
+  sigCancel.update(sigCar)
+  assert.equal(sigCar.leftIndicator, true, 'Left signal stays ON while holding 115° left turn')
+  sigCar.steering = 30 / 540 // returned straight -> auto-cancels!
+  sigCancel.update(sigCar)
+  assert.equal(sigCar.leftIndicator, false, 'Left signal must auto-cancel after turning >=105° and returning straight')
+  // Opposite steering >=110° cancels immediately
+  sigCar.toggleIndicator('left')
+  sigCar.steering = -115 / 540
+  sigCancel.update(sigCar)
+  assert.equal(sigCar.leftIndicator, false, 'Left signal must auto-cancel when turning >=110° right (opposite)')
+
+  // Parallel bay rear yellow acceptance line check: centered passes, parked too far forward fails!
+  const pBay = examParkingBays.find(b => b.id === 'parallel-1')
+  const pCentered = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz), pBay.yaw)
+  assert.ok(pCentered && pCentered.fullyInside, `Centered car inside parallel-1 must pass: ${JSON.stringify(pCentered)}`)
+  const pTooForward = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz - 0.55), pBay.yaw)
+  assert.ok(pTooForward && !pTooForward.fullyInside, `Car parked too far forward before parallel rear yellow line must NOT pass: ${JSON.stringify(pTooForward)}`)
+
+  // Single-station scored practice via startFromStation -> immediately 100/100 running!
+  const singleScorer = new ExamScoring(mockVoice)
+  singleScorer.startFromStation('parallel-parking')
+  assert.equal(singleScorer.status, 'running')
+  assert.equal(singleScorer.score, 100)
+  assert.equal(singleScorer.currentStation, 'parallel-parking')
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

@@ -1,4 +1,4 @@
-import { Box3, Euler, Mesh, PerspectiveCamera, Vector3 } from 'three'
+import { Box3, Euler, Mesh, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { AssetManager } from './AssetManager'
 import { CabinRadio } from './CabinRadio'
@@ -249,7 +249,8 @@ export class Experience {
       }
       if (this.disposed) return
       this.preStart.setReady()
-      if (new URLSearchParams(window.location.search).has('skipIntro')) {
+      const restored = this.restoreReloadResumeState()
+      if (restored || new URLSearchParams(window.location.search).has('skipIntro')) {
         this.preStart.completeImmediately()
         if (this.mode === 'exam' && this.carState.ignition === 'OFF') this.carState.toggleEngine()
       }
@@ -368,13 +369,13 @@ export class Experience {
     this.cameras.inputBlocked = () => this.preStart.blocksDrivingInput
     this.cameras.setLanguage(this.language)
 
-    // Restore saved driver seat preference if user adjusted it previously
+    // Restore saved driver seat preference if user adjusted it previously (clamped below Corolla roof headliner!)
     try {
       const saved = localStorage.getItem('exam-seat-pos')
       if (saved) {
         const parsed = JSON.parse(saved) as { y?: number; z?: number }
         if (typeof parsed.y === 'number' && typeof parsed.z === 'number') {
-          this.practiceRig.cockpitEye.set(0.345, Math.max(1.08, Math.min(1.26, parsed.y)), Math.max(-0.10, Math.min(0.24, parsed.z)))
+          this.practiceRig.cockpitEye.set(0.345, Math.max(1.04, Math.min(1.20, parsed.y)), Math.max(-0.14, Math.min(0.24, parsed.z)))
           this.cameras.eye.copy(this.practiceRig.cockpitEye)
         }
       }
@@ -584,11 +585,12 @@ export class Experience {
     const needsReload = requiresReloadForPresetChange(this.graphics, nextPreset)
     saveGraphicsPreset(nextPreset, true)
     if (needsReload) {
+      this.saveReloadResumeState()
       this.overlay.setGraphicsState(nextPreset, this.gpuLabel)
       this.overlay.showToast(
         this.language === 'vi'
-          ? 'Đang áp dụng cấu hình đồ họa (tải lại nhẹ trang)...'
-          : 'Applying graphics preset (brief reload)...',
+          ? 'Đang áp dụng cấu hình đồ họa (giữ nguyên vị trí & bài thi)...'
+          : 'Applying graphics preset (preserving position & station)...',
       )
       window.setTimeout(() => window.location.reload(), 180)
       return
@@ -630,13 +632,84 @@ export class Experience {
     return open
   }
 
+  private saveReloadResumeState() {
+    if (this.mode !== 'exam' || !this.physics) return
+    try {
+      const t = this.physics.body.translation()
+      const r = this.physics.body.rotation()
+      this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion.set(r.x, r.y, r.z, r.w), 'YXZ')
+      const payload = {
+        ts: Date.now(),
+        station: this.currentStation,
+        x: t.x,
+        y: t.y,
+        z: t.z,
+        yaw: this.tmpEuler.y,
+        gear: this.carState.gear,
+        handbrake: this.carState.handbrake,
+        scoringRunning: this.examScoring?.status === 'running',
+        demoActive: this.examDemo?.active ?? false,
+        cameraMode: this.cameras?.mode ?? 'chase',
+        mirrorDip: this.practiceRig?.mirrors.parkingDip ?? false,
+      }
+      sessionStorage.setItem('car-exp-reload-resume-v1', JSON.stringify(payload))
+    } catch { /* ignore storage errors */ }
+  }
+
+  private restoreReloadResumeState(): boolean {
+    if (this.mode !== 'exam' || !this.physics || !this.examGrounds) return false
+    try {
+      const raw = sessionStorage.getItem('car-exp-reload-resume-v1')
+      if (!raw) return false
+      sessionStorage.removeItem('car-exp-reload-resume-v1')
+      const saved = JSON.parse(raw) as {
+        ts?: number
+        station?: ExamStationId
+        x?: number
+        y?: number
+        z?: number
+        yaw?: number
+        gear?: 'P' | 'R' | 'N' | 'D'
+        handbrake?: boolean
+        scoringRunning?: boolean
+        demoActive?: boolean
+        cameraMode?: 'chase' | 'cockpit' | 'miniature'
+        mirrorDip?: boolean
+      }
+      if (!saved.ts || Date.now() - saved.ts > 20000) return false
+      if (saved.station) this.currentStation = saved.station
+      if (typeof saved.x === 'number' && typeof saved.y === 'number' && typeof saved.z === 'number' && typeof saved.yaw === 'number') {
+        const pose = {
+          position: new Vector3(saved.x, saved.y, saved.z),
+          rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), saved.yaw),
+        }
+        this.physics.reset(this.carState, pose)
+        this.carState.setGear(saved.gear ?? 'D')
+        this.carState.handbrake = Boolean(saved.handbrake)
+        if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
+        if (this.practiceRig) this.practiceRig.mirrors.parkingDip = Boolean(saved.mirrorDip)
+        if (saved.cameraMode && this.cameras) this.cameras.setPlayerMode(saved.cameraMode, true)
+        this.examTraffic?.clearAround(pose.position)
+        if (saved.scoringRunning && this.examScoring) {
+          this.examScoring.startFromStation(this.currentStation)
+        }
+        if (saved.demoActive && this.examDemo) {
+          this.examDemo.resumeInPlace(pose.position, this.carState, saved.yaw)
+        }
+      }
+      return true
+    } catch {
+      return false
+    }
+  }
+
   private adjustExamSeat(axis: 'forward' | 'height', delta: -1 | 1) {
     if (!this.practiceRig || !this.cameras) return
     const eye = this.practiceRig.cockpitEye
     if (axis === 'forward') {
-      eye.z = Math.max(-0.10, Math.min(0.24, Number((eye.z + delta * 0.025).toFixed(3))))
+      eye.z = Math.max(-0.14, Math.min(0.24, Number((eye.z + delta * 0.025).toFixed(3))))
     } else {
-      eye.y = Math.max(1.08, Math.min(1.26, Number((eye.y + delta * 0.015).toFixed(3))))
+      eye.y = Math.max(1.04, Math.min(1.20, Number((eye.y + delta * 0.015).toFixed(3))))
     }
     this.cameras.eye.copy(eye)
     try {
@@ -780,13 +853,19 @@ export class Experience {
     this.examDemo?.stop(this.carState)
     this.currentStation = id
     this.drivingInput?.trainingSteering.reset()
+    this.drivingInput?.indicatorCancel.reset()
     const pose = this.examGrounds.getStationPose(id)
     this.physics.reset(this.carState, pose)
     this.examTraffic?.clearAround(pose.position)
-    // Keep Auto-Demo & Scoring synced cleanly to the chosen station so "Tiếp MP" drives straight forward with zero U-turns or sequence errors!
+    // Keep Auto-Demo & Scoring synced cleanly to the chosen station!
+    // Selecting ANY specific station (Bài 2..11) automatically activates live 100/100 scoring so learners can practice 1 station with real deductions!
     this.examDemo?.syncToStation(id, pose.position)
-    if (this.examScoring?.status === 'running') {
-      this.examScoring.syncToStation(id)
+    if (this.examScoring) {
+      if (id === 'start') {
+        if (this.examScoring.status === 'running') this.examScoring.syncToStation('start')
+      } else {
+        this.examScoring.startFromStation(id)
+      }
     }
     // Keep engine running when jumping between practice stations
     if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
@@ -795,7 +874,13 @@ export class Experience {
       this.practiceRig.mirrors.parkingDip = id === 'vertical-parking' || id === 'parallel-parking'
     }
     const station = this.examGrounds.stations.find(s => s.id === id)
-    if (station) this.overlay.showToast(this.language === 'vi' ? station.nameVi : station.nameEn)
+    if (station) {
+      this.overlay.showToast(
+        this.language === 'vi'
+          ? (id === 'start' ? station.nameVi : `${station.nameVi} · Đang chấm điểm 100/100`)
+          : (id === 'start' ? station.nameEn : `${station.nameEn} · Live 100/100 scoring active`),
+      )
+    }
   }
 
   private recoverExamHere = () => {
@@ -880,6 +965,7 @@ export class Experience {
             } else {
               if (!controllerActive) this.drivingInput?.stepTraining(dt)
               else this.drivingInput?.trainingSteering.setDirect(this.carState.steeringInput)
+              this.drivingInput?.indicatorCancel.update(this.carState)
             }
           }
         : this.cruise?.update

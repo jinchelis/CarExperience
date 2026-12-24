@@ -58,6 +58,7 @@ export class ExamGrounds {
     white: MeshStandardMaterial
     yellow: MeshStandardMaterial
     curbRed: MeshStandardMaterial
+    vividRed: MeshStandardMaterial
     curbBlack: MeshStandardMaterial
     sensorBlack: MeshStandardMaterial
     metal: MeshStandardMaterial
@@ -86,6 +87,7 @@ export class ExamGrounds {
       white: new MeshStandardMaterial({ color: 0xf5f6f2, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
       yellow: new MeshStandardMaterial({ color: 0xf4c430, roughness: 0.74, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       curbRed: new MeshStandardMaterial({ color: 0xc9322b, roughness: 0.80 }),
+      vividRed: new MeshStandardMaterial({ color: 0xff1628, emissive: 0x9c0814, emissiveIntensity: 0.55, roughness: 0.35 }),
       curbBlack: new MeshStandardMaterial({ color: 0x22262c, roughness: 0.88 }),
       sensorBlack: new MeshStandardMaterial({ color: 0x121519, roughness: 0.50, metalness: 0.16 }),
       metal: new MeshStandardMaterial({ color: 0x7b848e, roughness: 0.45, metalness: 0.65 }),
@@ -228,6 +230,13 @@ export class ExamGrounds {
     } else {
       this.addCyl([x, y + height * 0.5, z], 0.042, height, this.materials.white, true)
     }
+  }
+
+  /** High-visibility vivid bright red sightline post ("cọc đỏ chói") for bay corners & mirrors! */
+  private addVividRedPole(x: number, y: number, z: number, height = 1.45) {
+    this.addCyl([x, y + height * 0.5, z], 0.058, height, this.materials.vividRed, true)
+    this.addCyl([x, y + height * 0.72, z], 0.062, 0.14, this.materials.white, true)
+    this.addBox([x, y + height + 0.06, z], [0.15, 0.14, 0.15], this.materials.vividRed, 0, true)
   }
 
   private addLoudspeakerPole(x: number, z: number, facingYaw: number) {
@@ -469,8 +478,14 @@ export class ExamGrounds {
     this.addLine(54.1, -30, 54.1, -42, 0.12, this.materials.yellow)
 
     // North 2-lane straight (z = -44: top-right entry & Bài 8 Railway -> outer West Bài 9!)
+    // Break solid yellow edge cleanly at Bài 4B entry (x ∈ [22.4, 28.6]) AND Crossroads 5 North junction (x ∈ [-5.2, +5.2])
+    // using legal white dashed crossing lines so cars NEVER cross a solid yellow line when turning toward Bài 8 Railway!
     this.addDashedLaneDivider(56, -44, -69, -44)
-    this.addLine(54, -40.1, -67, -40.1, 0.12, this.materials.yellow)
+    this.addLine(54.0, -40.1, 28.6, -40.1, 0.12, this.materials.yellow)
+    this.addDashedLaneDivider(28.4, -40.1, 22.6, -40.1, 0.015)
+    this.addLine(22.4, -40.1, 5.2, -40.1, 0.12, this.materials.yellow)
+    this.addDashedLaneDivider(5.0, -40.1, -5.0, -40.1, 0.015)
+    this.addLine(-5.2, -40.1, -64.0, -40.1, 0.12, this.materials.yellow)
 
     // West 2-way road: SOLID DOUBLE YELLOW DIVIDER (x = -64.3) separating outer Bài 9 (x=-71 Southbound) & crisp SINGLE-LANE inner Bài 7 exit (x=-61.2 Northbound, x ∈ [-64.3, -58.5])!
     this.addLine(-64.15, -39.5, -64.15, 43.8, 0.18, this.materials.yellow, 0.017)
@@ -482,10 +497,14 @@ export class ExamGrounds {
 
     // Wide South 2-way road (z ∈ [38.6, 49.4]):
     // SOLID DOUBLE YELLOW DIVIDER (z = 43.8) separating North lane (z=41.2 Westbound Bài 7 entry/exit) & South lane (z=46.6 Eastbound Bài 9->10B)!
+    // Leave Bài 10B mouth (x ∈ [6.0, 18.2]) cleanly open & replace Bài 11 Finish exit (x ∈ [23.2, 34.4]) with legal white dashed lines!
     this.addLine(-64.3, 43.65, 4.2, 43.65, 0.18, this.materials.yellow, 0.017)
     this.addLine(-64.3, 43.95, 4.2, 43.95, 0.18, this.materials.yellow, 0.017)
     this.addDashedLaneDivider(6.0, 45.5, 56, 45.5)
-    this.addLine(6.0, 40.1, 54, 40.1, 0.12, this.materials.yellow)
+    this.addDashedLaneDivider(6.5, 40.1, 18.0, 40.1, 0.015)
+    this.addLine(18.2, 40.1, 23.2, 40.1, 0.12, this.materials.yellow)
+    this.addDashedLaneDivider(23.5, 40.1, 34.2, 40.1, 0.015)
+    this.addLine(34.5, 40.1, 50.5, 40.1, 0.12, this.materials.yellow)
     this.addGroundLetter('↰', -34.6, 41.2, 2.6, Math.PI / 2)
     this.addGroundLetter('↰', -15.1, 41.2, 2.6, Math.PI / 2)
 
@@ -504,7 +523,7 @@ export class ExamGrounds {
     for (let i = -2; i <= 2; i++) {
       this.addBox([58 + i * 1.25, 0.013, 17.2], [0.56, 0.012, 3.0], this.materials.white)
     }
-    // Dual Thăng Bình sightlines (heading -Z):
+    // Dual QCVN sightlines (heading -Z):
     // - YELLOW B-pillar line at z = +22.0 with LEFT-SIDE red-white-black B-pillar sightline pole + curb mark (x = 53.9!) for exact 90° Z-glance!
     // - WHITE front-bumper line 2.45m ahead at z = +19.55 ("ngó gương trái trùng vạch trắng"!)
     this.addBox([58.0, 0.015, 22.0 - B_PILLAR_STOP_LEAD], [7.4, 0.014, 0.28], this.materials.white, Math.PI)
@@ -682,7 +701,7 @@ export class ExamGrounds {
    */
   private buildSCurve() {
     const { left: left2D, right: right2D } = buildSCurveEdges(S_CURVE_HALF_WIDTH)
-    const { left: innerLeft2D, right: innerRight2D } = buildSCurveEdges(1.85)
+    const { left: innerLeft2D, right: innerRight2D } = buildSCurveEdges(2.08)
     const count = sCurveControlPoints.length
     const steps = count - 1
 
@@ -881,10 +900,11 @@ export class ExamGrounds {
         this.addRedWhiteCurb(cbl[0], cbl[1], cbr[0], cbr[1], 0.15, 0.24, true)
         this.addRedWhiteCurb(cbr[0], cbr[1], cfr[0], cfr[1], 0.15, 0.24, true)
 
-        this.addPole(cfl[0], 0, cfl[1], 1.25, true)
-        this.addPole(cfr[0], 0, cfr[1], 1.25, true)
+        // High-visibility vivid red sightline poles on bay corners (unmistakable in normal & dipped mirrors!)
+        this.addVividRedPole(cfl[0], 0, cfl[1], 1.40)
+        this.addVividRedPole(cfr[0], 0, cfr[1], 1.40)
         const midBack = toWorld(0, -hd - 0.30)
-        this.addBox([midBack[0], 0.45, midBack[1]], [0.16, 0.65, 0.16], this.materials.white)
+        this.addVividRedPole(midBack[0], 0, midBack[1], 1.45)
         const signPt = toWorld(0, -hd - 0.9)
         this.addBluePSign(signPt[0], signPt[1], bay.yaw)
       } else {
@@ -900,6 +920,12 @@ export class ExamGrounds {
         const mFront = toWorld(mouthX, hd), mRear = toWorld(mouthX, -hd)
         this.addLine(bRear[0], bRear[1], bFront[0], bFront[1], 0.16, this.materials.yellow, 0.019)
         this.addLine(mRear[0], mRear[1], mFront[0], mFront[1], 0.13, this.materials.yellow, 0.019)
+        // Authentic QCVN yellow REAR WHEEL ACCEPTANCE SENSOR LINES inside parallel bay (matching Bài 7B!)
+        for (const sensorZ of [-1.25, -1.75]) {
+          const sl = toWorld(hw - 0.08, sensorZ)
+          const sr = toWorld(-hw + 0.08, sensorZ)
+          this.addLine(sl[0], sl[1], sr[0], sr[1], 0.16, this.materials.yellow, 0.022)
+        }
         // Sensor hoses on front, rear & closed back wall (plus red-white curb flush with median!)
         this.addLine(fl[0], fl[1], fr[0], fr[1], 0.08, this.materials.sensorBlack, 0.026)
         this.addLine(bl[0], bl[1], br[0], br[1], 0.08, this.materials.sensorBlack, 0.026)
@@ -913,10 +939,10 @@ export class ExamGrounds {
         this.addRedWhiteCurb(cMouthFront[0], cMouthFront[1], cBackFront[0], cBackFront[1], 0.15, 0.24, true)
         this.addRedWhiteCurb(cMouthRear[0], cMouthRear[1], cBackRear[0], cBackRear[1], 0.15, 0.24, true)
 
-        // Sightline poles: front & rear mouth corners + Thăng Bình blue/white "T" inner-rear corner target (14:32: "thành xe trái trùng góc T xanh")!
-        this.addPole(cMouthFront[0], 0, cMouthFront[1], 1.25, true)
-        this.addPole(cMouthRear[0], 0, cMouthRear[1], 1.25, true)
-        this.addPole(cBackRear[0], 0, cBackRear[1], 1.50, false)
+        // Vivid bright red sightline poles at mouth corners & inner-rear corner target (super clear in wing mirrors!)
+        this.addVividRedPole(cMouthFront[0], 0, cMouthFront[1], 1.40)
+        this.addVividRedPole(cMouthRear[0], 0, cMouthRear[1], 1.40)
+        this.addVividRedPole(cBackRear[0], 0, cBackRear[1], 1.55)
         this.addBox([cBackRear[0], 0.36, cBackRear[1]], [0.24, 0.56, 0.24], this.materials.roof)
         this.addBox([cBackRear[0], 0.68, cBackRear[1]], [0.36, 0.10, 0.16], this.materials.white)
         const signPt = toWorld(backX + backDir * 0.85, 0)
@@ -1145,7 +1171,8 @@ export class ExamGrounds {
     addJunctionStopSign(-7.8, 6.7, -Math.PI / 2, '↖ XI-NHAN TRÁI', 'RẼ TRÁI -> BÀI 8 ĐƯỜNG SẮT')
     // South approach
     makeStackedRoadSign(4.6, 7.8, 0, '↑')
-    // Bài 10B final intersection (Ngã tư đèn tín hiệu cuối, z = +9.8): full authentic crosswalk, white stop bar, yellow guides & right-turn sign!
+    // Bài 10B final intersection (Ngã tư đèn tín hiệu cuối, z = +9.8): crosswalk, white stop bar & yellow guides;
+    // stacked traffic sign & signal mast sit cleanly INSIDE the extended grass median (x = 18.9, z = 9.0..38.9 — zero clutter in the road!)
     for (let i = -2; i <= 2; i++) {
       this.addBox([12.2 + i * 1.15, 0.014, 8.35], [0.46, 0.012, 1.85], this.materials.white)
     }
@@ -1154,8 +1181,7 @@ export class ExamGrounds {
     this.addLine(12.9, 11.4, 14.4, 11.4, 0.14, this.materials.yellow, 0.017)
     this.addGroundLetter('↱', 12.4, 13.8, 2.8, Math.PI)
     this.addRoadStencil('XI-NHAN PHẢI', 12.4, 16.6, 4.6, 1.4, Math.PI)
-    makeStackedRoadSign(16.6, 8.5, 0, '↱')
-    addJunctionStopSign(16.6, 10.6, 0, '↗ XI-NHAN PHẢI', 'NGÃ TƯ CUỐI -> KẾT THÚC')
+    makeStackedRoadSign(18.9, 10.6, 0, '↱')
 
     // Guide sign tucked cleanly INSIDE the SW grass island (x = -57.0, 1.5m inside the -58.5 curb — never poking into the lane!)
     // Note: No roadside D emergency spoilers on the map — authentic ECOTEK flashing "D" lives inside the speedometer HUD!
@@ -1204,12 +1230,12 @@ export class ExamGrounds {
       this.ownedGeometries.push(arm.geometry, housing.geometry)
     }
 
-    // 4 compact Crossroads corner signals + compact Bài 10B exit right-turn signal!
+    // 4 compact Crossroads corner signals + compact Bài 10B exit right-turn signal planted neatly on the extended grass median (x=18.2, z=9.8)!
     addSignalPole(4.4, -2.5, 0)
     addSignalPole(-4.4, 6.4, Math.PI)
     addSignalPole(4.8, 6.2, -Math.PI / 2)
     addSignalPole(-4.8, -2.2, Math.PI / 2)
-    addSignalPole(15.6, 8.6, 0)
+    addSignalPole(18.2, 9.8, 0)
 
     this.updateSignals(0)
   }

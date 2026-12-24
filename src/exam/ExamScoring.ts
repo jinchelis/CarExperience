@@ -512,7 +512,7 @@ export class ExamScoring {
       const spot = examEmergencySpots.find(s => s.id === this.activeEmergencySpotId)
       if (spot && this.completed.has(spot.requires)) {
         const distToSpot = Math.hypot(x - spot.x, z - spot.z)
-        if (distToSpot <= 13.0) {
+        if (distToSpot <= 18.0) {
           this.emergencyWarn = true
         }
         if (x >= spot.minX && x <= spot.maxX && z >= spot.minZ && z <= spot.maxZ) {

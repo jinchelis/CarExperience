@@ -204,11 +204,11 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     zone: 's-curve',
   }))
   return [
-    // Bài 1 Start -> Bài 2 Pedestrian stop -> Bài 3 Hill 2.15m stop & climb
+    // Bài 1 Start -> Bài 2 Pedestrian stop -> Bài 3 Hill 10% (1.50m) stop & climb
     { x: 59.8, z: 34.0, speedKmh: 10, signal: 'left' },
     { x: 59.8, z: 22.0, speedKmh: 8, signal: 'none', holdSec: 1.4 },
     { x: 59.8, z: 11.5, speedKmh: 12 },
-    { x: 59.8, z: 1.0, speedKmh: 8, zone: 'hill-start', holdSec: 1.8 },
+    { x: 59.8, z: 1.5, speedKmh: 8, zone: 'hill-start', holdSec: 1.8 },
     { x: 59.8, z: -14.0, speedKmh: 13, zone: 'hill-start' },
     { x: 59.8, z: -38.5, speedKmh: 16 },
     // Bài 4B Đôi đũa & Chữ Z (4.2m crisp Z-turn -> exit straight West onto z = +0.2 into Crossroads 5!)

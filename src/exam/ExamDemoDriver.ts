@@ -60,9 +60,9 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     // 2. Bài 2 — Nhường người đi bộ (align Cột B over YELLOW line z = +22.0 -> bumper ~23cm before WHITE line +19.55!)
     { x: 59.8, z: 21.95, speedKmh: 7.5, signal: 'none', holdSec: 0.65, radius: 0.35, stationEntry: 'pedestrian' },
 
-    // 3. Bài 3 — Dốc Đề-pa cao 2.15m (~13.4%, align Cột B over YELLOW line z = +1.0 -> handbrake 0.9s -> strong climb!)
+    // 3. Bài 3 — Dốc Đề-pa chuẩn QCVN 10% (15m lên dốc cao 1.50m, rộng 7m · align Cột B over YELLOW line z = +1.5 -> handbrake 0.9s -> climb!)
     { x: 59.8, z: 10.5, speedKmh: 16.0, radius: 1.8, stationEntry: 'hill-start' },
-    { x: 59.8, z: 0.95, speedKmh: 7.5, holdSec: 0.9, handbrakeHold: true, radius: 0.38 },
+    { x: 59.8, z: 1.45, speedKmh: 7.5, holdSec: 0.9, handbrakeHold: true, radius: 0.38 },
     { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 

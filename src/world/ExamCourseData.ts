@@ -155,18 +155,37 @@ export const examBounds = { minX: -88, maxX: 74, minZ: -58, maxZ: 64 }
 export const B_PILLAR_STOP_LEAD = 2.45
 
 /**
- * Authentic steeper elevation profile of Bài 3 (Dốc Đề-pa cao 2.15m ~13.4%) along East straight x = +58, z ∈ [-30, +10]:
- * 16m climb (z = +10 -> -6, crest 2.15m), 8m flat crest (-6 -> -14), 16m descent (-14 -> -30).
+ * Authentic QCVN Bài 3 (Dốc Đề-pa) elevation profile along East straight x = +58:
+ * - Exact 10.0% grade (1m vertical rise per 10m horizontal ≈ 5.71° angle)
+ * - 15m climb (z = +10.0 -> -5.5 with 0.5m smooth C1 entry/crest fillets) -> exact 1.50m flat crest (-5.5 -> -13.5)
+ * - Symmetric 15m descent (-13.5 -> -29.0) back to y = 0.
  */
 export function smoothHillY(z: number): number {
-  if (z >= 10 || z <= -30) return 0
-  if (z > -6) {
-    const u = (10 - z) / 16
-    return 2.15 * (u * u * (3 - 2 * u) * 0.40 + u * 0.60)
+  if (z >= 10 || z <= -29) return 0
+  // Climb (z: +10.0 -> -5.5)
+  if (z > 9.5) {
+    const s = 10 - z
+    return 0.1 * s * s
   }
-  if (z >= -14) return 2.15
-  const u = (z + 30) / 16
-  return 2.15 * (u * u * (3 - 2 * u) * 0.40 + u * 0.60)
+  if (z >= -5.0) {
+    return 0.025 + 0.1 * (9.5 - z)
+  }
+  if (z > -5.5) {
+    const s = z + 5.5
+    return 1.5 - 0.1 * s * s
+  }
+  // Flat 8m crest at 1.50m
+  if (z >= -13.5) return 1.5
+  // Descent (z: -13.5 -> -29.0)
+  if (z > -14.0) {
+    const s = -13.5 - z
+    return 1.5 - 0.1 * s * s
+  }
+  if (z >= -28.5) {
+    return 1.475 - 0.1 * (-14.0 - z)
+  }
+  const s = z + 29.0
+  return 0.1 * s * s
 }
 
 /**
@@ -366,8 +385,8 @@ export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-start', station: 'start', x: 58.0, y: 0, z: 36.0, width: 7.4, yaw: Math.PI, poleOffsetBack: 0 },
   // Bài 2 Pedestrian (East straight heading -Z): yellow B-pillar line z = +22.0, white bumper line z = +19.55
   { id: 'stop-pedestrian', station: 'pedestrian', x: 58.0, y: 0, z: 22.0, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
-  // Bài 3 Gentle Hill (East straight heading -Z): yellow B-pillar line z = +1.0, white bumper line z = -1.45
-  { id: 'stop-hill', station: 'hill-start', x: 58.0, y: smoothHillY(1.0), z: 1.0, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  // Bài 3 QCVN 10% Hill (15m climb -> 1.50m crest, 7m wide): yellow B-pillar line z = +1.5 (8.5m up from foot +10 -> rear bumper 6.33m past foot!), white bumper line z = -0.95
+  { id: 'stop-hill', station: 'hill-start', x: 58.0, y: smoothHillY(1.5), z: 1.5, width: 6.8, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
   // Bài 5 Center Crossroads (0, +2) — compact realistic Vietnamese exam intersection!
   { id: 'stop-int-s', station: 'intersection', x: 0.0, y: 0, z: 7.8, width: 7.0, yaw: Math.PI, poleOffsetBack: 0 },
   { id: 'stop-int-n', station: 'intersection', x: 0.0, y: 0, z: -3.8, width: 7.0, yaw: 0, poleOffsetBack: 0 },

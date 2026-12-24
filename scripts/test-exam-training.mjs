@@ -102,11 +102,13 @@ assert.ok(!examParkingBays.some(b => b.id === 'parallel-left'), 'obstructive lef
 assert.ok(examParkingBays.some(b => b.id === 'practice-parallel' && b.practiceOnly), 'free-practice right-side parallel bay near Finish must exist')
 assert.equal(B_PILLAR_STOP_LEAD, 2.45)
 assert.ok(sCurveControlPoints.length >= 6, 'clean 2-bend S-curve spline points should be defined')
-assert.ok(examStopLines.every(sl => sl.width >= 7.0), 'all yellow stop lines must span full 2 lanes')
+assert.ok(examStopLines.every(sl => sl.width >= 6.8), 'all exam stop lines must span full road width')
 assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10B exit traffic signal stop line must exist')
 assert.equal(smoothHillY(10), 0)
-assert.equal(smoothHillY(-10), 2.15)
+assert.equal(smoothHillY(-10), 1.5)
 assert.equal(smoothHillY(-30), 0)
+// Exact 10.0% grade (1m rise per 10m horizontal ≈ 5.71°) along the ramp climb!
+assert.ok(Math.abs((smoothHillY(1.5) - smoothHillY(2.5)) - 0.10) < 1e-6, 'Hill ramp grade must be exactly 10.0% (~5.71°)')
 assert.equal(isInSpeedChangeZone(-71, 0), true)
 assert.equal(isInSpeedChangeZone(-57, 0), false)
 assert.equal(isInSpeedChangeZone(58, 0), false)
@@ -155,13 +157,13 @@ for (let i = 0; i < 4; i++) {
 assert.equal(scorer.score, 95, 'B-pillar stop over yellow line +22.0 must pass Bài 2 with 0 deduction')
 assert.equal(scorer.currentStation, 'hill-start')
 
-// Bài 3: Clean stop with B-pillar directly over hill YELLOW line (z = +1.0) then climb over crest (-8.5)
+// Bài 3: Clean stop with B-pillar directly over hill YELLOW line (z = +1.5, >6m up from foot +10) then climb over 1.50m crest (-8.5)
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(59.8, smoothHillY(0.95), 0.95), Math.PI, car, 'G')
+  scorer.update(0.1, new Vector3(59.8, smoothHillY(1.45), 1.45), Math.PI, car, 'G')
 }
 car.speed = 1.2
-scorer.update(0.1, new Vector3(59.8, 2.15, -8.5), Math.PI, car, 'G')
-assert.equal(scorer.score, 95, 'clean hill stop over yellow line +1.0 and climb should keep 95 pts')
+scorer.update(0.1, new Vector3(59.8, 1.5, -8.5), Math.PI, car, 'G')
+assert.equal(scorer.score, 95, 'clean hill stop over yellow line +1.5 and climb should keep 95 pts')
 assert.equal(scorer.currentStation, 'wheel-track-z')
 
 // Bài 10B exit: Running red light at (10.8, 9.8) heading -Z -> -10 pts
@@ -239,13 +241,13 @@ assert.equal(rollbackScorer.status, 'failed', 'rolling back > 50cm on hill must 
 // 5. Full 11-Station Autonomous Exam Demo ("Mô Phỏng") in Real Rapier 3D Physics -> 100/100 PASS!
 // Includes the steeper 2.15m hill trimesh, 20s signal cycle (7s G / 3s Y / 10s R), enclosed QCVN T-box curbs & S-curve islands!
 const demoPhysics = await VehiclePhysics.create(viosSpec)
-const hillSteps = 44
+const hillSteps = 48
 const hillVerts = []
 const hillIdx = []
 for (let i = 0; i <= hillSteps; i++) {
   const z = 10 - (40 * i) / hillSteps
   const y = smoothHillY(z)
-  hillVerts.push(58 - 3.8, y, z, 58 + 3.8, y, z)
+  hillVerts.push(58 - 3.5, y, z, 58 + 3.5, y, z)
   if (i < hillSteps) {
     const k = i * 2
     hillIdx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
@@ -337,7 +339,7 @@ for (let step = 0; step < 60 * 500; step++) {
   demoScorer.update(1 / 60, pos, euler.y, demoCar, signalPhase, bay)
   if (!demoDriver.active) break
 }
-assert.ok(peakHillY >= 2.0, `Corolla must climb the 2.15m hill cleanly from a dead stop, peak y=${peakHillY.toFixed(2)}m`)
+assert.ok(peakHillY >= 1.38 && peakHillY <= 1.85, `Corolla must climb the 1.50m (10%) hill cleanly from a dead stop, peak y=${peakHillY.toFixed(2)}m`)
 assert.equal(demoScorer.emergencyPhase, 'done', `Auto-Demo must trigger & cleanly pass Emergency Stop (Hazard), got ${demoScorer.emergencyPhase}`)
 assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoScorer.status} (${demoScorer.score}, deductions=${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score} (${JSON.stringify(demoScorer.deductions)})`)

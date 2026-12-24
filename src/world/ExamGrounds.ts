@@ -517,17 +517,19 @@ export class ExamGrounds {
     this.addPole(62.8, 0, 22.0, 1.45, true)
     this.makeSignBoard('STOP', 'VAI NGANG CỌC TRÁI / GƯƠNG TRÙNG VẠCH TRẮNG', '#c83228', '#ffffff', 2.8, 1.1, [63.8, 2.25, 22.0], Math.PI)
 
-    // All official FULL-WIDTH (7.4m) yellow stop lines (Crossroads 5 & Bài 10B final intersection get dedicated white stop bars + yellow guides!)
+    // All official FULL-WIDTH (7.4m) yellow stop lines (Crossroads 5 & Bài 10B final intersection get white stop bars; Bài 11 Finish gets a crisp white threshold line!)
     for (const sl of examStopLines) {
-      if (sl.station === 'hill-start' || sl.station === 'intersection' || sl.id === 'stop-parallel-exit') continue
+      if (sl.station === 'hill-start' || sl.station === 'intersection' || sl.station === 'finish' || sl.id === 'stop-parallel-exit') continue
       this.addBox([sl.x, sl.y + 0.014, sl.z], [sl.width, 0.014, 0.30], this.materials.yellow, sl.yaw)
     }
+    // Bài 11 Finish threshold: crisp white line (no solid yellow stop bar!) matching real Vietnamese exam centers
+    this.addBox([28.5, 0.015, 35.0], [7.4, 0.014, 0.22], this.materials.white, 0)
   }
 
-  /** Bài 3: Authentic steeper 2.15m (~13.4%) Đề-pa ramp along East straight x = +58, z ∈ [+10, -30] (16m climb, heading -Z). */
+  /** Bài 3: Official QCVN 10% (~5.7°) Đề-pa ramp — 15m climb -> 1.50m crest, 7.0m road width (x = +58, z ∈ [+10, -29]). */
   private buildHillRamp() {
-    const steps = 44
-    const halfW = 3.8
+    const steps = 48
+    const halfW = 3.5 // Exact 7.0m ramp surface width
     const xCenter = 58
     const positions: number[] = []
     const uvs: number[] = []
@@ -565,7 +567,7 @@ export class ExamGrounds {
       const slope = Math.atan2(smoothHillY(z1) - smoothHillY(z0), z0 - z1)
       if (i % 4 < 2) {
         this.dummy.position.set(xCenter, ym + 0.025, zm)
-        this.dummy.scale.set(0.13, 0.015, 0.92)
+        this.dummy.scale.set(0.13, 0.015, 0.85)
         this.dummy.rotation.set(slope, 0, 0)
         this.dummy.updateMatrix()
         const key = `${this.boxGeo.uuid}:${this.materials.white.uuid}:0:0`
@@ -575,24 +577,25 @@ export class ExamGrounds {
       }
       for (const side of [-1, 1]) {
         const xWall = xCenter + side * (halfW + 0.14)
-        if (ym > 0.04) this.addBox([xWall, ym / 2, zm], [0.28, ym + 0.14, 0.94], this.materials.concreteWall, 0, true)
+        if (ym > 0.04) this.addBox([xWall, ym / 2, zm], [0.28, ym + 0.14, 0.88], this.materials.concreteWall, 0, true)
         const curbMat = i % 2 === 0 ? this.materials.curbRed : this.materials.white
-        this.addBox([xWall, ym + 0.14, zm], [0.24, 0.16, 0.92], curbMat, 0, true)
+        this.addBox([xWall, ym + 0.14, zm], [0.24, 0.16, 0.86], curbMat, 0, true)
       }
     }
 
-    // Dual hill stop lines (heading -Z): YELLOW B-pillar line at z = +1.0 with LEFT-SIDE B-pillar pole (x = 53.85!) + RIGHT STOP sign, WHITE line at -1.45!
-    const yellowZ = 1.0
+    // Dual hill stop lines on the 10% ramp (heading -Z):
+    // YELLOW B-pillar line at z = +1.5 (8.5m up from foot z = +10 -> entire car body sits > 6.3m up on the 10% incline!), WHITE bumper line at -0.95!
+    const yellowZ = 1.5
     const yellowY = smoothHillY(yellowZ)
     const whiteZ = yellowZ - B_PILLAR_STOP_LEAD
     const whiteY = smoothHillY(whiteZ)
-    this.addBox([xCenter, yellowY + 0.04, yellowZ], [7.4, 0.03, 0.34], this.materials.yellow)
-    this.addBox([xCenter, whiteY + 0.04, whiteZ], [7.4, 0.03, 0.30], this.materials.white)
+    this.addBox([xCenter, yellowY + 0.04, yellowZ], [6.8, 0.03, 0.34], this.materials.yellow)
+    this.addBox([xCenter, whiteY + 0.04, whiteZ], [6.8, 0.03, 0.30], this.materials.white)
     // Left-side B-pillar sightline pole + black-white curb target (directly visible when holding Z at 90° left!)
-    this.addPole(xCenter - 4.15, yellowY, yellowZ, 1.5, true)
-    this.addBox([xCenter - 3.95, yellowY + 0.22, yellowZ], [0.28, 0.22, 0.42], this.materials.curbBlack)
-    this.addPole(xCenter + 4.15, yellowY, yellowZ, 1.5, true)
-    this.makeSignBoard('STOP · DỐC ĐỀ-PA', 'CỘT B NGANG CỌC TRÁI & VẠCH VÀNG', '#c83228', '#ffffff', 2.8, 1.1, [xCenter + 4.95, yellowY + 2.3, yellowZ], Math.PI)
+    this.addPole(xCenter - (halfW + 0.35), yellowY, yellowZ, 1.5, true)
+    this.addBox([xCenter - (halfW + 0.15), yellowY + 0.22, yellowZ], [0.28, 0.22, 0.42], this.materials.curbBlack)
+    this.addPole(xCenter + (halfW + 0.35), yellowY, yellowZ, 1.5, true)
+    this.makeSignBoard('STOP · DỐC 10%', 'CỘT B NGANG CỌC TRÁI & VẠCH VÀNG', '#c83228', '#ffffff', 2.8, 1.1, [xCenter + halfW + 1.15, yellowY + 2.3, yellowZ], Math.PI)
   }
 
   /**

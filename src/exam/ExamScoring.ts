@@ -606,9 +606,9 @@ export class ExamScoring {
       }
     }
 
-    // 3. Bài 3 — Dừng & khởi hành ngang dốc (East straight heading -Z, ramp z ∈ [+10, -26], YELLOW B-pillar line z = +1.0)
+    // 3. Bài 3 — Dừng & khởi hành ngang dốc 10% (15m lên dốc cao 1.5m, rộng 7m, YELLOW B-pillar line z = +1.5 -> toàn bộ xe cách chân dốc > 6m)
     if (!this.completed.has('hill-start') && x > 53.5 && x < 63.5) {
-      if (z < 8.5 && z > -3.5) {
+      if (z < 9.0 && z > -3.5) {
         if (z < this.hillMinZ) this.hillMinZ = z
         if (z - this.hillMinZ > 0.50) {
           this.deduct(25, 'hill-start', 'Tụt dốc quá 50 cm — Thi trượt', 'Rolled back > 50 cm on hill — Failed', true)
@@ -617,14 +617,14 @@ export class ExamScoring {
           return
         }
       }
-      if (!this.hillStopped && z > -2.5 && z < 5.5 && absSpeed < 0.20) {
+      if (!this.hillStopped && z > -2.0 && z < 6.0 && absSpeed < 0.20) {
         this.hillStopHold += dt
         if (this.hillStopHold >= 0.25) {
           this.hillStopped = true
           this.hillDepartElapsedSec = 0
           this.stationElapsedSec = 0
           const bPillarZ = z - CAR_BPILLAR_OFFSET
-          const overshoot = 1.0 - bPillarZ
+          const overshoot = 1.5 - bPillarZ
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
           if (overshoot < -0.68) {

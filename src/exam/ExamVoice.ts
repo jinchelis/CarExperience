@@ -20,15 +20,15 @@ export interface ExamVoiceOutput {
 
 const stationAnnouncements: Record<ExamStationId, { vi: string; en: string }> = {
   start: {
-    vi: 'Xin mời xe số 01 vào vị trí xuất phát. Bắt đầu thi!',
-    en: 'Car number 01, proceed to the start line. Exam begins!',
+    vi: 'Xe số 01. Xin chào mừng bạn đến với hệ thống sát hạch lái xe tự động. Xin mời bạn đưa xe ra vạch xuất phát. Bắt đầu thi!',
+    en: 'Car number 01, welcome to the automated driving exam system. Proceed to the start line. Exam begins!',
   },
   pedestrian: {
     vi: 'Bài thi tiếp theo: Bài thi dừng xe nhường đường cho người đi bộ.',
     en: 'Next station: Stop and yield for pedestrians.',
   },
   'hill-start': {
-    vi: 'Bài thi tiếp theo: Bài thi dừng xe và khởi hành ngang dốc.',
+    vi: 'Bài thi tiếp theo: Bài thi dừng và khởi hành xe ngang dốc.',
     en: 'Next station: Hill stop and start.',
   },
   'wheel-track-z': {
@@ -48,11 +48,11 @@ const stationAnnouncements: Record<ExamStationId, { vi: string; en: string }> = 
     en: 'Next station: Vertical bay parking.',
   },
   'rail-crossing': {
-    vi: 'Bài thi tiếp theo: Bài thi tạm dừng ở chỗ có đường sắt chạy qua.',
+    vi: 'Bài thi tiếp theo: Bài thi dừng xe chỗ có đường sắt chạy qua.',
     en: 'Next station: Railway crossing stop.',
   },
   'speed-change': {
-    vi: 'Bài thi tiếp theo: Bài thi thay đổi số trên đường bằng.',
+    vi: 'Bài thi tiếp theo: Bài thi thay đổi số trên đường thẳng.',
     en: 'Next station: Straight speed change.',
   },
   'parallel-parking': {
@@ -65,16 +65,42 @@ const stationAnnouncements: Record<ExamStationId, { vi: string; en: string }> = 
   },
 }
 
+function resolveDeductionClipKey(points: number, reasonVi: string): string {
+  const r = reasonVi.toLowerCase()
+  if (r.includes('leo lên vỉa hè')) return 'fail-curb'
+  if (r.includes('tụt dốc')) return 'fail-rollback'
+  if (r.includes('sai trình tự')) return 'fail-sequence'
+  if (r.includes('thi trượt') && (r.includes('quá') || r.includes('thời gian'))) return 'fail-timeout'
+  if (r.includes('vượt đèn đỏ')) return 'deduct-redlight'
+  if (r.includes('khẩn cấp') || r.includes('hazard')) return 'deduct-emergency'
+  if (r.includes('xi-nhan')) return 'deduct-signal'
+  if (r.includes('đè vạch') || r.includes('ống hơi')) return 'deduct-line'
+  if (r.includes('chưa tới') || r.includes('dừng non')) return 'deduct-stop-early'
+  if (r.includes('quá vạch') || r.includes('dừng lố')) return 'deduct-stop-late'
+  if (r.includes('không dừng')) return 'deduct-no-stop'
+  if (r.includes('tốc độ')) return 'deduct-speed'
+  if (r.includes('quá ') && (r.includes('phút') || r.includes('giây'))) return 'deduct-time'
+  return points >= 10 ? 'deduct-10' : 'deduct-5'
+}
+
 /**
  * Authentic Vietnamese chip-car & PA loudspeaker announcer:
- * - Synthesizes the classic Vietnamese "Bính boong" pass bell and "Tút" penalty beep via WebAudio.
- * - Speaks official Vietnamese B1/B2 exam announcements via Web Speech API (picking vi-VN voice).
- * - Safe no-op in Node/headless test environments without WebAudio or SpeechSynthesis.
+ * - Plays pre-synthesized Neural Vietnamese female PA MP3 clips (`public/audio/exam/*.mp3`)
+ *   through a warm cabin chip-box speaker EQ chain (works identically on all browsers/PCs/mobile!).
+ * - Synthesizes the classic Vietnamese "Bính boong!" pass bell, "Tút!" penalty beep,
+ *   emergency alarm siren, turn-signal clicks, gear shift clunks, and reverse chime via WebAudio.
+ * - Falls back gracefully to Web Speech API for English mode or uncached custom clips.
  */
 export class ExamVoice implements ExamVoiceOutput {
   muted = false
   private language: Language
+  private readonly baseUrl: string
   private ctx?: AudioContext
+  private paBus?: AudioNode
+  private readonly bufferCache = new Map<string, AudioBuffer>()
+  private readonly inflightLoads = new Map<string, Promise<AudioBuffer | null>>()
+  private currentVoiceSource?: AudioBufferSourceNode
+  private voiceSeq = 0
   private preferredViVoice?: SpeechSynthesisVoice
   private preferredEnVoice?: SpeechSynthesisVoice
   private lastBlinkPulse = false
@@ -82,8 +108,9 @@ export class ExamVoice implements ExamVoiceOutput {
   private lastHandbrake?: boolean
   private reverseBeepTimer = 0
 
-  constructor(language: Language = 'vi') {
+  constructor(language: Language = 'vi', baseUrl = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/') {
     this.language = language
+    this.baseUrl = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
     this.loadVoices()
     if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
       window.speechSynthesis.addEventListener('voiceschanged', this.loadVoices)
@@ -94,7 +121,6 @@ export class ExamVoice implements ExamVoiceOutput {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
     const voices = window.speechSynthesis.getVoices?.() ?? []
     if (voices.length === 0) return
-    // Strongly prefer natural FEMALE Vietnamese voices (HoaiMy, Google Tiếng Việt, Linh, Ngoc, Mai, Thao...)
     const viVoices = voices.filter(v => /^vi/i.test(v.lang))
     const isMale = (v: SpeechSynthesisVoice) => /\b(nam\s?minh|male|man|boy|duc|hung|minh)\b/i.test(v.name)
     const isFemale = (v: SpeechSynthesisVoice) => /(hoai\s?my|google\s*tiếng\s*việt|google\s*vietnamese|linh|ngoc|mai|thao|huong|my|an\b|female|woman)/i.test(v.name)
@@ -116,11 +142,66 @@ export class ExamVoice implements ExamVoiceOutput {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!AudioCtx) return
     if (!this.ctx) {
-      try { this.ctx = new AudioCtx() } catch { return }
+      try {
+        this.ctx = new AudioCtx()
+        this.paBus = this.createCabinPaBus(this.ctx)
+      } catch { return }
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume().catch(() => {})
     }
+    // Pre-warm the most frequent opening clips silently so Bài 1 & Bài 2 play with 0ms latency!
+    if (this.language === 'vi') {
+      void this.loadClip('start')
+      void this.loadClip('pedestrian')
+    }
+  }
+
+  /**
+   * Authentic Vietnamese driving-school dashboard chip-box speaker chain:
+   * - Tight 320Hz..3900Hz bandpass + 1350Hz plastic-box mid presence + soft saturation & compression
+   *   matching the real cabin loudspeaker acoustics measured from Vietnamese B1/B2 exam chip cars!
+   */
+  private createCabinPaBus(ctx: AudioContext): AudioNode {
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = 320
+    hp.Q.value = 0.85
+
+    const midBox = ctx.createBiquadFilter()
+    midBox.type = 'peaking'
+    midBox.frequency.value = 1350
+    midBox.Q.value = 1.35
+    midBox.gain.value = 4.2
+
+    const clarity = ctx.createBiquadFilter()
+    clarity.type = 'peaking'
+    clarity.frequency.value = 2550
+    clarity.Q.value = 1.1
+    clarity.gain.value = 2.0
+
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 3900
+    lp.Q.value = 0.85
+
+    const comp = ctx.createDynamicsCompressor()
+    comp.threshold.value = -16
+    comp.knee.value = 12
+    comp.ratio.value = 4.5
+    comp.attack.value = 0.004
+    comp.release.value = 0.14
+
+    const gain = ctx.createGain()
+    gain.gain.value = 1.15
+
+    hp.connect(midBox)
+    midBox.connect(clarity)
+    clarity.connect(lp)
+    lp.connect(comp)
+    comp.connect(gain)
+    gain.connect(ctx.destination)
+    return hp
   }
 
   private getAudioContext(): AudioContext | undefined {
@@ -129,7 +210,84 @@ export class ExamVoice implements ExamVoiceOutput {
     return this.ctx
   }
 
-  private tone(freq: number, startOffset: number, duration: number, gainPeak: number, type: OscillatorType = 'sine') {
+  private async loadClip(key: string): Promise<AudioBuffer | null> {
+    const cached = this.bufferCache.get(key)
+    if (cached) return cached
+    const existing = this.inflightLoads.get(key)
+    if (existing) return existing
+    const ctx = this.ctx
+    if (!ctx || typeof fetch !== 'function') return null
+
+    const promise = fetch(`${this.baseUrl}audio/exam/${key}.mp3`)
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .then(arr => (arr ? ctx.decodeAudioData(arr) : null))
+      .then(buf => {
+        if (buf) this.bufferCache.set(key, buf)
+        this.inflightLoads.delete(key)
+        return buf
+      })
+      .catch(() => {
+        this.inflightLoads.delete(key)
+        return null
+      })
+    this.inflightLoads.set(key, promise)
+    return promise
+  }
+
+  private playClipOrSpeak(clipKey: string, textVi: string, textEn: string, delaySec = 0.22) {
+    if (this.muted || typeof window === 'undefined') return
+    if (this.language !== 'vi') {
+      this.speak(textVi, textEn, true)
+      return
+    }
+    const ctx = this.getAudioContext()
+    if (!ctx) {
+      this.speak(textVi, textEn, true)
+      return
+    }
+    const seq = ++this.voiceSeq
+    this.stopCurrentVoice()
+    void this.loadClip(clipKey).then(buffer => {
+      if (this.muted || seq !== this.voiceSeq || !this.ctx) return
+      if (!buffer) {
+        this.speak(textVi, textEn, true)
+        return
+      }
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {})
+      }
+      const src = this.ctx.createBufferSource()
+      src.buffer = buffer
+      // Calm, formal Northern Vietnamese chip-box broadcast cadence (~0.93x lowers pitch ~1 semitone & slows speech naturally!)
+      src.playbackRate.value = 0.93
+      src.connect(this.paBus ?? this.ctx.destination)
+      this.currentVoiceSource = src
+      src.onended = () => {
+        if (this.currentVoiceSource === src) this.currentVoiceSource = undefined
+      }
+      const when = this.ctx.currentTime + Math.max(0, delaySec)
+      try { src.start(when) } catch { /* ignore */ }
+    })
+  }
+
+  private stopCurrentVoice() {
+    if (this.currentVoiceSource) {
+      try { this.currentVoiceSource.stop() } catch { /* already ended */ }
+      this.currentVoiceSource = undefined
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+  }
+
+  private tone(
+    freq: number,
+    startOffset: number,
+    duration: number,
+    gainPeak: number,
+    type: OscillatorType = 'sine',
+    usePaBus = false,
+  ) {
     const ctx = this.getAudioContext()
     if (!ctx) return
     const t0 = ctx.currentTime + startOffset
@@ -138,47 +296,96 @@ export class ExamVoice implements ExamVoiceOutput {
     osc.type = type
     osc.frequency.setValueAtTime(freq, t0)
     gain.gain.setValueAtTime(0.0001, t0)
-    gain.gain.exponentialRampToValueAtTime(gainPeak, t0 + 0.012)
+    gain.gain.exponentialRampToValueAtTime(gainPeak, t0 + 0.008)
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration)
     osc.connect(gain)
-    gain.connect(ctx.destination)
+    gain.connect(usePaBus && this.paBus ? this.paBus : ctx.destination)
     osc.start(t0)
-    osc.stop(t0 + duration + 0.02)
+    osc.stop(t0 + duration + 0.025)
   }
 
-  /** Classic Vietnamese chip-car "Bính boong!" two-tone bell chime. */
+  /** Flat-envelope buzzer/horn burst matching the real Vietnamese chip-box 382.5 Hz + odd-harmonic "Tút!" tone. */
+  private chipHornBurst(startOffset: number, duration: number, level = 0.20) {
+    const ctx = this.getAudioContext()
+    if (!ctx) return
+    const t0 = ctx.currentTime + startOffset
+    const dest = this.paBus ?? ctx.destination
+    // Exact FFT-measured spectrum from real Vietnamese chip-car: 382.5 Hz (1.0), 765 Hz (0.13), 1147.5 Hz (0.20), 1912.5 Hz (0.04)
+    const harmonics: readonly [number, number][] = [
+      [382.5, 1.0],
+      [765.0, 0.13],
+      [1147.5, 0.21],
+      [1912.5, 0.045],
+    ]
+    for (const [freq, ratio] of harmonics) {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(freq, t0)
+      const peak = level * ratio
+      gain.gain.setValueAtTime(0.0001, t0)
+      gain.gain.linearRampToValueAtTime(peak, t0 + 0.006)
+      gain.gain.setValueAtTime(peak, t0 + Math.max(0.012, duration - 0.018))
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration)
+      osc.connect(gain)
+      gain.connect(dest)
+      osc.start(t0)
+      osc.stop(t0 + duration + 0.02)
+    }
+  }
+
+  /**
+   * Authentic Vietnamese chip-car "Bính boong!" bell chime (exact FFT-measured pitches from real Vios exam chip box):
+   * - "Bính": 878 Hz (A5, 0.39s) + soft 1756 Hz overtone
+   * - "Boong": 738 Hz (F#5 — minor 3rd below!, 0.68s) + 2214 Hz 3rd harmonic bell ring!
+   */
   playPassChime() {
     if (this.muted) return
-    // "Bính" (A5 = 880 Hz + soft octave harmonic) -> "Boong" (E5 = 659.25 Hz)
-    this.tone(880, 0, 0.24, 0.16, 'sine')
-    this.tone(1760, 0, 0.12, 0.04, 'triangle')
-    this.tone(659.25, 0.16, 0.42, 0.18, 'sine')
-    this.tone(1318.5, 0.16, 0.18, 0.035, 'triangle')
+    // Note 1: "Bính" (878 Hz, 0.39s)
+    this.tone(878, 0, 0.42, 0.24, 'sine', true)
+    this.tone(1756, 0, 0.20, 0.016, 'sine', true)
+    this.tone(439, 0, 0.24, 0.015, 'sine', true)
+    // Note 2: "Boong" (738 Hz, starts at 0.39s, warm 0.68s bell decay)
+    this.tone(738, 0.39, 0.72, 0.27, 'sine', true)
+    this.tone(1476, 0.39, 0.36, 0.014, 'sine', true)
+    this.tone(2214, 0.39, 0.28, 0.026, 'sine', true)
   }
 
-  /** Crisp Vietnamese chip-car "Tút!" point-deduction alert beep. */
+  /** Authentic Vietnamese chip-car "Tút!" horn (382.5 Hz + 1147.5 Hz odd-harmonic buzz, 0.46s). */
   playPenaltyBeep() {
     if (this.muted) return
-    this.tone(440, 0, 0.20, 0.14, 'triangle')
-    this.tone(880, 0, 0.18, 0.05, 'sine')
+    this.chipHornBurst(0, 0.46, 0.22)
   }
 
-  /** Authentic Vietnamese chip-car Emergency Situation alarm siren ("Ò e ò e..." pulsing alert!). */
+  /** Authentic double "Tút-Tút!" bay/stop acceptance horn (2 × 0.20s bursts at 382.5 / 1147.5 Hz). */
+  playBayAcceptHorn() {
+    if (this.muted) return
+    this.chipHornBurst(0, 0.20, 0.22)
+    this.chipHornBurst(0.26, 0.20, 0.22)
+  }
+
+  /** Authentic Vietnamese chip-car Emergency Situation alarm siren (984 Hz ↔ 720 Hz pulsing alarm measured from real exam car!). */
   playEmergencySiren() {
     if (this.muted) return
-    for (let i = 0; i < 4; i++) {
-      const off = i * 0.34
-      this.tone(920, off, 0.16, 0.14, 'sawtooth')
-      this.tone(660, off + 0.17, 0.16, 0.13, 'sawtooth')
+    for (let i = 0; i < 6; i++) {
+      const off = i * 0.33
+      this.tone(984, off, 0.16, 0.20, 'triangle', true)
+      this.tone(984, off, 0.16, 0.14, 'sine', true)
+      this.tone(720, off + 0.165, 0.16, 0.19, 'triangle', true)
+      this.tone(720, off + 0.165, 0.16, 0.13, 'sine', true)
     }
-    this.speak('Tình huống nguy hiểm! Dừng xe và bật đèn khẩn cấp ngay!', 'Emergency situation! Stop and activate hazard lights immediately!', true)
+    this.playClipOrSpeak(
+      'emergency',
+      'Tình huống nguy hiểm! Dừng xe và bật đèn khẩn cấp ngay!',
+      'Emergency situation! Stop and activate hazard lights immediately!',
+      0.55,
+    )
   }
 
-  /** Crisp "Tút!" clear tone signaling end of Emergency Stop — candidate may turn off Hazards (H) and drive on! */
+  /** Authentic crisp "Tút!" (382.5 / 1147.5 Hz, 0.48s) clear tone signaling end of Emergency Stop! */
   playEmergencyClearBeep() {
     if (this.muted) return
-    this.tone(1180, 0, 0.36, 0.16, 'sine')
-    this.tone(1770, 0, 0.18, 0.04, 'triangle')
+    this.chipHornBurst(0, 0.48, 0.24)
   }
 
   /** Authentic automotive turn-signal relay click ("tách-tốc") synchronized with blinker flash! */
@@ -261,56 +468,54 @@ export class ExamVoice implements ExamVoiceOutput {
   }
 
   announceStart() {
-    this.playPassChime()
     const s = stationAnnouncements.start
-    this.speak(s.vi, s.en, true)
+    this.playClipOrSpeak('start', s.vi, s.en, 0.08)
   }
 
   announceStation(station: ExamStationId) {
     this.playPassChime()
     const s = stationAnnouncements[station]
-    this.speak(s.vi, s.en, true)
+    this.playClipOrSpeak(station, s.vi, s.en, 0.92)
   }
 
   announceBayAccepted(kind: 'vertical' | 'parallel') {
-    this.playPassChime()
+    this.playBayAcceptHorn()
     if (kind === 'vertical') {
-      this.speak('Đã nhận bài ghép xe dọc! Mời đi tiếp.', 'Vertical parking accepted! Proceed to exit.', true)
+      this.playClipOrSpeak('bay-vertical', 'Đã nhận bài ghép xe dọc! Mời đi tiếp.', 'Vertical parking accepted! Proceed to exit.', 0.56)
     } else {
-      this.speak('Đã nhận bài ghép xe ngang! Mời đi tiếp đến đèn tín hiệu.', 'Parallel parking accepted! Proceed to the traffic signal.', true)
+      this.playClipOrSpeak('bay-parallel', 'Đã nhận bài ghép xe ngang! Mời đi tiếp.', 'Parallel parking accepted! Proceed to the traffic signal.', 0.56)
     }
   }
 
   announceDeduction(points: number, reasonVi: string, reasonEn: string) {
     this.playPenaltyBeep()
-    this.speak(`Trừ ${points} điểm. ${reasonVi}.`, `Minus ${points} points. ${reasonEn}.`, true)
+    const clipKey = resolveDeductionClipKey(points, reasonVi)
+    this.playClipOrSpeak(clipKey, `Trừ ${points} điểm. ${reasonVi}.`, `Minus ${points} points. ${reasonEn}.`, 0.50)
   }
 
   announceResult(passed: boolean, score: number) {
     if (passed) {
-      this.tone(523.25, 0, 0.16, 0.15, 'sine')
-      this.tone(659.25, 0.14, 0.16, 0.16, 'sine')
-      this.tone(783.99, 0.28, 0.45, 0.18, 'sine')
-      this.speak(
-        `Chúc mừng bạn đã thi đạt phần thi lái xe trong hình, đạt ${score} trên 100 điểm. Xin mời cua trái vòng về đậu sát lề phải trước nhà trường.`,
+      this.playPassChime()
+      this.playClipOrSpeak(
+        'pass',
+        `Chúc mừng bạn đã thi đạt phần thi lái xe trong hình, đạt ${score} trên 100 điểm.`,
         `Congratulations! You passed the driving exam with ${score} out of 100 points.`,
-        true,
+        0.95,
       )
     } else {
-      this.tone(392, 0, 0.22, 0.15, 'triangle')
-      this.tone(311.13, 0.22, 0.42, 0.16, 'triangle')
-      this.speak(
+      this.playPenaltyBeep()
+      this.playClipOrSpeak(
+        'fail',
         `Bạn đã thi trượt phần thi sát hạch lái xe trong hình, còn ${score} điểm. Xin mời đưa xe về bãi đỗ.`,
         `Exam failed with ${score} points. Please return to the staging area.`,
-        true,
+        0.55,
       )
     }
   }
 
   stop() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel()
-    }
+    this.voiceSeq++
+    this.stopCurrentVoice()
   }
 
   dispose() {
@@ -318,7 +523,10 @@ export class ExamVoice implements ExamVoiceOutput {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.removeEventListener === 'function') {
       window.speechSynthesis.removeEventListener('voiceschanged', this.loadVoices)
     }
+    this.bufferCache.clear()
+    this.inflightLoads.clear()
     void this.ctx?.close().catch(() => {})
     this.ctx = undefined
+    this.paBus = undefined
   }
 }

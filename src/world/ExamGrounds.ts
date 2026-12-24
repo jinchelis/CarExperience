@@ -854,8 +854,8 @@ export class ExamGrounds {
 
         const cBackFront = toWorld(backX + backDir * 0.28, hd + 0.26)
         const cBackRear = toWorld(backX + backDir * 0.28, -hd - 0.26)
-        const cMouthFront = toWorld(mouthX - backDir * 0.05, hd + 0.26)
-        const cMouthRear = toWorld(mouthX - backDir * 0.05, -hd - 0.26)
+        const cMouthFront = toWorld(mouthX + backDir * 0.04, hd + 0.26)
+        const cMouthRear = toWorld(mouthX + backDir * 0.04, -hd - 0.26)
         this.addRedWhiteCurb(cBackFront[0], cBackFront[1], cBackRear[0], cBackRear[1], 0.15, 0.24, true)
         this.addRedWhiteCurb(cMouthFront[0], cMouthFront[1], cBackFront[0], cBackFront[1], 0.15, 0.24, true)
         this.addRedWhiteCurb(cMouthRear[0], cMouthRear[1], cBackRear[0], cBackRear[1], 0.15, 0.24, true)

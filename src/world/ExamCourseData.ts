@@ -191,9 +191,9 @@ export const examStations: readonly ExamStation[] = [
     number: 10,
     nameVi: '10. Ghép xe ngang (10B)',
     nameEn: '10. Parallel Parking Bay (10B)',
-    tipVi: 'Bật Cụp gương! Canh gương ngang vỉa → hết lái trái tiến góc 37° → vào R nhìn gương trái: THÀNH XE TRÁI TRÙNG GÓC T XANH thì trả thẳng lùi → bánh sau chạm ống su đen thì hết lái trái vào chuồng → hết lái trái thoát chuồng → xi-nhan phải (R) về KẾT THÚC!',
-    tipEn: 'Dip Mirrors! Mirror at curb → full left 37° → R left mirror aligns flank with blue T corner → straighten back to black pipe → full left in → full left out → signal right (R) to FINISH!',
-    spawn: { x: 13.7, y: 0.05, z: 39.5, yaw: Math.PI },
+    tipVi: 'Trước khi cua vào bài: canh vai ngang vạch trắng giữa đường rồi dừng hẳn đánh hết lái trái cua vào thẳng làn! Bật Cụp gương → gương ngang vỉa → hết lái trái 37° → số R trả thẳng lùi chạm ống su đen → hết lái trái vào chuồng → hết lái trái thoát chuồng → xi-nhan phải (R) về KẾT THÚC!',
+    tipEn: 'Before turning in: align shoulder with white centerline, stop & turn full left cleanly into lane! Dip Mirrors → mirror at curb → full left 37° → R straight to black pipe → full left in → full left out → signal right (R) to FINISH!',
+    spawn: { x: 13.55, y: 0.05, z: 39.5, yaw: Math.PI },
     featured: true,
   },
   {

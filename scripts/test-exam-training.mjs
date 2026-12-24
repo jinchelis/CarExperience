@@ -526,6 +526,50 @@ demoPhysics.dispose()
   assert.equal(GRAPHICS_PROFILES.low.shadows, false, 'Low preset must disable real-time shadows')
   assert.equal(GRAPHICS_PROFILES['ultra-low'].antialias, false, 'Ultra-Low preset must disable antialiasing')
   assert.equal(GRAPHICS_PROFILES['ultra-low'].hideDecorativeFoliage, true, 'Ultra-Low preset must hide decorative foliage')
+
+  // 12. Bài 10B 1-Shot South-Straight Turn-In & Parallel Parking (MUST park with ZERO self-correction adjustments!)
+  const parPhys = await VehiclePhysics.create(viosSpec)
+  const addC = (x1, z1, x2, z2) => {
+    const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz)
+    const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw)
+    parPhys.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(0.12, 0.14, len / 2)
+        .setTranslation((x1 + x2) / 2, 0.10, (z1 + z2) / 2)
+        .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
+        .setCollisionGroups((2 << 16) | 0xffff)
+        .setFriction(0.4),
+    )
+  }
+  const addB = (cx, cz, w, d) => {
+    addC(cx - w / 2, cz - d / 2, cx + w / 2, cz - d / 2)
+    addC(cx + w / 2, cz - d / 2, cx + w / 2, cz + d / 2)
+    addC(cx + w / 2, cz + d / 2, cx - w / 2, cz + d / 2)
+    addC(cx - w / 2, cz + d / 2, cx - w / 2, cz - d / 2)
+  }
+  addC(17.405, 28.515, 17.405, 35.485)
+  addC(14.915, 28.515, 17.405, 28.515)
+  addC(14.915, 35.485, 17.405, 35.485)
+  addB(5.7, 24.9, 2.2, 28.2)
+  addB(18.9, 26.2, 3.0, 25.4)
+  const parCar = new CarState()
+  parCar.trainingMode = true; parCar.transmission = 'B1'; parCar.steeringHoldMode = true; parCar.toggleEngine()
+  for (let i = 0; i < 120; i++) parCar.update(1 / 60)
+  parPhys.reset(parCar, { position: new Vector3(-5.0, 0.05, 45.5), rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2) })
+  const parDriver = new ExamDemoDriver()
+  parDriver.resumeInPlace(new Vector3(-5.0, 0.05, 45.5), parCar, Math.PI / 2)
+  let parAdjusts = 0, parParked = false
+  for (let step = 0; step < 60 * 45; step++) {
+    const t = parPhys.body.translation(), r = parPhys.body.rotation()
+    pos.set(t.x, t.y, t.z); quat.set(r.x, r.y, r.z, r.w); euler.setFromQuaternion(quat, 'YXZ')
+    const bay = evaluateNearestBay(pos, euler.y)
+    parCar.speedLimitKmh = 24
+    parPhys.update(1 / 60, parCar, dt => parDriver.step(dt, pos, euler.y, parCar, 'G', bay))
+    if (parDriver.isSelfCorrecting) parAdjusts++
+    if (bay?.kind === 'parallel' && bay.fullyInside) { parParked = true; break }
+  }
+  parPhys.dispose()
+  assert.equal(parParked, true, 'South-straight entry into Bài 10B must park cleanly inside parallel bay')
+  assert.equal(parAdjusts, 0, `South-straight entry into Bài 10B must succeed in 1 shot with 0 adjustments, got ${parAdjusts}`)
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

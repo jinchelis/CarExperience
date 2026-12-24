@@ -134,15 +134,18 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -72.5, z: 22.0, speedKmh: 14.0, radius: 2.0 },
     { x: -72.5, z: 40.5, speedKmh: 18.0, radius: 2.0 },
 
-    // South straight -> turn North into Bài 10B (rightward-optimized lane x = 13.70 hugging right parallel bays at cx = 16.0!)
+    // South straight -> stop right at the white centerline sightline of Bài 10B (x = 8.2, z = 45.5),
+    // crank FULL LEFT (+1.0) while stopped -> turn crisply onto x = 12.8 -> align dead-straight along x = 13.55 with ZERO curb snag!
     { x: -67.0, z: 45.5, speedKmh: 11.0, radius: 1.8 },
-    { x: 8.0, z: 45.5, speedKmh: 23.0, radius: 2.2 },
-    { x: 13.70, z: 41.5, speedKmh: 9.0, radius: 1.6 },
+    { x: 3.0, z: 45.5, speedKmh: 18.0, radius: 2.0 },
+    { x: 8.2, z: 45.5, speedKmh: 6.0, stopAndSteer: 1.0, radius: 0.45 },
+    { x: 12.6, z: 41.2, speedKmh: 7.0, radius: 1.2 },
+    { x: 13.50, z: 37.2, speedKmh: 7.5, radius: 1.0 },
 
-    // 10. Bài 10B — Textbook Vietnamese Parallel Parking into flush parallel-1 (cx = 16.0, cz = 32.0, yaw = PI):
-    // Pull closely alongside (x = 13.70) until mirror aligns with front curb (z = 29.0) -> FULL STOP + crank FULL LEFT (+1) -> 37° NW -> FULL STOP + R straight -> FULL STOP + R full left -> straighten!
-    { x: 13.70, z: 35.5, speedKmh: 8.0, mirrorDip: true, radius: 1.2, stationEntry: 'parallel-parking' },
-    { x: 13.70, z: 29.0, speedKmh: 5.5, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.55 },
+    // 10. Bài 10B — Textbook 1-Shot Vietnamese Parallel Parking into flush parallel-1 (cx = 16.0, cz = 32.0, yaw = PI):
+    // Roll straight along x = 13.55 until mirror aligns with front curb (z = 29.0) -> FULL STOP + crank FULL LEFT (+1) -> 37° NW -> FULL STOP + R straight -> FULL STOP + R full left -> dead center!
+    { x: 13.55, z: 34.8, speedKmh: 7.5, mirrorDip: true, radius: 1.0, stationEntry: 'parallel-parking' },
+    { x: 13.55, z: 29.0, speedKmh: 5.2, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.50 },
     { x: 16.0, z: 32.0, speedKmh: 3.8, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.4 },
 
     // Clean full-left roll-out from parallel-1 -> Bài 10B Exit Traffic Light (z = 9.8) with RIGHT SIGNAL (R) -> Finish straight (x = 28.5)!
@@ -751,7 +754,7 @@ export class ExamDemoDriver {
         }
       } else if (this.parallelStage === 1) {
         steerCmd = 0
-        if (pos.x >= 14.92) {
+        if (pos.x >= 14.70) {
           this.parallelStage = 2
           this.requestStationarySteer(1.0, 'R', false)
           return

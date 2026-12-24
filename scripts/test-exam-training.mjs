@@ -134,7 +134,7 @@ assert.ok(!examParkingBays.some(b => b.id === 'parallel-left'), 'obstructive lef
 assert.ok(examParkingBays.some(b => b.id === 'practice-parallel' && b.practiceOnly), 'free-practice right-side parallel bay near Finish must exist')
 assert.equal(B_PILLAR_STOP_LEAD, 2.45)
 assert.ok(sCurveControlPoints.length >= 6, 'clean 2-bend S-curve spline points should be defined')
-assert.ok(examStopLines.every(sl => sl.width >= 6.8), 'all exam stop lines must span full road width')
+assert.ok(examStopLines.every(sl => sl.width >= 6.0), 'all exam stop lines must span full road width')
 assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10B exit traffic signal stop line must exist')
 assert.equal(smoothHillY(10), 0)
 assert.equal(smoothHillY(-10), 1.8)
@@ -224,7 +224,7 @@ assert.equal(scorer.score, 85, 'crossing Crossroads 5 West arm with left signal 
 // Bài 8: Aligning B-pillar directly over railway YELLOW line (x = -16.0) -> clean 0-deduction stop!
 car.speed = 0
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(-16.05, 0, -45.5), -Math.PI / 2, car, 'G')
+  scorer.update(0.1, new Vector3(-16.05, 0, -43.2), -Math.PI / 2, car, 'G')
 }
 assert.equal(scorer.score, 85, 'clean railway stop over yellow line -16.0 should keep 85 pts')
 
@@ -332,10 +332,10 @@ addIslandBox(-51.35, 29.2, 14.3, 18.8)
 addIslandBox(-27.8, 29.2, 6.2, 18.8)
 addIslandBox(-8.6, 29.2, 5.6, 18.8)
 
-// Add parallel-1 flush bay curbs (cx = 16.0, cz = 32.0) to verify textbook 4-stage parallel parking & full-left exit NEVER clip a curb!
-addCurbCollider(17.405, 28.515, 17.405, 35.485)
-addCurbCollider(14.825, 28.515, 17.405, 28.515)
-addCurbCollider(14.825, 35.485, 17.405, 35.485)
+// Add parallel-1 flush bay curbs (cx = 16.0, cz = 32.5, depth = 7.40 -> front 28.54, rear 36.46) matching ExamGrounds!
+addCurbCollider(17.48, 28.54, 17.48, 36.46)
+addCurbCollider(14.76, 28.54, 17.48, 28.54)
+addCurbCollider(14.76, 36.46, 17.48, 36.46)
 
 const demoCar = new CarState()
 demoCar.trainingMode = true
@@ -356,6 +356,7 @@ const pos = new Vector3()
 let demoSec = 0
 let peakHillY = 0
 let nonBayReverseSteps = 0
+let firstNonBayR = ''
 for (let step = 0; step < 60 * 500; step++) {
   demoSec = step / 60
   const sigT = demoSec % 20
@@ -371,10 +372,13 @@ for (let step = 0; step < 60 * 500; step++) {
   demoPhysics.update(1 / 60, demoCar, dt => demoDriver.step(dt, pos, euler.y, demoCar, signalPhase, bay, demoScorer.emergencyPhase))
   demoScorer.update(1 / 60, pos, euler.y, demoCar, signalPhase, bay)
   const inParkingZone = (pos.x < -10 && pos.z > 18) || (pos.x > 9 && pos.x < 19 && pos.z > 18 && pos.z < 38)
-  if (demoCar.gear === 'R' && !inParkingZone) nonBayReverseSteps++
+  if (demoCar.gear === 'R' && !inParkingZone) {
+    nonBayReverseSteps++
+    if (!firstNonBayR) firstNonBayR = `(${pos.x.toFixed(1)}, ${pos.z.toFixed(1)}) at ${demoSec.toFixed(1)}s`
+  }
   if (!demoDriver.active) break
 }
-assert.equal(nonBayReverseSteps, 0, `Auto-Demo must NEVER shift Reverse outside parking bays (Bài 4B / 6B must be 100% clean forward!), saw ${nonBayReverseSteps} R steps`)
+assert.equal(nonBayReverseSteps, 0, `Auto-Demo must NEVER shift Reverse outside parking bays (Bài 4B / 6B must be 100% clean forward!), saw ${nonBayReverseSteps} R steps @ ${firstNonBayR}`)
 assert.ok(peakHillY >= 1.68 && peakHillY <= 2.05, `Corolla must climb the 1.80m (12%) hill cleanly from a dead stop, peak y=${peakHillY.toFixed(2)}m`)
 assert.equal(demoScorer.emergencyPhase, 'done', `Auto-Demo must trigger & cleanly pass Emergency Stop (Hazard), got ${demoScorer.emergencyPhase}`)
 assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoScorer.status} (${demoScorer.score}, deductions=${JSON.stringify(demoScorer.deductions)})`)
@@ -690,7 +694,7 @@ demoPhysics.dispose()
   assert.equal(onceTest.emergencyPhase, 'done', 'D1 must finish cleanly')
   // Passing through D2 and D3 afterwards MUST stay 'done' and never fire again!
   onceTest.update(0.1, new Vector3(2.2, 0, -19.0), Math.PI, onceCar, 'G')
-  onceTest.update(0.1, new Vector3(-44.0, 0, -45.5), -Math.PI / 2, onceCar, 'G')
+  onceTest.update(0.1, new Vector3(-44.0, 0, -43.2), -Math.PI / 2, onceCar, 'G')
   assert.equal(onceTest.emergencyPhase, 'done', 'After D1 completes, D2 and D3 must NEVER trigger again in the same exam run')
 
   // Stopping Auto-Demo via "Dừng MP" MUST engage handbrake!
@@ -723,7 +727,7 @@ demoPhysics.dispose()
   const pBay = examParkingBays.find(b => b.id === 'parallel-1')
   const pShallow = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz), pBay.yaw)
   assert.ok(pShallow && !pShallow.fullyInside, `Car at shallow center of parallel-1 before lowered rear yellow line must NOT pass yet: ${JSON.stringify(pShallow)}`)
-  const pDeep = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz + 1.05), pBay.yaw)
+  const pDeep = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz + 1.25), pBay.yaw)
   assert.ok(pDeep && pDeep.fullyInside, `Car backed deep past lowered rear yellow line inside parallel-1 must pass: ${JSON.stringify(pDeep)}`)
 
   // Single-station scored practice via startFromStation -> immediately 100/100 running!
@@ -839,7 +843,7 @@ demoPhysics.dispose()
   assert.equal(fMulti.score, 85, 'Missing left signal after Bài 7B must deduct 5 pts')
   // Stop 55cm early at Bài 8 Railway (-5 -> 80)
   auditCar.speed = 0
-  for (let i = 0; i < 4; i++) fMulti.update(0.1, new Vector3(-15.45, 0, -45.5), -Math.PI / 2, auditCar, 'G')
+  for (let i = 0; i < 4; i++) fMulti.update(0.1, new Vector3(-15.45, 0, -43.2), -Math.PI / 2, auditCar, 'G')
   assert.equal(fMulti.score, 80, 'Stopping 55cm early at Bài 8 Railway must deduct 5 pts')
   // Cross Bài 11 Finish without right signal (-5 -> 75 -> FAILED!)
   fMulti.completed.add('speed-change')

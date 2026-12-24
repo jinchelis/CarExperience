@@ -236,7 +236,7 @@ export class VehiclePhysics {
       // Target creep speed: B1/B2 Gear 1 creeps calmly at ~3.85 km/h straight; B2 Gear 2 creeps at ~5.3 km/h.
       // In B2, depressing clutch smoothly scales creep speed down to 0 at >= 78% clutch!
       const steerDamp = 1 - 0.14 * Math.min(1, Math.abs(this.steering))
-      const baseCreepSpeed = s.gear === 'R' ? 0.88 : (s.gear === '2' ? 1.48 : 1.07) * steerDamp
+      const baseCreepSpeed = s.gear === 'R' ? 0.88 : (s.gear === '2' ? 1.75 : 1.07) * steerDamp
       const targetCreep = baseCreepSpeed * clutchLinear
       const brakeAtten = Math.max(0, 1 - s.brake * 1.6)
 

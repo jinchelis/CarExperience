@@ -66,10 +66,10 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
-    // North-East corner -> Bài 4B (Creep West on z = -44.2 -> FULL STOP cleanly at x = 28.05 + crank FULL LEFT +1.0 -> dead-center into Đôi đũa with ZERO reversing!)
-    { x: 56.5, z: -43.5, speedKmh: 9.5, radius: 1.8 },
-    { x: 35.0, z: -44.2, speedKmh: 12.0, radius: 1.8 },
-    { x: 28.05, z: -44.2, speedKmh: 4.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
+    // North-East corner -> Bài 4B (Creep West on narrowed single-lane z = -43.8 -> FULL STOP cleanly at x = 28.15 + crank FULL LEFT +1.0 -> dead-center into Đôi đũa with ZERO reversing!)
+    { x: 56.5, z: -43.6, speedKmh: 9.5, radius: 1.8 },
+    { x: 35.0, z: -43.8, speedKmh: 12.0, radius: 1.8 },
+    { x: 28.15, z: -43.8, speedKmh: 4.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
     { x: 24.79, z: -37.2, speedKmh: 5.2, radius: 0.9 },
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 5.0m đôi đũa (z ∈ [-31.0, -26.0])!
     { x: 24.79, z: -31.2, speedKmh: 5.8, radius: 0.85 },
@@ -126,10 +126,10 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 2.2, z: -1.5, speedKmh: 11.5, signal: 'left', radius: 1.8 },
     { x: 2.2, z: -40.5, speedKmh: 22.0, signal: 'left', radius: 2.2 },
 
-    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto North straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
-    { x: -3.0, z: -45.5, speedKmh: 10.0, signal: 'none', radius: 1.6 },
-    { x: -15.95, z: -45.5, speedKmh: 7.5, holdSec: 0.65, radius: 0.35, stationEntry: 'rail-crossing' },
-    { x: -62.5, z: -45.5, speedKmh: 20.0, radius: 2.2 },
+    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto narrowed 6.1m North single-lane straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
+    { x: -3.0, z: -43.2, speedKmh: 10.0, signal: 'none', radius: 1.6 },
+    { x: -15.95, z: -43.2, speedKmh: 7.5, holdSec: 0.65, radius: 0.35, stationEntry: 'rail-crossing' },
+    { x: -62.5, z: -43.2, speedKmh: 20.0, radius: 2.2 },
 
     // 9. Bài 9 — Tăng tốc đường bằng on crisp 5.8m OUTER WEST single lane (x = -67.2, left of double yellow divider x = -64.3, heading +Z South!)
     { x: -67.2, z: -40.5, speedKmh: 10.5, radius: 1.8 },
@@ -143,15 +143,15 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -62.0, z: 46.4, speedKmh: 11.0, radius: 1.8 },
     { x: 3.0, z: 46.4, speedKmh: 18.0, radius: 2.0 },
     { x: 8.4, z: 46.4, speedKmh: 6.0, stopAndSteer: 1.0, radius: 0.45 },
-    { x: 12.6, z: 41.2, speedKmh: 7.0, radius: 1.2 },
-    { x: 13.50, z: 37.2, speedKmh: 7.5, radius: 1.0 },
+    { x: 12.8, z: 41.2, speedKmh: 7.0, radius: 1.2 },
+    { x: 13.30, z: 37.6, speedKmh: 7.5, radius: 1.0 },
 
     // 10. Bài 10B — Textbook 1-Shot Vietnamese Parallel Parking into lengthened 7.40m parallel-1 (cx = 16.0, cz = 32.5, yaw = PI):
     // Roll straight along x = 13.55 until mirror aligns with front curb (z = 28.8) -> FULL STOP + crank FULL LEFT (+1) -> 37° NW
     // -> FULL STOP + R straight -> FULL STOP + R full left -> straighten & BACK smoothly (z = 33.45, backCm ≈ 58cm) across rear yellow lines!
     { x: 13.55, z: 34.8, speedKmh: 7.5, mirrorDip: true, radius: 1.0, stationEntry: 'parallel-parking' },
     { x: 13.55, z: 28.8, speedKmh: 5.2, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.50 },
-    { x: 16.0, z: 33.65, speedKmh: 3.6, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.35 },
+    { x: 16.0, z: 33.75, speedKmh: 3.6, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.18 },
 
     // Clean full-left roll-out from parallel-1 -> Bài 10B Exit Traffic Light (z = 9.8) with RIGHT SIGNAL (R) -> Finish straight (x = 28.5)!
     { x: 12.6, z: 25.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, parallelExit: true, radius: 1.5 },
@@ -631,7 +631,7 @@ export class ExamDemoDriver {
       const finishedEntryArc = (!wp.parallelManeuver || this.parallelStage >= 3) && (!wp.verticalManeuver || this.verticalStage >= 2)
       const tightSide = (bayReading.leftCm < 6 || bayReading.rightCm < 6) && bayReading.distanceM < 2.6 && finishedEntryArc
       const crookedDeep = bayReading.angleErrorDeg > 10 && bayReading.distanceM < 2.0 && finishedEntryArc
-      const backedTooFar = bayReading.backCm < 10 && !bayReading.fullyInside && finishedEntryArc
+      const backedTooFar = bayReading.backCm < 3 && !bayReading.fullyInside && finishedEntryArc
 
       if (tightSide || crookedDeep || backedTooFar) {
         this.adjustCountForWp++

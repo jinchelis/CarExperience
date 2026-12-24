@@ -115,15 +115,15 @@ export const examEmergencySpots: readonly EmergencySpotSpec[] = [
   {
     id: 'D3',
     x: -44.0,
-    z: -45.5,
+    z: -43.2,
     yaw: -Math.PI / 2,
     minX: -50.0,
     maxX: -38.0,
-    minZ: -48.2,
-    maxZ: -41.5,
+    minZ: -46.2,
+    maxZ: -40.2,
     requires: 'rail-crossing',
     postX: -44.0,
-    postZ: -49.0,
+    postZ: -47.0,
     labelVi: 'Điểm D3 (trước bài Tăng tốc đường bằng)',
     labelEn: 'Point D3 (before Straight Speed Change)',
   },
@@ -275,7 +275,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '4. Wheel Track & Z-Turn',
     tipVi: 'Bò chậm trên đường Bắc tới vai trái (giữ Z) ngang vạch trắng & cọc đỏ-trắng → đánh HẾT LÁI TRÁI (A) bò chậm là vừa y thẳng tâm đôi đũa (không cần chỉnh qua phải)!',
     tipEn: 'Creep West until left shoulder (Z) meets the white line & left pole → hold FULL LEFT (A) at creep speed to slot dead-straight into the 7.5m wheel track!',
-    spawn: { x: 35.0, y: 0.05, z: -44.2, yaw: -Math.PI / 2 },
+    spawn: { x: 35.0, y: 0.05, z: -43.2, yaw: -Math.PI / 2 },
     featured: true,
   },
   {
@@ -314,7 +314,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '8. Railway Crossing',
     tipVi: 'Chuẩn QCVN: Giữ Z (90° trái) canh cột B & vai NGANG CỌC TRÁI & VẠCH ĐEN-TRẮNG / VẠCH VÀNG (gương trái trùng vạch trắng) → cản trước dừng cách ray > 5m!',
     tipEn: 'Hold Z (exact 90° left) to align B-pillar directly with the LEFT pole & yellow line — front bumper stops > 5m clear of rails!',
-    spawn: { x: -6.0, y: 0.05, z: -45.5, yaw: -Math.PI / 2 },
+    spawn: { x: -6.0, y: 0.05, z: -43.2, yaw: -Math.PI / 2 },
   },
   {
     id: 'speed-change',
@@ -378,8 +378,8 @@ export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-int-w', station: 'intersection', x: -5.8, y: 0, z: 2.0, width: 7.0, yaw: Math.PI / 2, poleOffsetBack: 0 },
   // Bài 10B exit traffic light (aligned with rightward-shifted driving lane x = +12.2!)
   { id: 'stop-parallel-exit', station: 'parallel-parking', x: 12.2, y: 0, z: 9.8, width: 7.0, yaw: Math.PI, poleOffsetBack: 0 },
-  // Bài 8 Railway crossing (North straight heading -X): yellow B-pillar line x = -16.0, white bumper line x = -18.45 (>5.5m before tracks at -24.5!)
-  { id: 'stop-rail', station: 'rail-crossing', x: -16.0, y: 0, z: -44.0, width: 7.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  // Bài 8 Railway crossing (narrowed single-lane North straight z ∈ [-46.2, -40.1], heading -X): yellow B-pillar line x = -16.0
+  { id: 'stop-rail', station: 'rail-crossing', x: -16.0, y: 0, z: -43.2, width: 6.0, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
   // Bài 11 Extended Finish straight (shifted rightward to x = +28.5 and extended South to z = +35.0!)
   { id: 'stop-finish', station: 'finish', x: 28.5, y: 0, z: 35.0, width: 7.4, yaw: 0, poleOffsetBack: 0 },
 ]
@@ -561,11 +561,11 @@ export const solidYellowDividerSegments2D: readonly Segment2D[] = [
   // Continuous solid yellow centerline along Central North-South axis (x = 0) North & South of Crossroads 5!
   [0.0, -39.5, 0.0, -3.8],
   [0.0, 7.8, 0.0, 38.6],
-  // Outer compound solid yellow perimeter boundary lines (West -70.1 & South +49.0 match inner lane widths!)
-  [-70.1, -48.2, 62.5, -48.2],
-  [62.5, -48.2, 62.5, 49.0],
+  // Outer compound solid yellow perimeter boundary lines (North -46.2, West -70.1 & South +49.0 crisp single-lane widths!)
+  [-70.1, -46.2, 62.5, -46.2],
+  [62.5, -46.2, 62.5, 49.0],
   [62.5, 49.0, -70.1, 49.0],
-  [-70.1, 49.0, -70.1, -48.2],
+  [-70.1, 49.0, -70.1, -46.2],
 ]
 
 /** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for widened Bài 4B Đường hẹp vuông góc (Chữ Z, 4.6m curb-to-curb -> 4.24m clear). */
@@ -661,9 +661,9 @@ export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperRe
 
   // Authentic QCVN bay acceptance:
   // - Vertical bay: all 4 corners inside inner yellow/black bounds + rear wheels past twin yellow acceptance lines (<= 8°).
-  // - Parallel bay (lengthened 7.40m × 2.40m): straighten cleanly inside & back smoothly across lowered rear yellow lines (backCm ∈ [5, 85] cm)!
+  // - Parallel bay (7.40m × 2.40m): back deep past the rear yellow acceptance lines (backCm ∈ [2, 58] cm, angle <= 7°)!
   const fullyInside = bestBay.kind === 'parallel'
-    ? leftCm >= 5 && rightCm >= 5 && backCm >= 5 && backCm <= 85 && frontCm >= 5 && angleErrorDeg <= 7
+    ? leftCm >= 5 && rightCm >= 5 && backCm >= 2 && backCm <= 58 && frontCm >= 5 && angleErrorDeg <= 7
     : leftCm >= 0 && rightCm >= 0 && backCm >= 0 && frontCm >= 0 && angleErrorDeg <= 8
   return {
     bayId: bestBay.id,

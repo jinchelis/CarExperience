@@ -226,7 +226,7 @@ assert.equal(scorer.status, 'passed')
 assert.equal(scorer.score, 85)
 assert.ok(events.includes('PASS:85'))
 
-// Emergency Stop Hazard Penalty Test across D2 (ignoring siren for > 3.5s -> -10 pts!)
+// Emergency Stop Hazard Penalty Test across D2 (ignoring siren for > 5.0s -> -10 pts!)
 const emScorer = new ExamScoring(mockVoice)
 emScorer.startExam(false, 'D2')
 emScorer.completed.add('vertical-parking')
@@ -234,8 +234,8 @@ const emCar = new CarState()
 emCar.speed = 2.0
 emScorer.update(0.1, new Vector3(2.2, 0, -18.0), Math.PI, emCar, 'G')
 assert.equal(emScorer.emergencyPhase, 'alarm', 'Emergency siren must trigger at D2 on Northbound straight after Bài 7B')
-for (let i = 0; i < 40; i++) emScorer.update(0.1, new Vector3(2.2, 0, -18.0), Math.PI, emCar, 'G')
-assert.equal(emScorer.score, 90, 'failing to stop & turn on Hazards within 3.5s must deduct 10 pts')
+for (let i = 0; i < 55; i++) emScorer.update(0.1, new Vector3(2.2, 0, -18.0), Math.PI, emCar, 'G')
+assert.equal(emScorer.score, 90, 'failing to stop & turn on Hazards within 5s must deduct 10 pts')
 
 // Hill rollback > 50cm test -> immediate FAIL!
 const rollbackScorer = new ExamScoring(mockVoice)
@@ -650,7 +650,11 @@ demoPhysics.dispose()
   assert.equal(onceTest.emergencyPhase, 'alarm', 'D1 must trigger first')
   onceCar.toggleHazards()
   onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
+  // Authentic 6.0s holding wait before clear beep "Tút!"
   for (let i = 0; i < 40; i++) onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
+  assert.equal(onceTest.emergencyPhase, 'holding', 'Emergency must still be holding at 4.0s (waits full 6.0s before Tút!)')
+  for (let i = 0; i < 25; i++) onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
+  assert.equal(onceTest.emergencyPhase, 'cleared', 'Emergency must reach cleared after 6.0s hold')
   onceCar.toggleHazards()
   onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
   assert.equal(onceTest.emergencyPhase, 'done', 'D1 must finish cleanly')
@@ -658,6 +662,15 @@ demoPhysics.dispose()
   onceTest.update(0.1, new Vector3(2.2, 0, -19.0), Math.PI, onceCar, 'G')
   onceTest.update(0.1, new Vector3(-44.0, 0, -45.5), -Math.PI / 2, onceCar, 'G')
   assert.equal(onceTest.emergencyPhase, 'done', 'After D1 completes, D2 and D3 must NEVER trigger again in the same exam run')
+
+  // Stopping Auto-Demo via "Dừng MP" MUST engage handbrake!
+  const stopTestDriver = new ExamDemoDriver()
+  const stopCar = new CarState()
+  stopCar.handbrake = false
+  stopTestDriver.start(stopCar)
+  stopTestDriver.stop(stopCar, true)
+  assert.equal(stopTestDriver.active, false)
+  assert.equal(stopCar.handbrake, true, 'Stopping Auto-Demo via Dừng MP must pull handbrake')
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

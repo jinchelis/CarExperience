@@ -66,10 +66,10 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
-    // North-East corner -> Bài 4B (Creep West on z = -44.2 to white shoulder line -> FULL STOP + crank FULL LEFT +1.0 -> slot dead-center into Đôi đũa!)
+    // North-East corner -> Bài 4B (Creep West on z = -44.2 to white shoulder line x = 27.50 -> FULL STOP + crank FULL LEFT +1.0 -> slot dead-center into Đôi đũa!)
     { x: 56.5, z: -43.5, speedKmh: 10.0, radius: 1.8 },
     { x: 34.0, z: -44.2, speedKmh: 15.0, radius: 1.8 },
-    { x: 27.35, z: -44.2, speedKmh: 5.5, stopAndSteer: 1.0, radius: 0.45, stationEntry: 'wheel-track-z' },
+    { x: 27.50, z: -44.2, speedKmh: 5.5, stopAndSteer: 1.0, radius: 0.45, stationEntry: 'wheel-track-z' },
     { x: 24.79, z: -37.2, speedKmh: 6.5, radius: 0.9 },
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 7.5m đôi đũa (z ∈ [-32.0, -24.5])!
     { x: 24.79, z: -32.0, speedKmh: 7.2, radius: 0.85 },
@@ -427,7 +427,7 @@ export class ExamDemoDriver {
     state.setCruiseIndicator(undefined)
   }
 
-  stop(state: CarState) {
+  stop(state: CarState, engageHandbrake = false) {
     if (!this.active) return
     this.active = false
     this.mirrorDipRequested = false
@@ -438,8 +438,11 @@ export class ExamDemoDriver {
     this.stationaryDesiredGear = null
     this.stationaryAdvanceAfter = false
     state.driveDemand = 0
-    state.brake = 0
+    state.brake = engageHandbrake ? 1 : 0
     state.steeringInput = 0
+    if (engageHandbrake) {
+      state.handbrake = true
+    }
     state.setCruiseIndicator(undefined)
   }
 

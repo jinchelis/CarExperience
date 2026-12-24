@@ -303,8 +303,8 @@ export class ExamScoring {
 
   getSnapshot(): ExamSnapshot {
     const emergencyCountdown =
-      this.emergencyPhase === 'alarm' ? Math.max(0, 3.5 - this.emergencyTimer) :
-      this.emergencyPhase === 'holding' ? Math.max(0, 3.6 - this.emergencyTimer) :
+      this.emergencyPhase === 'alarm' ? Math.max(0, 5.0 - this.emergencyTimer) :
+      this.emergencyPhase === 'holding' ? Math.max(0, 6.0 - this.emergencyTimer) :
       this.emergencyPhase === 'cleared' ? Math.max(0, 5.0 - this.emergencyTimer) : 0
     return {
       status: this.status,
@@ -519,8 +519,8 @@ export class ExamScoring {
           this.emergencyPhase = 'alarm'
           this.emergencyTimer = 0
           this.emergencyWarn = false
-          this.lastEventVi = `⚠️ TÌNH HUỐNG KHẨN CẤP (${spot.id})! Dừng xe & bật Hazard (H) trong 3.5 giây!`
-          this.lastEventEn = `⚠️ EMERGENCY (${spot.id})! Stop & activate Hazards (H) within 3.5s!`
+          this.lastEventVi = `⚠️ TÌNH HUỐNG KHẨN CẤP (${spot.id})! Dừng xe & bật Hazard (H) trong 5 giây!`
+          this.lastEventEn = `⚠️ EMERGENCY (${spot.id})! Stop & activate Hazards (H) within 5s!`
           this.voice?.playEmergencySiren?.()
         }
       }
@@ -529,18 +529,18 @@ export class ExamScoring {
       if (absSpeed < 0.25 && state.hazardLights) {
         this.emergencyPhase = 'holding'
         this.emergencyTimer = 0
-        this.lastEventVi = 'Đã dừng khẩn cấp & bật Hazard! Giữ nguyên chờ tiếng "Tút!"...'
-        this.lastEventEn = 'Emergency stop active! Hold Hazards until clear beep...'
-      } else if (this.emergencyTimer >= 3.5) {
+        this.lastEventVi = 'Đã dừng khẩn cấp & bật Hazard! Giữ nguyên ~6 giây chờ tiếng "Tút!"...'
+        this.lastEventEn = 'Emergency stop active! Hold Hazards ~6s until clear beep...'
+      } else if (this.emergencyTimer >= 5.0) {
         this.emergencyPhase = 'done'
-        this.deduct(10, this.currentStation, 'Không dừng khẩn cấp / không bật đèn Hazard (H) kịp thời', 'Failed emergency stop / hazard lights within 3.5s')
+        this.deduct(10, this.currentStation, 'Không dừng khẩn cấp / không bật đèn Hazard (H) kịp thời', 'Failed emergency stop / hazard lights within 5s')
       }
     } else if (this.emergencyPhase === 'holding') {
       this.emergencyTimer += dt
       if (!state.hazardLights || absSpeed > 0.50) {
         this.emergencyPhase = 'done'
         this.deduct(10, this.currentStation, 'Tắt đèn khẩn cấp hoặc di chuyển trước khi có tiếng Tút!', 'Cancelled hazards or moved before clear beep!')
-      } else if (this.emergencyTimer >= 3.6) {
+      } else if (this.emergencyTimer >= 6.0) {
         this.emergencyPhase = 'cleared'
         this.emergencyTimer = 0
         this.lastEventVi = 'TÚT! Hết khẩn cấp — Tắt đèn Hazard (H) trong 5 giây rồi đi tiếp!'

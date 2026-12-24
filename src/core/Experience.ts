@@ -670,11 +670,15 @@ export class Experience {
   private toggleExamDemo() {
     if (!this.physics || !this.examGrounds || !this.examScoring || !this.examDemo) return
     if (this.examDemo.active) {
-      this.examDemo.stop(this.carState)
+      this.examDemo.stop(this.carState, true)
+      this.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      this.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true)
+      this.carState.speed = 0
+      this.carState.brake = 0
       this.overlay.showToast(
         this.language === 'vi'
-          ? 'Đã tạm dừng Mô Phỏng · Bấm "Tiếp MP" để chạy tiếp tại chỗ'
-          : 'Auto Demo paused · Click "Resume" to continue in place',
+          ? 'Đã dừng Mô Phỏng & kéo phanh tay · Bấm "Tiếp MP" hoặc hạ phanh tay để tự lái'
+          : 'Auto Demo stopped with handbrake · Click "Resume" or release handbrake to drive',
       )
       return
     }

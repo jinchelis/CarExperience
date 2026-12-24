@@ -606,9 +606,12 @@ export class ExamGrounds {
     // Concrete wheel-track strip on right half of Đôi đũa (just like real exam video!) + asphalt Z-corridor
     this.addConcretePad(24.25, -28.6, 1.7, 17.5) // Right-wheel concrete strip: x ∈ [23.4, 25.1], z ∈ [-37.35, -19.85]
 
-    // Continuous red-white curbs framing Đôi đũa & crisp 4.2m Chữ Z (90° Left -> short leg -> 90° Right -> exit to Bài 5!)
-    this.addRedWhiteCurb(23.4, -39.5, 23.4, -16.7)
-    this.addRedWhiteCurb(27.4, -39.5, 27.4, -20.9)
+    // Continuous red-white curbs framing flared Đôi đũa mouth (z = -39.5 -> -37.8) & crisp 4.2m Chữ Z (90° Left -> short leg -> 90° Right!)
+    // Flared entry corners match the TikTok reference so swinging in at vai ngang vạch trắng NEVER clips the mouth curbs!
+    this.addRedWhiteCurb(22.75, -39.5, 23.4, -37.8)
+    this.addRedWhiteCurb(28.05, -39.5, 27.4, -37.8)
+    this.addRedWhiteCurb(23.4, -37.8, 23.4, -16.7)
+    this.addRedWhiteCurb(27.4, -37.8, 27.4, -20.9)
     this.addRedWhiteCurb(27.4, -20.9, 38.2, -20.9)
     this.addRedWhiteCurb(23.4, -16.7, 34.0, -16.7)
     this.addRedWhiteCurb(38.2, -20.9, 38.2, 2.8)
@@ -616,19 +619,19 @@ export class ExamGrounds {
     this.addRedWhiteCurb(34.0, -2.4, 14.0, -2.4)
     this.addRedWhiteCurb(38.2, 2.8, 22.0, 2.8)
 
-    // Exact Rapier-calibrated WHITE left-shoulder turn-in line at x = 27.35 (flush with left entrance curb x = 27.4!):
-    this.addBox([25.4, 0.019, -34.0], [3.8, 0.014, 0.22], this.materials.yellow)
-    this.addLine(27.35, -47.2, 27.35, -40.1, 0.22, this.materials.white, 0.020)
-    this.addPole(27.35, 0, -39.9, 1.35, true)
-    this.addBox([27.35, 0.09, -40.1], [0.36, 0.18, 0.36], this.materials.curbBlack)
-    this.addPole(27.35, 0, -47.8, 1.35, true)
-    this.makeSignBoard('VAI NGANG VẠCH TRẮNG', 'HẾT LÁI TRÁI BÒ CHẬM -> VỪA Y ĐÔI ĐŨA', '#1652a8', '#ffffff', 2.8, 0.95, [27.35, 2.1, -48.4], 0)
+    // Exact Rapier-calibrated 1-shot WHITE shoulder turn-in line at x = 27.50 + crisp red-white reference pole (TikTok reference!):
+    // Drive straight West after Bài 3 -> shoulder hits white line & left pole (27.50) -> FULL LEFT (A) creeping slowly -> lands DEAD-CENTER at rightWheelX = 24.05 inside Đôi đũa!
+    this.addLine(27.50, -47.6, 27.50, -40.1, 0.24, this.materials.white, 0.020)
+    this.addPole(27.50, 0, -39.7, 1.45, true)
+    this.addBox([27.50, 0.09, -39.9], [0.36, 0.18, 0.36], this.materials.curbBlack)
 
-    // Authentic compact 7.5m "Đôi đũa" channel hugging right curb (x = 23.4): rails at x = 23.82 & 24.28, z ∈ [-32.0, -24.5]!
-    this.addBox([23.82, 0.024, -28.25], [0.08, 0.036, 7.5], this.materials.sensorBlack)
-    this.addBox([24.28, 0.024, -28.25], [0.08, 0.036, 7.5], this.materials.sensorBlack)
-    this.addLine(23.82, -32.0, 23.82, -24.5, 0.04, this.materials.yellow, 0.021)
-    this.addLine(24.28, -32.0, 24.28, -24.5, 0.04, this.materials.yellow, 0.021)
+    // Crisp yellow entry threshold line right before the 7.5m Đôi đũa rails (matching TikTok photo!)
+    this.addBox([25.4, 0.019, -32.2], [3.8, 0.014, 0.22], this.materials.yellow)
+    // Authentic compact 7.5m "Đôi đũa" channel hugging right curb (x = 23.4): bright yellow twin rails at x = 23.82 & 24.28, z ∈ [-32.0, -24.5]!
+    this.addBox([23.82, 0.024, -28.25], [0.09, 0.036, 7.5], this.materials.sensorBlack)
+    this.addBox([24.28, 0.024, -28.25], [0.09, 0.036, 7.5], this.materials.sensorBlack)
+    this.addLine(23.82, -32.0, 23.82, -24.5, 0.07, this.materials.yellow, 0.024)
+    this.addLine(24.28, -32.0, 24.28, -24.5, 0.07, this.materials.yellow, 0.024)
 
     // Yellow dashed entry & exit threshold lines framing Đường hẹp vuông góc (Chữ Z), matching the exam video!
     for (let x = 23.8; x <= 27.0; x += 0.85) {

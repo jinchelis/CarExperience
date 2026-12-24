@@ -11,12 +11,14 @@ import { shouldYieldToVehicle } from '../src/exam/ExamTrafficCars.ts'
 import { GRAPHICS_PROFILES, classifyGpuPreset } from '../src/core/GraphicsSettings.ts'
 import {
   B_PILLAR_STOP_LEAD,
+  buildSCurveEdges,
   evaluateNearestBay,
   examParkingBays,
   examStations,
   examStopLines,
   getStationPose,
   isInSpeedChangeZone,
+  S_CURVE_HALF_WIDTH,
   sCurveControlPoints,
   smoothHillY,
 } from '../src/world/ExamCourseData.ts'
@@ -278,11 +280,18 @@ addCurbCollider(-38.0, 27.475, -38.0, 38.6)
 addCurbCollider(-38.0, 24.525, -43.85, 24.525)
 addCurbCollider(-43.85, 24.525, -43.85, 27.475)
 addCurbCollider(-43.85, 27.475, -38.0, 27.475)
-// Hậu Giang S-curve + compact Bài 7B grass islands (zero heavy West grass divider!)
-addIslandBox(-23.5, -16.8, 8.4, 7.6)
-addIslandBox(-41.0, -25.6, 9.0, 7.6)
-addIslandBox(-8.8, -26.0, 5.4, 7.0)
-addIslandBox(-26.8, -9.2, 24.4, 6.0)
+// Bài 4B crisp 4.2m Chữ Z curbs + Bài 6B true Letter "S" curved curbs + compact Bài 7B grass islands!
+addCurbCollider(23.4, -39.5, 23.4, -16.7)
+addCurbCollider(27.4, -39.5, 27.4, -20.9)
+addCurbCollider(27.4, -20.9, 38.2, -20.9)
+addCurbCollider(23.4, -16.7, 34.0, -16.7)
+addCurbCollider(38.2, -20.9, 38.2, 2.8)
+addCurbCollider(34.0, -16.7, 34.0, -2.4)
+const sEdges = buildSCurveEdges(S_CURVE_HALF_WIDTH)
+for (let i = 0; i < sEdges.left.length - 1; i++) {
+  addCurbCollider(sEdges.left[i][0], sEdges.left[i][1], sEdges.left[i + 1][0], sEdges.left[i + 1][1])
+  addCurbCollider(sEdges.right[i][0], sEdges.right[i][1], sEdges.right[i + 1][0], sEdges.right[i + 1][1])
+}
 addIslandBox(-29.0, 13.4, 46.0, 12.2)
 addIslandBox(-48.0, 29.2, 7.6, 18.8)
 addIslandBox(-27.8, 29.2, 6.2, 18.8)

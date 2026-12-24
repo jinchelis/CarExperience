@@ -7,7 +7,9 @@ import {
   isInSpeedChangeZone,
   isWheelOnGrassIsland2D,
   projectFourWheels2D,
+  S_CURVE_BLOCK,
   sCurveSensorSegments2D,
+  zTurnSensorSegments2D,
   type BayHelperReading,
   type ExamStationId,
 } from '../world/ExamCourseData.ts'
@@ -626,7 +628,7 @@ export class ExamScoring {
       }
     }
 
-    // 4. Bài 4B — Đôi đũa gọn 7.5m & Chữ Z rộng 5.2m (Southbound x ∈ [23.2, 28.8], z ∈ [-32.0, -24.5], rails at x = 23.82 & 24.28)
+    // 4. Bài 4B — Đôi đũa gọn 7.5m & Đường hẹp vuông góc Chữ Z (4.2m curb-to-curb, 3.84m between yellow/black sensor pipes)
     if (!this.completed.has('wheel-track-z')) {
       if (z > -36.5 && z < -20.0 && x > 22.5 && x < 29.0) {
         this.wheelTrackEntered = true
@@ -638,6 +640,9 @@ export class ExamScoring {
           this.wheelTrackPenalized = true
           this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track rails')
         }
+      }
+      if (this.wheelTrackEntered && x > 23.0 && x < 38.6 && z > -22.2 && z < -5.8) {
+        this.checkSensorLines2D('z-turn-pipe', 'wheel-track-z', zTurnSensorSegments2D, 0.08, 'Bánh xe đè vạch ống hơi đường hẹp vuông góc (chữ Z)', 'Wheel touched Z-turn sensor pipe')
       }
       if (this.wheelTrackEntered && x <= 16.0 && x > 6.5 && z > -3.0 && z < 3.5) {
         this.completeStation('wheel-track-z', 'intersection', 'Qua bài 4B Chữ Z! Đi thẳng qua đèn tín hiệu ngã tư', 'Z-turn cleared! Go straight through the traffic light')
@@ -669,13 +674,19 @@ export class ExamScoring {
       this.completeStation('intersection', 's-curve', 'Qua ngã tư an toàn! Tiếp theo: Đường vòng 6B (Bo phải 180°)', 'Junction cleared! Next: S-Curve 6B')
     }
 
-    // 6. Bài 6B — Đường vòng quanh co (Hậu Giang S-curve: AABB trigger activates lightweight 2D XZ "ống hơi" sensor check!)
+    // 6. Bài 6B — Đường vòng quanh co (True Letter "S": AABB trigger activates lightweight 2D XZ "ống hơi" sensor check!)
     if (!this.completed.has('s-curve')) {
-      if (x > -43 && x < -30 && z < -14 && z > -26) this.sCurveEntered = true
-      if (this.sCurveEntered && x > -43.5 && x < -9.0 && z > -30.0 && z < -13.0) {
-        this.checkSensorLines2D('s-curve-pipe', 's-curve', sCurveSensorSegments2D, 0.10, 'Bánh xe đè vạch ống hơi đường vòng chữ S', 'Wheel touched S-curve sensor pipe')
+      if (x > S_CURVE_BLOCK.minX && x < -26 && z > -14.5 && z < -8.5) this.sCurveEntered = true
+      if (
+        this.sCurveEntered &&
+        x > S_CURVE_BLOCK.minX &&
+        x < S_CURVE_BLOCK.maxX &&
+        z > S_CURVE_BLOCK.minZ &&
+        z < S_CURVE_BLOCK.maxZ
+      ) {
+        this.checkSensorLines2D('s-curve-pipe', 's-curve', sCurveSensorSegments2D, 0.08, 'Bánh xe đè vạch ống hơi đường vòng chữ S', 'Wheel touched S-curve sensor pipe')
       }
-      if (this.sCurveEntered && x > -11 && x < 2 && z > -19 && z < -5) {
+      if (this.sCurveEntered && x > -9.5 && x < 2 && z > -37.5 && z < -26.0) {
         this.completeStation('s-curve', 'vertical-parking', 'Qua vòng Chữ S 6B! Bo phải đi thẳng đèn đỏ vào Ghép dọc 7B', 'S-Curve 6B cleared! Turn right straight through signal to Vertical Parking 7B')
       }
     }

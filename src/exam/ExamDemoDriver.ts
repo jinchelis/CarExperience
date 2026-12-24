@@ -43,12 +43,14 @@ function wrapAngle(a: number): number {
  * -> 10B (South-Center Parallel bay + exit signal) -> 11 (Finish straight) -> Nhà Điều Hành -> 1!
  */
 function buildExamDemoRoute(): DemoWaypoint[] {
-  const sCurvePoints: DemoWaypoint[] = sCurveControlPoints.map(([x, z]) => ({
-    x,
-    z,
-    speedKmh: 6.8,
-    radius: 1.15,
-  }))
+  const sCurvePoints: DemoWaypoint[] = sCurveControlPoints
+    .filter((_, idx, arr) => idx === 0 || idx === arr.length - 1 || idx % 2 === 0)
+    .map(([x, z]) => ({
+      x,
+      z,
+      speedKmh: 7.4,
+      radius: 1.25,
+    }))
 
   return [
     // 1. Bài 1 — Line up straight before START line (z = 39.8) & stop briefly to trigger "Bắt đầu thi!" -> Left signal ON across z = 36!
@@ -72,12 +74,13 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 7.5m đôi đũa (z ∈ [-32.0, -24.5])!
     { x: 24.79, z: -32.0, speedKmh: 7.2, radius: 0.85 },
     { x: 24.79, z: -24.0, speedKmh: 7.2, radius: 0.85 },
-    // Wide 5.2m easy 90° Z-turns: East -> South -> DEAD-STRAIGHT WEST on z = +0.2 right through Crossroads 5!
-    { x: 26.8, z: -18.2, speedKmh: 7.0, radius: 1.4 },
-    { x: 38.0, z: -18.0, speedKmh: 9.0, radius: 1.5 },
-    { x: 41.0, z: -15.0, speedKmh: 7.0, radius: 1.4 },
-    { x: 41.0, z: -2.4, speedKmh: 8.5, radius: 1.4 },
-    { x: 38.0, z: 0.2, speedKmh: 7.5, radius: 1.4 },
+    // Authentic crisp 4.2m Chữ Z (90° LEFT -> short leg -> 90° RIGHT) with mirror-at-corner textbook stops -> DEAD-STRAIGHT WEST on z = +0.2!
+    { x: 24.95, z: -21.0, speedKmh: 5.5, stopAndSteer: 1.0, radius: 0.50 },
+    { x: 27.6, z: -18.8, speedKmh: 6.0, radius: 0.95 },
+    { x: 33.9, z: -19.05, speedKmh: 5.5, stopAndSteer: -1.0, radius: 0.50 },
+    { x: 36.1, z: -16.2, speedKmh: 6.0, radius: 0.95 },
+    { x: 36.1, z: -3.2, speedKmh: 7.5, radius: 1.1 },
+    { x: 33.0, z: 0.2, speedKmh: 7.5, radius: 1.3 },
     { x: 14.5, z: 0.2, speedKmh: 15.0, radius: 1.8 },
 
     // 5. Bài 5 — Straight West through Crossroads 5 (stop line x = +5.8, zero S-jog!)
@@ -85,13 +88,15 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 0.0, z: 0.2, speedKmh: 14.0, radius: 2.0 },
     { x: -24.0, z: -2.0, speedKmh: 16.0, radius: 2.0 },
 
-    // 6. Bài 6B — Open-asphalt approach over GIANT "B" marker (-46.8, -16.2) -> Hậu Giang S-curve -> turn RIGHT straight into Crossroads 5!
-    { x: -44.0, z: -3.2, speedKmh: 11.0, radius: 1.8, stationEntry: 's-curve' },
-    { x: -48.0, z: -9.5, speedKmh: 8.5, radius: 1.6 },
-    { x: -46.8, z: -16.0, speedKmh: 7.8, radius: 1.5 },
+    // 6. Bài 6B — Open-asphalt approach over GIANT "B" marker (-46.8, -11.4) -> True Letter "S" -> turn RIGHT Southbound into Crossroads 5!
+    { x: -45.5, z: -3.0, speedKmh: 10.5, radius: 1.8, stationEntry: 's-curve' },
+    { x: -49.2, z: -6.8, speedKmh: 7.8, radius: 1.4 },
+    { x: -48.6, z: -10.8, speedKmh: 6.5, radius: 1.2 },
+    { x: -45.2, z: -11.4, speedKmh: 6.5, radius: 1.1 },
     ...sCurvePoints,
-    // Turn RIGHT out of S-curve (-9.5, -16.0) onto Southbound x = -2.2 straight through Crossroads 5 all the way down to South road (z = 41.2)!
-    { x: -4.2, z: -14.0, speedKmh: 8.2, radius: 1.5 },
+    // Turn RIGHT out of top-right S-curve mouth (-8.5, -34.6) onto Southbound x = -2.2 straight through Crossroads 5 down to South road (z = 41.2)!
+    { x: -4.2, z: -33.2, speedKmh: 8.2, radius: 1.5 },
+    { x: -2.2, z: -28.0, speedKmh: 11.0, radius: 1.6 },
     { x: -2.2, z: -6.8, speedKmh: 8.5, waitRedLight: true, radius: 1.3 },
     { x: -2.2, z: 37.0, speedKmh: 16.0, radius: 2.0 },
 

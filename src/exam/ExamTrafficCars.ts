@@ -59,8 +59,8 @@ interface ZoneBox {
 
 const EXAM_ZONES: readonly ZoneBox[] = [
   { id: 'hill-start', minX: 53.5, maxX: 62.5, minZ: -12.0, maxZ: 10.5 },
-  { id: 'wheel-track-z', minX: 22.5, maxX: 44.5, minZ: -39.5, maxZ: 3.5 },
-  { id: 's-curve', minX: -43.5, maxX: -8.5, minZ: -30.0, maxZ: -13.0 },
+  { id: 'wheel-track-z', minX: 22.5, maxX: 39.2, minZ: -39.5, maxZ: 3.5 },
+  { id: 's-curve', minX: -43.5, maxX: -8.0, minZ: -38.8, maxZ: -7.2 },
   { id: 'vertical-parking', minX: -44.0, maxX: -11.5, minZ: 19.8, maxZ: 38.6 },
   { id: 'rail-crossing', minX: -27.0, maxX: -12.0, minZ: -49.0, maxZ: -39.0 },
   { id: 'parallel-parking', minX: 9.0, maxX: 18.0, minZ: 17.5, maxZ: 36.5 },
@@ -211,20 +211,22 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     { x: 59.8, z: 1.0, speedKmh: 8, zone: 'hill-start', holdSec: 1.8 },
     { x: 59.8, z: -14.0, speedKmh: 13, zone: 'hill-start' },
     { x: 59.8, z: -38.5, speedKmh: 16 },
-    // Bài 4B Đôi đũa & Chữ Z (canh vai vạch trắng x=27.6 -> rẽ trái!)
+    // Bài 4B Đôi đũa & Chữ Z (4.2m crisp Z-turn -> exit straight West onto z = +0.2 into Crossroads 5!)
     { x: 55.5, z: -44.2, speedKmh: 10 },
     { x: 27.6, z: -44.2, speedKmh: 12 },
     { x: 24.8, z: -36.5, speedKmh: 8, zone: 'wheel-track-z' },
-    { x: 24.8, z: -18.2, speedKmh: 8, zone: 'wheel-track-z' },
-    { x: 41.0, z: -18.0, speedKmh: 9, zone: 'wheel-track-z' },
-    { x: 41.0, z: 0.2, speedKmh: 9, zone: 'wheel-track-z' },
-    // Bài 5 Crossroads Westbound
+    { x: 24.8, z: -18.8, speedKmh: 7.5, zone: 'wheel-track-z' },
+    { x: 36.1, z: -18.8, speedKmh: 7.5, zone: 'wheel-track-z' },
+    { x: 36.1, z: 0.2, speedKmh: 8.5, zone: 'wheel-track-z' },
+    // Bài 5 Crossroads Westbound -> Bài 6B True Letter "S"
     { x: 9.5, z: 0.2, speedKmh: 10, waitRedLight: true },
     { x: -24.0, z: -2.0, speedKmh: 14 },
-    { x: -46.8, z: -9.5, speedKmh: 10 },
-    { x: -46.8, z: -16.0, speedKmh: 8 },
-    // Bài 6B Hậu Giang S-Curve
+    { x: -48.5, z: -5.5, speedKmh: 10 },
+    { x: -48.5, z: -11.4, speedKmh: 8 },
+    // Bài 6B True Letter "S" -> East exit at (-8.5, -34.6) -> turn RIGHT Southbound onto x = -2.2!
     ...sPts,
+    { x: -4.2, z: -33.2, speedKmh: 8.5 },
+    { x: -2.2, z: -28.0, speedKmh: 10 },
     { x: -2.2, z: -7.0, speedKmh: 9, waitRedLight: true },
     { x: -2.2, z: 37.0, speedKmh: 14 },
     // Bài 7B Two flipped vertical courts opening SOUTH (AI enters Court 2 Northbound -> pauses -> exits South -> West above double yellow -> North inner West lane x=-58 -> Crossroads 5 West arm!)
@@ -285,11 +287,15 @@ export class ExamTrafficCars {
   constructor(sourceModel: Object3D) {
     this.root.name = 'Exam AI Training Cars'
 
-    // Nicely spaced across the 11-station circuit so Bài 1 Start is clear while the whole exam grounds feel genuinely alive!
+    // Nicely spaced across the 11-station circuit (dynamic lookup so spline resolution changes never shift spawn positions!)
+    const findIdx = (pred: (w: TrafficWaypoint) => boolean, fallback: number) => {
+      const i = FULL_CIRCUIT.findIndex(pred)
+      return i >= 0 ? i : fallback
+    }
     const specs: { id: string; label: string; shirtHex: number; startIdx: number }[] = [
-      { id: 'xe-02', label: 'XE 02', shirtHex: 0x3b6e4c, startIdx: 11 }, // Exiting Bài 4B toward Crossroads 5!
-      { id: 'xe-03', label: 'XE 03', shirtHex: 0x7c3b3b, startIdx: 24 }, // Inside Bài 7B -> Crossroads 5!
-      { id: 'xe-04', label: 'XE 04', shirtHex: 0x4b4f5c, startIdx: 35 }, // Heading into Bài 9/10B!
+      { id: 'xe-02', label: 'XE 02', shirtHex: 0x3b6e4c, startIdx: findIdx(w => w.x === 9.5 && w.z === 0.2, 11) }, // Exiting Bài 4B toward Crossroads 5!
+      { id: 'xe-03', label: 'XE 03', shirtHex: 0x7c3b3b, startIdx: findIdx(w => w.zone === 'vertical-parking', 66) }, // Inside Bài 7B -> Crossroads 5!
+      { id: 'xe-04', label: 'XE 04', shirtHex: 0x4b4f5c, startIdx: findIdx(w => w.x === -72.5 && w.z === -38.0, 78) }, // Heading into Bài 9/10B!
     ]
 
     for (const spec of specs) {

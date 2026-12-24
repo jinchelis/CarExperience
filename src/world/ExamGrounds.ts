@@ -1,8 +1,8 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3, type Material } from 'three'
+import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, Shape, SRGBColorSpace, Vector3, type Material } from 'three'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import type { GraphicsProfile } from '../core/GraphicsSettings.ts'
-import { B_PILLAR_STOP_LEAD, examBounds, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
+import { B_PILLAR_STOP_LEAD, buildSCurveEdges, examBounds, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, S_CURVE_BLOCK, S_CURVE_HALF_WIDTH, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
 
 export type TrafficSignalPhase = 'G' | 'Y' | 'R'
 
@@ -596,30 +596,27 @@ export class ExamGrounds {
   }
 
   /**
-   * Bài 4B (Top-Right): WIDE 5.2m concrete Đôi đũa & easy 90° Z-turn matching Image 1!
-   * Enters Southbound (+Z) along x = +26 (width 5.2m -> x ∈ [23.4, 28.6]),
-   * right curb at x = 23.4, đôi đũa rails at x = 23.82 & 24.28 (center 24.05),
-   * exact Corolla driver-eye sightline target at x = 25.135 on the opposite curb z = -14.45!
+   * Bài 4B (Top-Right — Authentic QCVN "Vệt bánh xe & Đường hẹp vuông góc" Chữ Z matching the exam video):
+   * - Enters Southbound (+Z) along x ∈ [23.4, 27.4] with concrete right-side Đôi đũa strip (rails x = 23.82 & 24.28, z ∈ [-32.0, -24.5]).
+   * - Yellow dashed threshold at z = -22.2 -> Crisp 4.2m narrow 90° LEFT turn (z ∈ [-20.9, -16.7], x = 23.4..38.2)
+   *   -> Crisp 4.2m narrow 90° RIGHT turn (x ∈ [34.0, 38.2], z = -20.9..-5.5) -> Yellow dashed exit at z = -6.0!
+   * - Smooth exit corner with white diagonal safety hatching & arrow turning RIGHT onto z = +0.2 straight into Crossroads 5!
    */
   private buildWheelTrackAndZ() {
-    // Crisp 4.0m-wide Đôi đũa straight leg (x ∈ [23.4, 27.4]) -> comfortable 5.2m 90° Z-turns -> DEAD-STRAIGHT exit into Crossroads 5!
-    this.addConcretePad(25.4, -27.7, 4.0, 24.6) // Southbound Đôi đũa leg: x ∈ [23.4, 27.4], z ∈ [-40, -15.4]
-    this.addConcretePad(33.5, -18.0, 20.2, 5.2) // Eastbound middle leg: x ∈ [23.4, 43.6], z ∈ [-20.6, -15.4]
-    this.addConcretePad(41.0, -8.9, 5.2, 23.4)  // Southbound leg: x ∈ [38.4, 43.6], z ∈ [-20.6, +2.8]
-    this.addConcretePad(28.0, 0.2, 31.2, 5.2)   // Westbound exit DEAD-STRAIGHT into Crossroads 5 (z = +0.2, x ∈ [12.4, 43.6])!
+    // Concrete wheel-track strip on right half of Đôi đũa (just like real exam video!) + asphalt Z-corridor
+    this.addConcretePad(24.25, -28.6, 1.7, 17.5) // Right-wheel concrete strip: x ∈ [23.4, 25.1], z ∈ [-37.35, -19.85]
 
-    // Red-white curbs framing the crisp 4.0m Đôi đũa entrance & 5.2m Z-alley cleanly!
-    this.addRedWhiteCurb(23.4, -39.5, 23.4, -15.4)
-    this.addRedWhiteCurb(27.4, -39.5, 27.4, -20.6)
-    this.addRedWhiteCurb(27.4, -20.6, 43.6, -20.6)
-    this.addRedWhiteCurb(23.4, -15.4, 38.4, -15.4)
-    this.addRedWhiteCurb(43.6, -20.6, 43.6, 2.8)
-    this.addRedWhiteCurb(38.4, -15.4, 38.4, -2.4)
-    this.addRedWhiteCurb(38.4, -2.4, 14.0, -2.4)
-    this.addRedWhiteCurb(43.6, 2.8, 22.0, 2.8)
+    // Continuous red-white curbs framing Đôi đũa & crisp 4.2m Chữ Z (90° Left -> short leg -> 90° Right -> exit to Bài 5!)
+    this.addRedWhiteCurb(23.4, -39.5, 23.4, -16.7)
+    this.addRedWhiteCurb(27.4, -39.5, 27.4, -20.9)
+    this.addRedWhiteCurb(27.4, -20.9, 38.2, -20.9)
+    this.addRedWhiteCurb(23.4, -16.7, 34.0, -16.7)
+    this.addRedWhiteCurb(38.2, -20.9, 38.2, 2.8)
+    this.addRedWhiteCurb(34.0, -16.7, 34.0, -2.4)
+    this.addRedWhiteCurb(34.0, -2.4, 14.0, -2.4)
+    this.addRedWhiteCurb(38.2, 2.8, 22.0, 2.8)
 
     // Exact Rapier-calibrated WHITE left-shoulder turn-in line at x = 27.35 (flush with left entrance curb x = 27.4!):
-    // Creep West on z = -44.2 -> shoulder hits white line & left pole (27.35) -> hold FULL LEFT (A) -> press F when straight -> lands DEAD-CENTER at rightWheelX = 24.05 (inside 23.82..24.28) with ZERO rightward correction!
     this.addBox([25.4, 0.019, -34.0], [3.8, 0.014, 0.22], this.materials.yellow)
     this.addLine(27.35, -47.2, 27.35, -40.1, 0.22, this.materials.white, 0.020)
     this.addPole(27.35, 0, -39.9, 1.35, true)
@@ -630,67 +627,73 @@ export class ExamGrounds {
     // Authentic compact 7.5m "Đôi đũa" channel hugging right curb (x = 23.4): rails at x = 23.82 & 24.28, z ∈ [-32.0, -24.5]!
     this.addBox([23.82, 0.024, -28.25], [0.08, 0.036, 7.5], this.materials.sensorBlack)
     this.addBox([24.28, 0.024, -28.25], [0.08, 0.036, 7.5], this.materials.sensorBlack)
-    this.addLine(23.82, -32.0, 23.82, -24.5, 0.04, this.materials.white, 0.020)
-    this.addLine(24.28, -32.0, 24.28, -24.5, 0.04, this.materials.white, 0.020)
+    this.addLine(23.82, -32.0, 23.82, -24.5, 0.04, this.materials.yellow, 0.021)
+    this.addLine(24.28, -32.0, 24.28, -24.5, 0.04, this.materials.yellow, 0.021)
 
-    // Authentic Thăng Bình black rubber pneumatic sensor pipes ("ống su đen") hugging inner curbs of Bài 4B Chữ Z!
-    this.addLine(27.24, -39.5, 27.24, -20.76, 0.07, this.materials.sensorBlack, 0.025)
-    this.addLine(27.24, -20.76, 43.44, -20.76, 0.07, this.materials.sensorBlack, 0.025)
-    this.addLine(23.56, -15.56, 38.24, -15.56, 0.07, this.materials.sensorBlack, 0.025)
-    this.addLine(43.44, -20.76, 43.44, 2.64, 0.07, this.materials.sensorBlack, 0.025)
-    this.addLine(38.24, -15.56, 38.24, -2.56, 0.07, this.materials.sensorBlack, 0.025)
+    // Yellow dashed entry & exit threshold lines framing Đường hẹp vuông góc (Chữ Z), matching the exam video!
+    for (let x = 23.8; x <= 27.0; x += 0.85) {
+      this.addLine(x, -22.2, Math.min(27.2, x + 0.48), -22.2, 0.16, this.materials.yellow, 0.022)
+    }
+    for (let x = 34.4; x <= 37.8; x += 0.85) {
+      this.addLine(x, -6.0, Math.min(38.0, x + 0.48), -6.0, 0.16, this.materials.yellow, 0.022)
+    }
+
+    // Crisp bright yellow inner edge lines + black rubber pneumatic sensor pipes ("ống su đen") hugging ALL walls of Bài 4B Chữ Z!
+    const zPipes: readonly [number, number, number, number][] = [
+      [27.22, -39.5, 27.22, -20.72],
+      [27.22, -20.72, 38.02, -20.72],
+      [38.02, -20.72, 38.02, -6.0],
+      [23.58, -22.2, 23.58, -16.88],
+      [23.58, -16.88, 34.18, -16.88],
+      [34.18, -16.88, 34.18, -6.0],
+    ]
+    for (const [x1, z1, x2, z2] of zPipes) {
+      this.addLine(x1, z1, x2, z2, 0.12, this.materials.yellow, 0.020)
+      this.addLine(x1, z1, x2, z2, 0.065, this.materials.sensorBlack, 0.026)
+    }
+
+    // Exit corner white directional arrows & diagonal corner safety hatching leading smoothly onto z = +0.2 -> Crossroads 5!
+    this.addGroundLetter('↱', 36.1, -3.5, 2.6, Math.PI / 2)
+    for (let i = 0; i < 4; i++) {
+      this.addLine(36.2 + i * 0.55, 2.55, 37.9, 0.9 + i * 0.45, 0.16, this.materials.white, 0.018)
+    }
 
     // Exact Corolla driver-eye sightline when heading South (+Z, yaw = 0):
-    // Right wheel at x = 24.05 -> car center x = 24.05 + 0.74 = 24.79 -> driver eye (+0.345 local X = +X) at x = 25.135!
+    // Right wheel at x = 24.05 -> car center x = 24.79 -> driver eye (+0.345 local X) at x = 25.135 on opposite curb z = -16.7!
     const eyeTargetX = 25.135
-    this.addBox([eyeTargetX, 0.24, -15.52], [0.16, 0.42, 0.16], this.materials.white)
-    this.addPole(eyeTargetX, 0, -15.35, 1.35, true)
+    this.addBox([eyeTargetX, 0.24, -16.82], [0.16, 0.42, 0.16], this.materials.white)
+    this.addPole(eyeTargetX, 0, -16.62, 1.35, true)
     this.addBox([eyeTargetX, 0.022, -34.0], [0.12, 0.014, 0.42], this.materials.white)
 
-    this.addPole(27.4, 0, -20.6, 1.15, true)
-    this.addPole(38.4, 0, -15.4, 1.15, true)
-    this.makeSignBoard('BÀI 4B · HẠNG B', 'ĐÔI ĐŨA (7.5M) & CHỮ Z', '#1652a8', '#ffffff', 2.6, 1.0, [22.2, 2.2, -35.5], 0)
+    this.addPole(27.4, 0, -20.9, 1.15, true)
+    this.addPole(34.0, 0, -16.7, 1.15, true)
+    this.makeSignBoard('BÀI 4B · HẠNG B', 'ĐÔI ĐŨA & VUÔNG GÓC (CHỮ Z)', '#1652a8', '#ffffff', 2.8, 1.0, [22.2, 2.2, -35.5], 0)
   }
 
   /**
-   * Bài 6B (Top-Left — Trường Lái Hậu Giang style, Image 1):
-   * Crisp 4.04m dark-asphalt S-curve with yellow inner edge lines, red-white curbs, yellow entry/exit lines,
-   * painted white curved arrows, giant "B" ground marker, and lush grass + trees hugging both bends!
+   * Bài 6B (Top-Left — Authentic QCVN True Capital Letter "S" matching the exam video):
+   * - Seamless full green grass block (`S_CURVE_BLOCK`: x ∈ [-43.0, -8.5], z ∈ [-38.5, -7.5]) formed by 2 exact
+   *   ExtrudeGeometry grass polygons hugging both sides of the true double-semicircle S-curve (zero grey gaps!).
+   * - Crisp 4.10m dark-asphalt S-curve road, red-white curbs, bright yellow inner boundary lines + black rubber
+   *   sensor pipes ("ống su đen"), yellow dashed entry/exit threshold lines, and giant white "B" marker!
    */
   private buildSCurve() {
-    const curve = new CatmullRomCurve3(
-      sCurveControlPoints.map(([x, z]) => new Vector3(x, 0, z)),
-      false,
-      'centripetal',
-    )
-    const steps = 32
-    const halfW = 2.02 // Authentic Hậu Giang ~4.04m B-class S-curve!
-    const leftPts: Vector3[] = []
-    const rightPts: Vector3[] = []
-    const innerLeftPts: Vector3[] = []
-    const innerRightPts: Vector3[] = []
+    const { left: left2D, right: right2D } = buildSCurveEdges(S_CURVE_HALF_WIDTH)
+    const { left: innerLeft2D, right: innerRight2D } = buildSCurveEdges(1.85)
+    const count = sCurveControlPoints.length
+    const steps = count - 1
 
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps
-      const p = curve.getPointAt(u)
-      const t = curve.getTangentAt(u).normalize()
-      const n = new Vector3(-t.z, 0, t.x)
-      leftPts.push(p.clone().addScaledVector(n, halfW))
-      rightPts.push(p.clone().addScaledVector(n, -halfW))
-      innerLeftPts.push(p.clone().addScaledVector(n, halfW - 0.24))
-      innerRightPts.push(p.clone().addScaledVector(n, -(halfW - 0.24)))
-    }
-
+    // 1. Crisp 4.10m dark-asphalt S-curve ribbon
     const pos: number[] = []
     const uvs: number[] = []
     const indices: number[] = []
-    for (let i = 0; i <= steps; i++) {
-      const l = leftPts[i]!, r = rightPts[i]!
-      pos.push(l.x, 0.012, l.z, r.x, 0.012, r.z)
+    for (let i = 0; i < count; i++) {
+      const l = left2D[i]!, r = right2D[i]!
+      pos.push(l[0], 0.012, l[1], r[0], 0.012, r[1])
       uvs.push(0, i / 3, 1, i / 3)
       if (i < steps) {
         const k = i * 2
-        indices.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
+        indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
       }
     }
     const sGeo = new BufferGeometry()
@@ -700,32 +703,80 @@ export class ExamGrounds {
     sGeo.computeVertexNormals()
     this.ownedGeometries.push(sGeo)
     const sMesh = new Mesh(sGeo, this.materials.road)
-    sMesh.name = 'S-Curve 6B Asphalt Surface (Hau Giang)'
+    sMesh.name = 'S-Curve 6B Asphalt Surface (True S)'
     sMesh.receiveShadow = true
     this.root.add(sMesh)
 
-    for (let i = 0; i < steps; i++) {
-      const l0 = leftPts[i]!, l1 = leftPts[i + 1]!
-      const r0 = rightPts[i]!, r1 = rightPts[i + 1]!
-      const il0 = innerLeftPts[i]!, il1 = innerLeftPts[i + 1]!
-      const ir0 = innerRightPts[i]!, ir1 = innerRightPts[i + 1]!
-      this.addRedWhiteCurb(l0.x, l0.z, l1.x, l1.z, 0.14, 0.22, true)
-      this.addRedWhiteCurb(r0.x, r0.z, r1.x, r1.z, 0.14, 0.22, true)
-      // Crisp Hậu Giang / Thăng Bình bright yellow inner boundary lines + black rubber sensor pipes ("ống su đen")!
-      this.addLine(il0.x, il0.z, il1.x, il1.z, 0.11, this.materials.yellow, 0.020)
-      this.addLine(ir0.x, ir0.z, ir1.x, ir1.z, 0.11, this.materials.yellow, 0.020)
-      this.addLine(il0.x, il0.z, il1.x, il1.z, 0.06, this.materials.sensorBlack, 0.026)
-      this.addLine(ir0.x, ir0.z, ir1.x, ir1.z, 0.06, this.materials.sensorBlack, 0.026)
+    // 2. Two seamless extruded green grass polygons filling S_CURVE_BLOCK on BOTH sides of the true S-curve!
+    //    Note: Shape (u, v) rotated by -PI/2 around X maps (u, v, z_extrude) -> world (x = u, y = z_extrude, z = -v)!
+    const { minX, maxX, minZ, maxZ } = S_CURVE_BLOCK
+    const addGrassPolygon = (ptsXZ: [number, number][], name: string) => {
+      const shape = new Shape()
+      shape.moveTo(ptsXZ[0]![0], -ptsXZ[0]![1])
+      for (let i = 1; i < ptsXZ.length; i++) {
+        shape.lineTo(ptsXZ[i]![0], -ptsXZ[i]![1])
+      }
+      shape.closePath()
+      const geo = new ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false })
+      geo.rotateX(-Math.PI / 2)
+      this.ownedGeometries.push(geo)
+      const mesh = new Mesh(geo, this.materials.grass)
+      mesh.name = name
+      mesh.receiveShadow = true
+      this.root.add(mesh)
     }
 
-    // Yellow entry & exit threshold lines across both open mouths of 6B!
-    this.addLine(leftPts[0]!.x, leftPts[0]!.z, rightPts[0]!.x, rightPts[0]!.z, 0.22, this.materials.yellow, 0.022)
-    this.addLine(leftPts[steps]!.x, leftPts[steps]!.z, rightPts[steps]!.x, rightPts[steps]!.z, 0.22, this.materials.yellow, 0.022)
+    // North-West grass polygon (follows left/North edge of S from West mouth to East mouth, then wraps North-West outer edge)
+    addGrassPolygon([...left2D, [maxX, minZ], [minX, minZ]], 'S-Curve Grass NW')
+    // South-East grass polygon (follows right/South edge of S from West mouth to East mouth, then wraps South-East outer edge)
+    addGrassPolygon([...right2D, [maxX, maxZ], [minX, maxZ]], 'S-Curve Grass SE')
 
-    // GIANT painted white "B" & directional arrows matching Hậu Giang Image 1!
-    this.addGroundLetter('B', -46.8, -16.2, 4.2, Math.PI / 2)
-    this.addGroundLetter('↱', -45.2, -16.0, 2.8, Math.PI)
-    this.addGroundLetter('↱', -6.8, -16.0, 2.8, -Math.PI / 2)
+    // Outer red-white perimeter curbs around S_CURVE_BLOCK (leaving West entry & East exit mouths cleanly open!)
+    const entryLeftZ = left2D[0]![1], entryRightZ = right2D[0]![1]
+    const exitLeftZ = left2D[steps]![1], exitRightZ = right2D[steps]![1]
+    this.addRedWhiteCurb(minX, minZ, maxX, minZ, 0.14, 0.24, true)
+    this.addRedWhiteCurb(minX, maxZ, maxX, maxZ, 0.14, 0.24, true)
+    this.addRedWhiteCurb(minX, minZ, minX, entryLeftZ, 0.14, 0.24, true)
+    this.addRedWhiteCurb(minX, entryRightZ, minX, maxZ, 0.14, 0.24, true)
+    this.addRedWhiteCurb(maxX, minZ, maxX, exitLeftZ, 0.14, 0.24, true)
+    this.addRedWhiteCurb(maxX, exitRightZ, maxX, maxZ, 0.14, 0.24, true)
+
+    // Continuous red-white curbs + bright yellow edge lines + black rubber sensor pipes ("ống su đen") along both bends of the S!
+    for (let i = 0; i < steps; i++) {
+      const l0 = left2D[i]!, l1 = left2D[i + 1]!
+      const r0 = right2D[i]!, r1 = right2D[i + 1]!
+      const il0 = innerLeft2D[i]!, il1 = innerLeft2D[i + 1]!
+      const ir0 = innerRight2D[i]!, ir1 = innerRight2D[i + 1]!
+      this.addRedWhiteCurb(l0[0], l0[1], l1[0], l1[1], 0.14, 0.22, true)
+      this.addRedWhiteCurb(r0[0], r0[1], r1[0], r1[1], 0.14, 0.22, true)
+      this.addLine(il0[0], il0[1], il1[0], il1[1], 0.11, this.materials.yellow, 0.020)
+      this.addLine(ir0[0], ir0[1], ir1[0], ir1[1], 0.11, this.materials.yellow, 0.020)
+      this.addLine(il0[0], il0[1], il1[0], il1[1], 0.06, this.materials.sensorBlack, 0.026)
+      this.addLine(ir0[0], ir0[1], ir1[0], ir1[1], 0.06, this.materials.sensorBlack, 0.026)
+    }
+
+    // Yellow dashed entry & exit threshold lines across both open mouths of 6B (matching video!)
+    for (let z = entryLeftZ + 0.25; z <= entryRightZ - 0.35; z += 0.85) {
+      this.addLine(minX + 0.25, z, minX + 0.25, Math.min(entryRightZ - 0.15, z + 0.48), 0.18, this.materials.yellow, 0.022)
+    }
+    for (let z = exitLeftZ + 0.25; z <= exitRightZ - 0.35; z += 0.85) {
+      this.addLine(maxX - 0.25, z, maxX - 0.25, Math.min(exitRightZ - 0.15, z + 0.48), 0.18, this.materials.yellow, 0.022)
+    }
+
+    // Low ornamental bushes tucked well inside the circular grass peninsulas (never blocking cockpit sightlines!)
+    for (const [bx, bz, r] of [
+      [-24.5, -17.2, 0.85],
+      [-27.5, -28.8, 0.85],
+      [-13.5, -18.0, 0.90],
+      [-38.5, -28.0, 0.90],
+    ] as const) {
+      this.pushInstance(this.foliageGeo, this.materials.shrubBright, [bx, r * 0.52 + 0.12, bz], [r * 1.15, r * 0.68, r * 1.15], bx, true, true)
+    }
+
+    // GIANT painted white "B" & directional arrows matching the exam video!
+    this.addGroundLetter('B', -46.8, -11.4, 4.0, Math.PI / 2)
+    this.addGroundLetter('↱', -45.2, -11.4, 2.8, Math.PI)
+    this.addGroundLetter('↱', -5.4, -34.6, 2.8, -Math.PI / 2)
     this.addGroundLetter('B1', -34.0, -2.5, 3.2, -Math.PI / 2)
     this.addRoadStencil('ĐI THẲNG', -2.2, -9.2, 4.6, 1.6, Math.PI)
     this.addGroundLetter('B', 26.0, -41.5, 3.8, 0)
@@ -733,7 +784,7 @@ export class ExamGrounds {
     this.addGroundLetter('B', -15.1, 36.2, 3.2, Math.PI)
     this.addGroundLetter('B', 12.4, 37.8, 3.6, Math.PI)
 
-    this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO', '#d49a16', '#11151b', 2.8, 1.0, [-39.5, 2.2, -12.6], Math.PI / 2)
+    this.makeSignBoard('BÀI 6 · HẠNG B1, B2', 'ĐƯỜNG VÒNG QUANH CO (CHỮ S)', '#d49a16', '#11151b', 3.0, 1.0, [-40.5, 2.2, -7.8], Math.PI / 2)
   }
 
   /**
@@ -882,18 +933,18 @@ export class ExamGrounds {
    * St. Andrew's X red-white signs (W.211a), alternating flashing red warning lights & raised open barrier arms!
    */
   private buildRailwayCrossing() {
-    // Crushed gray stone ballast bed extending past the road into the grass on both sides (z ∈ [-54, -34])
-    this.addBox([-24.5, 0.006, -44.0], [4.6, 0.014, 20.4], this.materials.concretePad)
-    this.addBox([-24.5, 0.008, -44.0], [3.6, 0.016, 20.2], this.materials.concreteWall)
+    // Crushed gray stone ballast bed cleanly trimmed north of Bài 6B outer curb (z ∈ [-54.0, -38.8], center -46.4)
+    this.addBox([-24.5, 0.006, -46.4], [4.6, 0.014, 15.2], this.materials.concretePad)
+    this.addBox([-24.5, 0.008, -46.4], [3.6, 0.016, 15.0], this.materials.concreteWall)
 
-    // 34 timber railway sleepers (tà-vẹt) spaced every 0.60m across full 20m track span
-    for (let z = -53.8; z <= -34.2; z += 0.60) {
+    // Timber railway sleepers (tà-vẹt) spaced every 0.60m across the 15m track span
+    for (let z = -53.8; z <= -39.0; z += 0.60) {
       this.addBox([-24.5, 0.022, z], [2.85, 0.036, 0.22], this.materials.wood, 0, true)
     }
 
     // Twin raised metallic steel I-rails (x = -23.78 & -25.22) + inner timber/asphalt road crossing deck planks
-    this.addBox([-23.78, 0.056, -44.0], [0.11, 0.075, 20.4], this.materials.metal, 0, true)
-    this.addBox([-25.22, 0.056, -44.0], [0.11, 0.075, 20.4], this.materials.metal, 0, true)
+    this.addBox([-23.78, 0.056, -46.4], [0.11, 0.075, 15.2], this.materials.metal, 0, true)
+    this.addBox([-25.22, 0.056, -46.4], [0.11, 0.075, 15.2], this.materials.metal, 0, true)
     this.addBox([-24.5, 0.036, -44.0], [1.26, 0.04, 9.2], this.materials.road)
     // Yellow-black hazard border stripes framing the railway deck edges
     this.addLine(-23.2, -48.6, -23.2, -39.4, 0.16, this.materials.yellow, 0.024)

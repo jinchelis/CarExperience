@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Quaternion, Vector3 } from 'three'
+import { Quaternion, Vector3 } from 'three'
 
 export type ExamStationId =
   | 'start'
@@ -77,20 +77,63 @@ export function smoothHillY(z: number): number {
 }
 
 /**
- * Bài 6B (Đường vòng quanh co — chuẩn Trường Lái Hậu Giang):
- * Clean straight entry stem (-42.0, -16.0) -> crisp left-then-right S-curve -> straight exit stem (-9.5, -16.0)
- * with yellow entry/exit lines and dark asphalt surface tightly enclosed by lush green grass & trees!
+ * Bài 6B (Đường vòng quanh co — TRUE capital letter "S" matching the official QCVN exam video):
+ * Enclosed inside a seamless full-grass block (`S_CURVE_BLOCK`: x ∈ [-43.0, -8.5], z ∈ [-38.5, -7.5]):
+ * - West entry straight stem: (-43.0, -11.4) -> (-24.5, -11.4) heading East (+X)
+ * - Bend 1 (180° CCW / LEFT turn, center (-24.5, -17.2), R = 5.80m) -> waist (-24.5, -23.0) -> (-27.5, -23.0)
+ * - Bend 2 (180° CW / RIGHT turn, center (-27.5, -28.8), R = 5.80m) -> top (-27.5, -34.6)
+ * - East exit straight stem: (-27.5, -34.6) -> (-8.5, -34.6) heading East (+X) -> turns RIGHT onto x = -2.2 to Bài 5!
  */
-export const sCurveControlPoints: readonly [number, number][] = [
-  [-42.0, -16.0],
-  [-36.5, -16.5],
-  [-31.0, -21.0],
-  [-26.5, -26.8],
-  [-20.5, -27.2],
-  [-15.5, -22.5],
-  [-12.0, -17.5],
-  [-9.5, -16.0],
-]
+export const S_CURVE_BLOCK = { minX: -43.0, maxX: -8.5, minZ: -38.5, maxZ: -7.5 } as const
+export const S_CURVE_HALF_WIDTH = 2.05
+
+export const sCurveControlPoints: readonly [number, number][] = (() => {
+  const pts: [number, number][] = []
+  const R = 5.8
+  // Entry straight stem (-43.0 -> -24.5 at z = -11.4)
+  for (let i = 0; i <= 5; i++) {
+    pts.push([-43.0 + ((-24.5 - -43.0) * i) / 5, -11.4])
+  }
+  // Bend 1: 180° CCW (LEFT turn) around C1 = (-24.5, -17.2)
+  const arcSteps = 20
+  for (let i = 1; i <= arcSteps; i++) {
+    const a = Math.PI / 2 - (Math.PI * i) / arcSteps
+    pts.push([-24.5 + R * Math.cos(a), -17.2 + R * Math.sin(a)])
+  }
+  // Short straight waist (-24.5 -> -27.5 at z = -23.0)
+  pts.push([-26.0, -23.0], [-27.5, -23.0])
+  // Bend 2: 180° CW (RIGHT turn) around C2 = (-27.5, -28.8)
+  for (let i = 1; i <= arcSteps; i++) {
+    const a = Math.PI / 2 + (Math.PI * i) / arcSteps
+    pts.push([-27.5 + R * Math.cos(a), -28.8 + R * Math.sin(a)])
+  }
+  // Exit straight stem (-27.5 -> -8.5 at z = -34.6)
+  for (let i = 1; i <= 5; i++) {
+    pts.push([-27.5 + ((-8.5 - -27.5) * i) / 5, -34.6])
+  }
+  return pts
+})()
+
+/** Exact 2D XZ normals & curb edge polylines for Bài 6B S-curve (shared by ExamGrounds & ExamScoring!). */
+export function buildSCurveEdges(halfW = S_CURVE_HALF_WIDTH): { left: [number, number][]; right: [number, number][] } {
+  const nPts = sCurveControlPoints.length
+  const left: [number, number][] = []
+  const right: [number, number][] = []
+  for (let i = 0; i < nPts; i++) {
+    const prev = sCurveControlPoints[Math.max(0, i - 1)]!
+    const next = sCurveControlPoints[Math.min(nPts - 1, i + 1)]!
+    const tx = next[0] - prev[0]
+    const tz = next[1] - prev[1]
+    const len = Math.hypot(tx, tz) || 1
+    // Heading East (+X, tz=0): driver's LEFT is North (-Z) = (tz, -tx); driver's RIGHT is South (+Z) = (-tz, tx)
+    const lx = (tz / len) * halfW
+    const lz = (-tx / len) * halfW
+    const [x, z] = sCurveControlPoints[i]!
+    left.push([x + lx, z + lz])
+    right.push([x - lx, z - lz])
+  }
+  return { left, right }
+}
 
 /**
  * Official 11-station Vietnam B1/B2 Driving Exam layout matching the user's exact diagram (Image 1 & Image 2):
@@ -297,18 +340,13 @@ export interface AabbTriggerZone {
  * Shared by ExamGrounds (3D curbs + landscaping) and ExamScoring (lightweight 2D curb-mount detection).
  */
 export const examGrassIslands: readonly GrassIslandSpec[] = [
-  // 1. Top-Right islands framing Bài 4B Z-turn & Crossroads 5 NE corner
-  { cx: 13.5, cz: -21.3, w: 17.0, d: 35.4 },
-  { cx: 40.7, cz: -30.4, w: 24.6, d: 17.2 },
-  { cx: 30.3, cz: -8.9, w: 13.8, d: 10.6 },
-  { cx: 48.9, cz: -4.2, w: 8.2, d: 33.4 },
-  { cx: 37.8, cz: 8.4, w: 12.4, d: 8.4 },
-  // 2. Top-Left islands framing Bài 6B Hậu Giang S-curve & B1 lane
-  { cx: -28.8, cz: -35.0, w: 47.2, d: 8.4 },
-  { cx: -26.8, cz: -9.2, w: 24.4, d: 6.0 },
-  { cx: -23.5, cz: -16.8, w: 8.4, d: 7.6 },
-  { cx: -41.0, cz: -25.6, w: 9.0, d: 7.6 },
-  { cx: -8.8, cz: -26.0, w: 5.4, d: 7.0 },
+  // 1. Top-Right islands framing Bài 4B crisp 4.2m Chữ Z (90° Left -> short leg -> 90° Right) & Crossroads 5 NE corner
+  { cx: 14.1, cz: -21.3, w: 18.2, d: 35.4 },
+  { cx: 40.25, cz: -30.05, w: 25.5, d: 17.9 },
+  { cx: 28.65, cz: -10.05, w: 10.3, d: 12.9 },
+  { cx: 45.7, cz: -4.15, w: 14.6, d: 33.5 },
+  { cx: 35.0, cz: 8.4, w: 6.4, d: 8.4 },
+  // 2. Top-Left Bài 6B (true letter "S") uses two seamless extruded grass polygons hugging S_CURVE_BLOCK (no boxy islands!)
   // 3. Lightweight Bottom-Left islands framing the 2 flipped South-opening vertical courts
   //    (West & South opposing lanes use crisp double yellow dividers — zero heavy grass divider islands!)
   { cx: -29.0, cz: 13.4, w: 46.0, d: 12.2 },
@@ -326,7 +364,7 @@ export const examGrassIslands: readonly GrassIslandSpec[] = [
 export const examSequenceTriggerZones: readonly AabbTriggerZone[] = [
   { station: 'wheel-track-z', requires: 'hill-start', minX: 23.2, maxX: 27.4, minZ: -36.0, maxZ: -22.0, labelVi: 'Bài 4 (Đôi đũa)', labelEn: 'Station 4 (Wheel Track)', reqVi: 'Bài 3 (Dốc Đề-pa)', reqEn: 'Station 3 (Hill Start)' },
   { station: 'intersection', requires: 'wheel-track-z', minX: -4.2, maxX: 4.2, minZ: -2.2, maxZ: 6.2, labelVi: 'Bài 5 (Ngã tư)', labelEn: 'Station 5 (Junction)', reqVi: 'Bài 4 (Đôi đũa & Chữ Z)', reqEn: 'Station 4 (Wheel Track & Z)' },
-  { station: 's-curve', requires: 'intersection', minX: -40.0, maxX: -14.0, minZ: -28.0, maxZ: -15.0, labelVi: 'Bài 6 (Chữ S)', labelEn: 'Station 6 (S-Curve)', reqVi: 'Bài 5 (Ngã tư)', reqEn: 'Station 5 (Junction)' },
+  { station: 's-curve', requires: 'intersection', minX: -41.5, maxX: -10.5, minZ: -37.0, maxZ: -9.5, labelVi: 'Bài 6 (Chữ S)', labelEn: 'Station 6 (S-Curve)', reqVi: 'Bài 5 (Ngã tư)', reqEn: 'Station 5 (Junction)' },
   { station: 'vertical-parking', requires: 's-curve', minX: -44.0, maxX: -11.5, minZ: 19.8, maxZ: 38.6, labelVi: 'Bài 7 (Ghép dọc)', labelEn: 'Station 7 (Vertical Bay)', reqVi: 'Bài 6 (Chữ S)', reqEn: 'Station 6 (S-Curve)' },
   { station: 'rail-crossing', requires: 'vertical-parking', minX: -26.0, maxX: -12.0, minZ: -48.5, maxZ: -40.5, labelVi: 'Bài 8 (Đường sắt)', labelEn: 'Station 8 (Railway)', reqVi: 'Bài 7 (Ghép dọc)', reqEn: 'Station 7 (Vertical Bay)' },
   { station: 'speed-change', requires: 'rail-crossing', minX: -75.5, maxX: -67.0, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
@@ -365,7 +403,7 @@ export function distPointToSegment2D(px: number, pz: number, ax: number, az: num
   return Math.hypot(px - (ax + t * vx), pz - (az + t * vz))
 }
 
-/** Checks whether a projected 2D wheel point climbed inside any curbed grass island AABB (margin avoids false curb-brush hits). */
+/** Checks whether a projected 2D wheel point climbed inside any curbed grass island AABB or Bài 6B S-curve grass block. */
 export function isWheelOnGrassIsland2D(wx: number, wz: number, inset = 0.28): boolean {
   for (const isl of examGrassIslands) {
     const hw = isl.w / 2 - inset
@@ -375,31 +413,43 @@ export function isWheelOnGrassIsland2D(wx: number, wz: number, inset = 0.28): bo
       return true
     }
   }
+  // Check seamless extruded grass polygons inside Bài 6B S_CURVE_BLOCK
+  if (
+    wx >= S_CURVE_BLOCK.minX + inset &&
+    wx <= S_CURVE_BLOCK.maxX - inset &&
+    wz >= S_CURVE_BLOCK.minZ + inset &&
+    wz <= S_CURVE_BLOCK.maxZ - inset
+  ) {
+    let minD = Infinity
+    for (let i = 0; i < sCurveControlPoints.length - 1; i++) {
+      const a = sCurveControlPoints[i]!
+      const b = sCurveControlPoints[i + 1]!
+      const d = distPointToSegment2D(wx, wz, a[0], a[1], b[0], b[1])
+      if (d < minD) minD = d
+    }
+    if (minD > S_CURVE_HALF_WIDTH + inset) return true
+  }
   return false
 }
 
 export type Segment2D = readonly [number, number, number, number]
 
-/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 6B Hậu Giang S-Curve (±2.12m inner pipes). */
+/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 4B Đường hẹp vuông góc (Chữ Z). */
+export const zTurnSensorSegments2D: readonly Segment2D[] = [
+  // Inner/outer 90° Z-alley pipes (inset 0.18m from red-white curbs -> 3.84m clear width)
+  [27.22, -22.2, 27.22, -20.72],
+  [27.22, -20.72, 38.02, -20.72],
+  [38.02, -20.72, 38.02, -6.0],
+  [23.58, -22.2, 23.58, -16.88],
+  [23.58, -16.88, 34.18, -16.88],
+  [34.18, -16.88, 34.18, -6.0],
+]
+
+/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 6B true letter "S" (±1.85m inner pipes). */
 export const sCurveSensorSegments2D: readonly Segment2D[] = (() => {
-  const curve = new CatmullRomCurve3(sCurveControlPoints.map(([x, z]) => new Vector3(x, 0, z)))
-  const steps = 32
-  const halfInner = 2.12
-  const left: [number, number][] = []
-  const right: [number, number][] = []
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps
-    const p = curve.getPoint(t)
-    const tg = curve.getTangent(t)
-    const nx = -tg.z, nz = tg.x
-    const nLen = Math.hypot(nx, nz) || 1
-    const ox = (nx / nLen) * halfInner
-    const oz = (nz / nLen) * halfInner
-    left.push([p.x + ox, p.z + oz])
-    right.push([p.x - ox, p.z - oz])
-  }
+  const { left, right } = buildSCurveEdges(1.85)
   const segs: Segment2D[] = []
-  for (let i = 0; i < steps; i++) {
+  for (let i = 0; i < left.length - 1; i++) {
     const l0 = left[i]!, l1 = left[i + 1]!
     const r0 = right[i]!, r1 = right[i + 1]!
     segs.push([l0[0], l0[1], l1[0], l1[1]])

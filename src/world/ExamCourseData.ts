@@ -181,7 +181,7 @@ export function smoothHillY(z: number): number {
  * - East exit straight stem: (-27.5, -34.6) -> (-8.5, -34.6) heading East (+X) -> turns RIGHT onto x = -2.2 to Bài 5!
  */
 export const S_CURVE_BLOCK = { minX: -43.0, maxX: -8.5, minZ: -38.5, maxZ: -7.5 } as const
-export const S_CURVE_HALF_WIDTH = 2.55
+export const S_CURVE_HALF_WIDTH = 2.30
 
 export const sCurveControlPoints: readonly [number, number][] = (() => {
   const pts: [number, number][] = []
@@ -556,9 +556,9 @@ export const zTurnSensorSegments2D: readonly Segment2D[] = [
   [33.98, -16.68, 33.98, -6.0],
 ]
 
-/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for widened Bài 6B true letter "S" (±2.32m inner pipes -> 4.64m clear!). */
+/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 6B true letter "S" (4.60m road, ±2.08m inner pipes -> 4.16m clear). */
 export const sCurveSensorSegments2D: readonly Segment2D[] = (() => {
-  const { left, right } = buildSCurveEdges(2.32)
+  const { left, right } = buildSCurveEdges(2.08)
   const segs: Segment2D[] = []
   for (let i = 0; i < left.length - 1; i++) {
     const l0 = left[i]!, l1 = left[i + 1]!

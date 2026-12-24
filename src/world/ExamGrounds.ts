@@ -699,7 +699,7 @@ export class ExamGrounds {
    */
   private buildSCurve() {
     const { left: left2D, right: right2D } = buildSCurveEdges(S_CURVE_HALF_WIDTH)
-    const { left: innerLeft2D, right: innerRight2D } = buildSCurveEdges(2.32)
+    const { left: innerLeft2D, right: innerRight2D } = buildSCurveEdges(2.08)
     const count = sCurveControlPoints.length
     const steps = count - 1
 

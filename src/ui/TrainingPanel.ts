@@ -301,10 +301,10 @@ export class TrainingPanel {
 
       <div class="training-steer-dock">
         <div class="steer-header">
-          <button type="button" class="steer-mini-btn" data-lock="left"></button>
+          <button type="button" class="steer-mini-btn" data-lock="left" aria-pressed="false"></button>
           <span class="steer-readout"></span>
           <button type="button" class="steer-mini-btn" data-straighten></button>
-          <button type="button" class="steer-mini-btn" data-lock="right"></button>
+          <button type="button" class="steer-mini-btn" data-lock="right" aria-pressed="false"></button>
           <button type="button" class="steer-mini-btn hold-steer-btn" aria-pressed="true"></button>
         </div>
         <div class="steer-bar-track" aria-hidden="true">
@@ -864,7 +864,7 @@ export class TrainingPanel {
     return `${mm}:${ss}`
   }
 
-  update(state: CarState, mirrorDip: boolean, bay?: BayHelperReading, exam?: ExamSnapshot, demoActive = false) {
+  update(state: CarState, mirrorDip: boolean, bay?: BayHelperReading, exam?: ExamSnapshot, demoActive = false, fullLockSide?: 'left' | 'right') {
     const t = labels[this.language]
     if (!this.draggingWheel) this.wheelValue = state.steering
 
@@ -993,6 +993,10 @@ export class TrainingPanel {
       if (el.getAttribute('aria-pressed') !== str) el.setAttribute('aria-pressed', str)
     }
     setPressed(this.holdBtn, state.steeringHoldMode)
+    const lockLeftBtn = this.root.querySelector<HTMLElement>('[data-lock="left"]')
+    const lockRightBtn = this.root.querySelector<HTMLElement>('[data-lock="right"]')
+    if (lockLeftBtn) setPressed(lockLeftBtn, fullLockSide === 'left')
+    if (lockRightBtn) setPressed(lockRightBtn, fullLockSide === 'right')
     setPressed(this.mirrorBtn, mirrorDip)
     setPressed(this.handbrakeBtn, state.handbrake)
     setPressed(this.b1Btn, state.transmission === 'B1')

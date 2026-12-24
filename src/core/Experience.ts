@@ -1106,6 +1106,7 @@ export class Experience {
         bay,
         snapshot,
         this.examDemo?.active ?? false,
+        this.drivingInput?.trainingSteering.fullLockSide,
       )
       const dMode = snapshot?.status === 'running'
         ? (snapshot.emergencyPhase === 'alarm' || snapshot.emergencyPhase === 'holding'

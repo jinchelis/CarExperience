@@ -12,6 +12,8 @@ export class TrainingSteering {
   target = 0
   /** Current animated target when performing a smooth 1-tap straighten or full-lock sweep. */
   private autoTarget?: number
+  /** Active full-lock latch ("Hết trái" / "Hết phải"): holds full lock with ZERO caster self-centering until toggled off, straightened, or steered opposite! */
+  private lockedSide?: 'left' | 'right'
   /** Progressive hold timer so short taps make micro-adjustments while holding spins briskly like real hand-over-hand steering! */
   private holdDuration = 0
   private lastKeyAxis = 0
@@ -21,16 +23,25 @@ export class TrainingSteering {
   /** Natural human hand-over-hand sweep rate for 1-tap Straighten (F) or Full Lock (~0.54s center-to-lock, ~1.08s lock-to-lock). */
   readonly quickSweepRate = 1.85
 
+  get fullLockSide(): 'left' | 'right' | undefined {
+    return this.lockedSide
+  }
+
   /** Called every physics step (dt = 1/60). Returns normalized steeringInput [-1..1]. */
   update(dt: number, keyAxis: number, speedMs: number, holdMode: boolean): number {
     if (!holdMode) {
       this.autoTarget = undefined
+      this.lockedSide = undefined
       this.holdDuration = 0
       this.target = keyAxis
       return keyAxis
     }
 
     if (keyAxis !== 0) {
+      // Pressing opposite direction unlocks full-lock latch immediately so learner regains manual steering!
+      if ((this.lockedSide === 'left' && keyAxis < 0) || (this.lockedSide === 'right' && keyAxis > 0)) {
+        this.lockedSide = undefined
+      }
       this.autoTarget = undefined
       if (keyAxis !== this.lastKeyAxis) this.holdDuration = 0
       this.holdDuration = Math.min(0.32, this.holdDuration + dt)
@@ -42,20 +53,20 @@ export class TrainingSteering {
       this.target = MathUtils.clamp(this.target + keyAxis * rate * speedWeight * dt, -1, 1)
     } else {
       this.holdDuration = 0
-      if (this.autoTarget !== undefined) {
-        const diff = this.autoTarget - this.target
+      const desiredSweep = this.autoTarget ?? (this.lockedSide === 'left' ? 1 : this.lockedSide === 'right' ? -1 : undefined)
+      if (desiredSweep !== undefined) {
+        const diff = desiredSweep - this.target
         const step = this.quickSweepRate * dt
         if (Math.abs(diff) <= step) {
-          this.target = this.autoTarget
+          this.target = desiredSweep
           this.autoTarget = undefined
         } else {
           this.target += Math.sign(diff) * step
         }
       } else {
-        // Authentic training-car caster self-centering:
+        // Authentic training-car caster self-centering (ONLY when NOT latched on Full Lock Left/Right!):
         // - Dead stopped or very slow bay-parking creep (< 2.7 km/h = 0.75 m/s): holds exact wheel angle for bay alignment!
-        // - Rolling out of turns (> 2.7 km/h): gentle, clearly noticeable progressive self-centering (not snappy like a sports car,
-        //   just realistic mechanical caster helping the wheel unwind smoothly while exiting corners!).
+        // - Rolling out of turns (> 2.7 km/h): gentle, clearly noticeable progressive self-centering!
         const absSpeed = Math.abs(speedMs)
         if (absSpeed > 0.75 && Math.abs(this.target) > 1e-4) {
           const casterStrength = Math.min(1.55, 0.34 + ((absSpeed - 0.75) / 4.2) * 1.15)
@@ -72,22 +83,31 @@ export class TrainingSteering {
   /** Set steering directly from the on-screen virtual steering wheel or touch slider. */
   setDirect(value: number) {
     this.autoTarget = undefined
+    this.lockedSide = undefined
     this.target = MathUtils.clamp(value, -1, 1)
   }
 
-  /** Smoothly unwind the steering wheel straight back to 0° (center). */
+  /** Smoothly unwind the steering wheel straight back to 0° (center) and release any full-lock latch. */
   straighten() {
+    this.lockedSide = undefined
     this.autoTarget = 0
   }
 
-  /** Smoothly sweep to full lock (+1 = left 1.5 turns, -1 = right 1.5 turns). */
+  /** Toggle full-lock latch (+1 = left 1.5 turns, -1 = right 1.5 turns): holds full lock with NO auto-return until toggled off or countered! */
   fullLock(side: 'left' | 'right') {
+    if (this.lockedSide === side) {
+      this.lockedSide = undefined
+      this.autoTarget = undefined
+      return
+    }
+    this.lockedSide = side
     this.autoTarget = side === 'left' ? 1 : -1
   }
 
   reset() {
     this.target = 0
     this.autoTarget = undefined
+    this.lockedSide = undefined
   }
 }
 

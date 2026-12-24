@@ -52,7 +52,7 @@ export interface StopLineSensor {
   poleOffsetBack: number
 }
 
-export const examBounds = { minX: -74, maxX: 74, minZ: -58, maxZ: 64 }
+export const examBounds = { minX: -88, maxX: 74, minZ: -58, maxZ: 64 }
 
 /**
  * Official Vietnam exam stop-line geometry:
@@ -163,8 +163,8 @@ export const examStations: readonly ExamStation[] = [
     number: 7,
     nameVi: '7. Ghép xe dọc (2 chuồng 7B)',
     nameEn: '7. Vertical Bay Parking (2 Courts 7B)',
-    tipVi: '2 chuồng dọc song song chuẩn sân thi: bám lề trái vào sân tới vai ngang vạch trắng giữa chuồng → đánh hết lái phải tiến 45° → số R hết lái trái lùi qua 2 vạch vàng cảm biến → tiến ra chuồng RẼ PHẢI đi thẳng ra đường → RẼ PHẢI tiếp tới ngã tư bật xi-nhan trái (Q) rẽ trái đi thẳng rồi rẽ trái qua Đường sắt!',
-    tipEn: 'Two parallel dead-end vertical courts: hug left curb to bay-center line → full right 45° → R full left over twin yellow sensor lines → pull out & turn RIGHT straight to road → turn RIGHT to junction, signal LEFT (Q), turn left straight then left to Railway!',
+    tipVi: '2 chuồng dọc song song chuẩn sân thi: bám lề trái vào sân tới vai ngang vạch trắng giữa chuồng → đánh hết lái phải tiến 45° → số R hết lái trái lùi qua 2 vạch vàng cảm biến → tiến ra chuồng rẽ phải ra đường → rẽ trái đi đường riêng lên cánh Tây Ngã tư → dừng đèn đỏ, bật xi-nhan trái (Q) RẼ TRÁI lên Bài 8 Đường sắt!',
+    tipEn: 'Two parallel vertical courts: hug left curb to bay-center line → full right 45° → R full left over twin yellow lines → exit court, turn left onto inner West lane up to Crossroads West arm → stop at signal, signal LEFT (Q) and TURN LEFT to Railway!',
     spawn: { x: -36.68, y: 0.05, z: 24.5, yaw: 0 },
     featured: true,
   },
@@ -182,9 +182,9 @@ export const examStations: readonly ExamStation[] = [
     number: 9,
     nameVi: '9. Tăng tốc đường bằng',
     nameEn: '9. Straight Speed Change',
-    tipVi: 'Nhìn cổng biển báo ngay TRƯỚC MẶT! Qua biển BẮT ĐẦU TĂNG SỐ đạp ga (W) vượt 20 km/h (mở giới hạn 32 km/h), rồi giảm dưới 20 trước biển 20!',
-    tipEn: 'Watch the overhead gantries straight ahead! Accelerate > 20 km/h after START (limit lifts to 32 km/h), then brake < 20 before END!',
-    spawn: { x: -59.5, y: 0.05, z: -32.0, yaw: 0 },
+    tipVi: 'Nhìn cổng biển báo ngay TRƯỚC MẶT trên làn ngoài cùng bên Tây! Qua biển BẮT ĐẦU TĂNG SỐ đạp ga (W) vượt 20 km/h (mở giới hạn 32 km/h), rồi giảm dưới 20 trước biển 20!',
+    tipEn: 'Watch the overhead gantries straight ahead on the outer West straight! Accelerate > 20 km/h after START (limit lifts to 32 km/h), then brake < 20 before END!',
+    spawn: { x: -72.5, y: 0.05, z: -32.0, yaw: 0 },
   },
   {
     id: 'parallel-parking',
@@ -244,9 +244,9 @@ export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-finish', station: 'finish', x: 28.5, y: 0, z: 35.0, width: 7.4, yaw: 0, poleOffsetBack: 0 },
 ]
 
-/** Returns true when car is inside Bài 9 Speed-Change straight on the West side (x ∈ [-63, -53], z ∈ [-36, +34]). */
+/** Returns true when car is inside Bài 9 Speed-Change straight on the outer West edge (x ∈ [-76.5, -66.0], z ∈ [-36, +34]). */
 export function isInSpeedChangeZone(x: number, z: number): boolean {
-  return x < -53 && x > -63 && z > -36 && z < 34
+  return x < -66.0 && x > -76.5 && z > -36 && z < 34
 }
 
 export function getStationPose(id: ExamStationId): { position: Vector3; rotation: Quaternion } {
@@ -308,15 +308,17 @@ export const examGrassIslands: readonly GrassIslandSpec[] = [
   { cx: -23.5, cz: -16.8, w: 8.4, d: 7.6 },
   { cx: -41.0, cz: -25.6, w: 9.0, d: 7.6 },
   { cx: -8.8, cz: -26.0, w: 5.4, d: 7.0 },
-  // 3. Bottom-Left islands framing the 2 parallel staggered vertical parking courts
+  // 3. Bottom-Left islands framing the 2 parallel staggered vertical parking courts + dedicated inner West exit lane!
   { cx: -28.8, cz: 9.9, w: 47.2, d: 5.4 },
-  { cx: -48.0, cz: 30.2, w: 12.0, d: 19.2 },
+  { cx: -47.2, cz: 30.2, w: 10.4, d: 19.2 },
   { cx: -29.9, cz: 25.9, w: 9.6, d: 10.6 },
   { cx: -27.0, cz: 33.0, w: 3.8, d: 3.6, decorate: false },
   { cx: -20.4, cz: 37.8, w: 28.4, d: 4.0 },
   { cx: -12.0, cz: 24.1, w: 11.4, d: 7.0 },
   { cx: -9.1, cz: 29.4, w: 5.6, d: 3.6, decorate: false },
   { cx: -12.0, cz: 33.5, w: 11.4, d: 4.6 },
+  // 3b. Dedicated curbed West divider separating outer Bài 9 Speed-Change (x=-71) from inner Bài 7 exit corridor (x=-56.5)!
+  { cx: -64.3, cz: 0.3, w: 3.8, d: 79.0 },
   // 4. South-Center medians framing Bài 10B & Bài 11 Finish
   { cx: 5.7, cz: 24.9, w: 2.2, d: 28.2 },
   { cx: 18.9, cz: 26.2, w: 3.0, d: 25.4 },
@@ -331,7 +333,7 @@ export const examSequenceTriggerZones: readonly AabbTriggerZone[] = [
   { station: 's-curve', requires: 'intersection', minX: -40.0, maxX: -14.0, minZ: -28.0, maxZ: -15.0, labelVi: 'Bài 6 (Chữ S)', labelEn: 'Station 6 (S-Curve)', reqVi: 'Bài 5 (Ngã tư)', reqEn: 'Station 5 (Junction)' },
   { station: 'vertical-parking', requires: 's-curve', minX: -41.5, maxX: -18.2, minZ: 23.0, maxZ: 39.0, labelVi: 'Bài 7 (Ghép dọc)', labelEn: 'Station 7 (Vertical Bay)', reqVi: 'Bài 6 (Chữ S)', reqEn: 'Station 6 (S-Curve)' },
   { station: 'rail-crossing', requires: 'vertical-parking', minX: -26.0, maxX: -12.0, minZ: -48.5, maxZ: -40.5, labelVi: 'Bài 8 (Đường sắt)', labelEn: 'Station 8 (Railway)', reqVi: 'Bài 7 (Ghép dọc)', reqEn: 'Station 7 (Vertical Bay)' },
-  { station: 'speed-change', requires: 'rail-crossing', minX: -62.0, maxX: -54.5, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
+  { station: 'speed-change', requires: 'rail-crossing', minX: -75.5, maxX: -67.0, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
   { station: 'parallel-parking', requires: 'speed-change', minX: 9.5, maxX: 17.5, minZ: 19.0, maxZ: 37.5, labelVi: 'Bài 10 (Ghép ngang)', labelEn: 'Station 10 (Parallel Bay)', reqVi: 'Bài 9 (Tăng tốc)', reqEn: 'Station 9 (Speed Change)' },
   { station: 'finish', requires: 'parallel-parking', minX: 24.5, maxX: 32.5, minZ: 35.0, maxZ: 40.5, labelVi: 'Bài 11 (Kết thúc)', labelEn: 'Station 11 (Finish)', reqVi: 'Bài 10 (Ghép ngang)', reqEn: 'Station 10 (Parallel Bay)' },
 ]

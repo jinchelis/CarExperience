@@ -773,6 +773,7 @@ export class Experience {
     this.drivingInput?.trainingSteering.reset()
     const pose = this.examGrounds.getStationPose(id)
     this.physics.reset(this.carState, pose)
+    this.examTraffic?.clearAround(pose.position)
     // Keep Auto-Demo & Scoring synced cleanly to the chosen station so "Tiếp MP" drives straight forward with zero U-turns or sequence errors!
     this.examDemo?.syncToStation(id, pose.position)
     if (this.examScoring?.status === 'running') {

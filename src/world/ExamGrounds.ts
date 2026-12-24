@@ -352,20 +352,20 @@ export class ExamGrounds {
   }
 
   private buildBaseAndIslands() {
-    const lawnGeo = new PlaneGeometry(360, 340)
+    const lawnGeo = new PlaneGeometry(400, 340)
     lawnGeo.rotateX(-Math.PI / 2)
     this.ownedGeometries.push(lawnGeo)
     const lawn = new Mesh(lawnGeo, this.materials.grass)
-    lawn.position.y = -0.04
+    lawn.position.set(-8, -0.04, 0)
     lawn.receiveShadow = true
     this.root.add(lawn)
 
-    // Generous asphalt exam pad (144m × 114m)
-    const padGeo = new PlaneGeometry(144, 114)
+    // Generous asphalt exam pad (160m × 114m, x ∈ [-88, +72]) giving dedicated outer Bài 9 + inner Bài 7 exit wing!
+    const padGeo = new PlaneGeometry(160, 114)
     padGeo.rotateX(-Math.PI / 2)
     this.ownedGeometries.push(padGeo)
     const pad = new Mesh(padGeo, this.materials.road)
-    pad.position.y = 0
+    pad.position.set(-8, 0, 0)
     pad.receiveShadow = true
     pad.name = 'Exam compound asphalt'
     this.root.add(pad)
@@ -437,10 +437,10 @@ export class ExamGrounds {
 
     // 5. Perimeter shade trees outside the outer yellow-black fence for authentic Vietnamese exam-center atmosphere!
     for (const [tx, tz] of [
-      [-73, -44], [-73, -18], [-73, 12], [-73, 38],
+      [-85, -44], [-85, -18], [-85, 12], [-85, 38],
       [73, -42], [73, -10], [73, 22], [73, 44],
-      [-52, -59], [-20, -59], [16, -59], [50, -59],
-      [-50, 57], [-24, 57], [56, 57],
+      [-68, -59], [-36, -59], [-4, -59], [28, -59], [54, -59],
+      [-66, 57], [-34, 57], [56, 57],
     ] as const) {
       addTree(tx, tz, 1.25)
     }
@@ -458,11 +458,11 @@ export class ExamGrounds {
   }
 
   private buildTwoLaneMarkings() {
-    // Outer solid yellow boundary around the perimeter ring
-    this.addLine(-62.5, -48.2, 62.5, -48.2, 0.16, this.materials.yellow)
+    // Outer solid yellow boundary around the expanded perimeter ring (West pushed to -75.5 for outer Bài 9!)
+    this.addLine(-75.5, -48.2, 62.5, -48.2, 0.16, this.materials.yellow)
     this.addLine(62.5, -48.2, 62.5, 48.2, 0.16, this.materials.yellow)
-    this.addLine(62.5, 48.2, -62.5, 48.2, 0.16, this.materials.yellow)
-    this.addLine(-62.5, 48.2, -62.5, -48.2, 0.16, this.materials.yellow)
+    this.addLine(62.5, 48.2, -75.5, 48.2, 0.16, this.materials.yellow)
+    this.addLine(-75.5, 48.2, -75.5, -48.2, 0.16, this.materials.yellow)
 
     // East 2-lane straight (x = +58: Bài 1 -> Bài 2 -> Bài 3 Taller 2.15m Hill -> Corner)
     this.addDashedLaneDivider(58, 42, 58, 10)
@@ -470,28 +470,34 @@ export class ExamGrounds {
     this.addLine(54.1, 42, 54.1, 10, 0.12, this.materials.yellow)
     this.addLine(54.1, -30, 54.1, -42, 0.12, this.materials.yellow)
 
-    // North 2-lane straight (z = -44: top-right entry & Bài 8 Railway!)
-    this.addDashedLaneDivider(56, -44, -56, -44)
-    this.addLine(54, -40.1, -54, -40.1, 0.12, this.materials.yellow)
+    // North 2-lane straight (z = -44: top-right entry & Bài 8 Railway -> outer West Bài 9!)
+    this.addDashedLaneDivider(56, -44, -69, -44)
+    this.addLine(54, -40.1, -67, -40.1, 0.12, this.materials.yellow)
 
-    // West 2-lane straight (x = -58: Bài 9 Speed Change!)
-    this.addDashedLaneDivider(-58, -40, -58, 40)
-    this.addLine(-54.1, -40, -54.1, 40, 0.12, this.materials.yellow)
+    // Outer West 2-lane straight (x = -71.0: dedicated Bài 9 Speed Change, separated by grass median x=-64.3!)
+    this.addDashedLaneDivider(-71.0, -40, -71.0, 40)
+    this.addLine(-66.8, -40, -66.8, 40, 0.12, this.materials.yellow)
 
-    // South 2-lane straight (z = +44: return past Nhà Điều Hành to Start!)
-    this.addDashedLaneDivider(-56, 44, 56, 44)
-    this.addLine(-54, 40.1, 54, 40.1, 0.12, this.materials.yellow)
+    // Dedicated Inner West Bài 7 exit corridor (x = -57.4, z = 18 -> +4.2) leading cleanly to Crossroads 5 West arm!
+    this.addDashedLaneDivider(-57.4, 16.5, -57.4, 4.2)
+    this.addGroundLetter('↱', -56.5, 16.5, 2.8, Math.PI / 2)
+    this.addGroundLetter('↱', -56.5, 4.2, 2.8, Math.PI)
+    this.addRoadStencil('RA NGÃ TƯ', -56.5, 10.5, 4.6, 1.5, Math.PI / 2)
+
+    // South 2-lane straight (z = +44: Bài 9 exit -> Bài 10B -> return past Nhà Điều Hành to Start!)
+    this.addDashedLaneDivider(-69, 44, 56, 44)
+    this.addLine(-67, 40.1, 54, 40.1, 0.12, this.materials.yellow)
 
     // Central North-South 2-lane axis through Crossroads 5 (x = 0)
     this.addDashedLaneDivider(0, 38, 0, 8.0)
     this.addDashedLaneDivider(0, -4.0, 0, -40)
 
-    // Central East-West 2-lane axis through Crossroads 5 (z = +2)
-    this.addDashedLaneDivider(-52, 2, -6.0, 2)
+    // Central East-West 2-lane axis through Crossroads 5 (z = +2: Westbound z=-2/0.2, Eastbound Bài 7->5 z=+4.2!)
+    this.addDashedLaneDivider(-55, 2, -6.0, 2)
     this.addDashedLaneDivider(6.0, 2, 22, 2)
 
-    // Bài 7 Approach / Exit 2-lane road (z = +16.5: Westbound z=14.6 in -> Eastbound z=18.4 out toward Crossroads 5!)
-    this.addDashedLaneDivider(-48, 16.5, -6.5, 16.5)
+    // Bài 7 Approach / Exit 2-lane road (z = +16.5 extending cleanly West to Inner West Corridor x = -56.5!)
+    this.addDashedLaneDivider(-55, 16.5, -6.5, 16.5)
 
     // Bài 10B Northbound lane (shifted rightward to x = +12.2!) & Bài 11 Finish straight (shifted rightward to x = +28.5!)
     this.addDashedLaneDivider(12.2, 40, 12.2, 10.0)
@@ -511,9 +517,9 @@ export class ExamGrounds {
     this.addPole(62.8, 0, 22.0, 1.45, true)
     this.makeSignBoard('STOP', 'VAI NGANG CỌC TRÁI / GƯƠNG TRÙNG VẠCH TRẮNG', '#c83228', '#ffffff', 2.8, 1.1, [63.8, 2.25, 22.0], Math.PI)
 
-    // All official FULL-WIDTH (7.4m) yellow stop lines
+    // All official FULL-WIDTH (7.4m) yellow stop lines (Crossroads 5 gets dedicated TikTok-authentic white stop bar + yellow lane/guide lines!)
     for (const sl of examStopLines) {
-      if (sl.station === 'hill-start') continue
+      if (sl.station === 'hill-start' || sl.station === 'intersection') continue
       this.addBox([sl.x, sl.y + 0.014, sl.z], [sl.width, 0.014, 0.30], this.materials.yellow, sl.yaw)
     }
   }
@@ -950,23 +956,145 @@ export class ExamGrounds {
     this.makeSignBoard('STOP · ĐƯỜNG SẮT', 'VAI NGANG CỌC TRÁI / GƯƠNG TRÙNG VẠCH TRẮNG', '#c83228', '#ffffff', 2.8, 1.1, [yellowX, 2.3, -49.6], -Math.PI / 2)
   }
 
-  /** Bài 5 Authentic Vietnam Crossroads (0, +2): 7s GREEN, YELLOW-ONLY stop lines (no white crosswalks), roadside directional signs! */
+  /**
+   * Bài 5 Authentic Vietnam Crossroads (0, +2) matching the TikTok reference photo:
+   * - White zebra pedestrian crosswalks across all 4 arms
+   * - White approach stop bar + yellow solid left lane divider + yellow dashed B-pillar stop marks
+   * - Yellow curved left-turn arc guiding West-arm Bài 7 exit cars turning LEFT Northbound toward Bài 8!
+   * - Red-white poles with stacked Vietnamese traffic signs (blue round arrow + yellow intersection/signal warning triangles)
+   * - 7s GREEN / 3s YELLOW / 10s RED 4-sided countdown lights
+   */
   private buildTrafficSignals() {
-    // Roadside directional & stop-line sightline signs beside each yellow stop line of Crossroads 5!
+    // 1. White zebra pedestrian crosswalks on all 4 arms (just inside each stop bar, identical to TikTok reference!)
+    for (let i = -3; i <= 3; i++) {
+      // North & South arms (stripes oriented along Z)
+      this.addBox([i * 1.0, 0.014, -2.55], [0.46, 0.012, 1.85], this.materials.white)
+      this.addBox([i * 1.0, 0.014, 6.55], [0.46, 0.012, 1.85], this.materials.white)
+      // East & West arms (stripes oriented along X)
+      this.addBox([4.55, 0.014, 2.0 + i * 1.0], [1.85, 0.012, 0.46], this.materials.white)
+      this.addBox([-4.55, 0.014, 2.0 + i * 1.0], [1.85, 0.012, 0.46], this.materials.white)
+    }
+
+    // 2. Approach-lane white stop bars + yellow solid left lane dividers + yellow dashed B-pillar guides (TikTok reference!)
+    // East approach (Westbound, north lane z ∈ [-1.8, +2.0], stop bar at x = +5.8)
+    this.addBox([5.8, 0.015, 0.1], [0.34, 0.014, 3.8], this.materials.white)
+    this.addLine(5.8, 2.0, 15.0, 2.0, 0.18, this.materials.yellow, 0.017)
+    this.addLine(7.6, -1.5, 7.6, -0.3, 0.14, this.materials.yellow, 0.017)
+    this.addLine(7.6, 0.6, 7.6, 1.7, 0.14, this.materials.yellow, 0.017)
+
+    // North approach (Southbound, west lane x ∈ [-3.8, 0], stop bar at z = -3.8)
+    this.addBox([-1.9, 0.015, -3.8], [3.8, 0.014, 0.34], this.materials.white)
+    this.addLine(0.0, -3.8, 0.0, -13.0, 0.18, this.materials.yellow, 0.017)
+    this.addLine(-3.5, -5.6, -2.3, -5.6, 0.14, this.materials.yellow, 0.017)
+    this.addLine(-1.4, -5.6, -0.3, -5.6, 0.14, this.materials.yellow, 0.017)
+
+    // West approach (Eastbound from Bài 7 exit -> RẼ TRÁI Northbound! South lane z ∈ [+2.0, +6.2], stop bar at x = -5.8)
+    this.addBox([-5.8, 0.015, 4.1], [0.34, 0.014, 4.0], this.materials.white)
+    this.addLine(-5.8, 2.0, -16.0, 2.0, 0.18, this.materials.yellow, 0.017)
+    this.addLine(-7.6, 2.3, -7.6, 3.4, 0.14, this.materials.yellow, 0.017)
+    this.addLine(-7.6, 4.6, -7.6, 5.8, 0.14, this.materials.yellow, 0.017)
+    // Painted white LEFT-TURN ground arrow + yellow curved left-turn dashed guide inside the intersection!
+    this.addGroundLetter('↰', -11.5, 4.2, 3.0, Math.PI / 2)
+    this.addRoadStencil('XI-NHAN TRÁI', -17.5, 4.2, 5.0, 1.5, Math.PI / 2)
+    for (let s = 0; s < 5; s++) {
+      const a0 = (s / 5) * (Math.PI / 2)
+      const a1 = ((s + 0.55) / 5) * (Math.PI / 2)
+      const r = 6.2
+      // Arc centered at (-4.0, -2.0) sweeping from (-4.0, +4.2) to (+2.2, -2.0)
+      const x0 = -4.0 + Math.sin(a0) * r, z0 = -2.0 + Math.cos(a0) * r
+      const x1 = -4.0 + Math.sin(a1) * r, z1 = -2.0 + Math.cos(a1) * r
+      this.addLine(x0, z0, x1, z1, 0.14, this.materials.yellow, 0.017)
+    }
+
+    // South approach (Northbound, east lane x ∈ [0, +3.8], stop bar at z = +7.8)
+    this.addBox([1.9, 0.015, 7.8], [3.8, 0.014, 0.34], this.materials.white)
+    this.addLine(0.0, 7.8, 0.0, 16.0, 0.18, this.materials.yellow, 0.017)
+    this.addLine(0.3, 9.6, 1.4, 9.6, 0.14, this.materials.yellow, 0.017)
+    this.addLine(2.3, 9.6, 3.5, 9.6, 0.14, this.materials.yellow, 0.017)
+
+    // 3. Authentic Vietnamese red-white pole stacked sign clusters (TikTok photo: blue round arrow + 2 yellow warning triangles!)
+    const makeStackedRoadSign = (px: number, pz: number, yaw: number, arrow: '↑' | '↰' | '↱') => {
+      // Striped red-white vertical sign pole
+      for (let k = 0; k < 5; k++) {
+        this.addCyl([px, 0.25 + k * 0.48, pz], 0.045, 0.48, k % 2 === 0 ? this.materials.curbRed : this.materials.white, true)
+      }
+      const c = document.createElement('canvas')
+      c.width = 256; c.height = 512
+      const ctx = c.getContext('2d')!
+      ctx.clearRect(0, 0, 256, 512)
+      const drawWarnTriangle = (cy: number, symbol: 'cross' | 'lights') => {
+        ctx.beginPath()
+        ctx.moveTo(128, cy - 72)
+        ctx.lineTo(208, cy + 56)
+        ctx.lineTo(48, cy + 56)
+        ctx.closePath()
+        ctx.fillStyle = '#f8d22a'
+        ctx.fill()
+        ctx.lineWidth = 14
+        ctx.strokeStyle = '#d32920'
+        ctx.stroke()
+        if (symbol === 'cross') {
+          ctx.fillStyle = '#15181f'
+          ctx.fillRect(118, cy - 26, 20, 62)
+          ctx.fillRect(94, cy - 4, 68, 20)
+        } else {
+          ctx.fillStyle = '#1b1f26'
+          ctx.fillRect(112, cy - 30, 32, 72)
+          ctx.fillStyle = '#ef3226'; ctx.beginPath(); ctx.arc(128, cy - 16, 8, 0, Math.PI * 2); ctx.fill()
+          ctx.fillStyle = '#f8cf28'; ctx.beginPath(); ctx.arc(128, cy + 6, 8, 0, Math.PI * 2); ctx.fill()
+          ctx.fillStyle = '#24cc66'; ctx.beginPath(); ctx.arc(128, cy + 28, 8, 0, Math.PI * 2); ctx.fill()
+        }
+      }
+      // Top: W.207 Intersection warning; Middle: W.209 Traffic signal warning
+      drawWarnTriangle(92, 'cross')
+      drawWarnTriangle(244, 'lights')
+      // Bottom: R.301 Blue mandatory direction circle
+      ctx.beginPath()
+      ctx.arc(128, 404, 72, 0, Math.PI * 2)
+      ctx.fillStyle = '#1658b8'
+      ctx.fill()
+      ctx.lineWidth = 8
+      ctx.strokeStyle = '#ffffff'
+      ctx.stroke()
+      ctx.fillStyle = '#ffffff'
+      ctx.font = 'bold 96px Arial, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(arrow, 128, 408)
+
+      const tex = new CanvasTexture(c)
+      tex.colorSpace = SRGBColorSpace
+      this.ownedTextures.push(tex)
+      const mat = new MeshBasicMaterial({ map: tex, transparent: true, side: 2 })
+      this.ownedMaterials.push(mat)
+      const geo = new PlaneGeometry(0.82, 1.64)
+      this.ownedGeometries.push(geo)
+      const mesh = new Mesh(geo, mat)
+      mesh.position.set(px, 2.35, pz)
+      mesh.rotation.y = yaw
+      this.root.add(mesh)
+    }
+
     const addJunctionStopSign = (px: number, pz: number, yaw: number, title: string, sub: string) => {
       this.addPole(px, 0, pz, 1.55, true)
-      this.makeSignBoard(title, sub, '#1652a8', '#ffffff', 1.65, 0.92, [px, 2.05, pz], yaw)
+      this.makeSignBoard(title, sub, '#1652a8', '#ffffff', 1.75, 0.92, [px, 2.05, pz], yaw)
     }
-    // East approach (Westbound from Bài 4B -> stop line x = +5.8): sign on right roadside (+5.8, -2.5)
-    addJunctionStopSign(5.8, -2.5, Math.PI / 2, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH VÀNG')
-    // North approach (Southbound from Bài 6B -> stop line z = -3.8): sign on right roadside (-4.6, -3.8)
-    addJunctionStopSign(-4.6, -3.8, Math.PI, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH VÀNG')
-    // South approach (Northbound from Bài 7B -> stop line z = +7.8): LEFT signal required to Bài 8 Railway!
-    addJunctionStopSign(4.6, 7.8, 0, '↖ XI-NHAN TRÁI', 'ĐI THẲNG -> RẼ TRÁI')
-    // West approach (Eastbound -> stop line x = -5.8): sign on right roadside (-5.8, 6.4)
-    addJunctionStopSign(-5.8, 6.4, -Math.PI / 2, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH VÀNG')
+
+    // East approach (Westbound from Bài 4B -> stop bar x = +5.8): stacked sign cluster + helper board
+    makeStackedRoadSign(5.6, -2.6, Math.PI / 2, '↑')
+    addJunctionStopSign(7.5, -2.6, Math.PI / 2, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH TRẮNG')
+    // North approach (Southbound from Bài 6B -> stop bar z = -3.8)
+    makeStackedRoadSign(-4.6, -3.8, Math.PI, '↑')
+    addJunctionStopSign(-4.6, -5.8, Math.PI, '↑ ĐI THẲNG', 'DỪNG TRƯỚC VẠCH TRẮNG')
+    // West approach (Eastbound from Bài 7B exit -> LEFT SIGNAL & TURN LEFT Northbound to Bài 8 Railway!)
+    makeStackedRoadSign(-5.6, 6.7, -Math.PI / 2, '↰')
+    addJunctionStopSign(-7.8, 6.7, -Math.PI / 2, '↖ XI-NHAN TRÁI', 'RẼ TRÁI -> BÀI 8 ĐƯỜNG SẮT')
+    // South approach
+    makeStackedRoadSign(4.6, 7.8, 0, '↑')
     // Bài 10B exit signal roadside sign (z = +9.8): right turn toward Finish!
     addJunctionStopSign(16.6, 9.8, 0, '↗ XI-NHAN PHẢI', 'VỀ VẠCH KẾT THÚC')
+    // Guide sign at West end of Bài 7 road pointing North up the dedicated inner exit corridor!
+    addJunctionStopSign(-53.4, 12.2, Math.PI / 2, '↱ RA NGÃ TƯ', 'LÊN CÁNH TÂY RẼ TRÁI')
 
     const red = new MeshStandardMaterial({ color: 0x3b1111, emissive: 0xff2b20, emissiveIntensity: 0 })
     const yellow = new MeshStandardMaterial({ color: 0x3b3111, emissive: 0xffc820, emissiveIntensity: 0 })
@@ -1030,11 +1158,11 @@ export class ExamGrounds {
     this.addOverheadGantry(28.5, 35.0, 9.2, 0, 'KẾT THÚC · BÀI 11', 'BẬT XI-NHAN PHẢI (R) VỀ ĐÍCH', '#187a44')
     this.addRoadStencil('KẾT THÚC', 28.5, 32.8, 5.4, 1.7, 0)
 
-    // Bài 9 Speed Change (West straight x = -58, heading +Z South):
-    // 3 OVERHEAD GANTRIES placed directly across the road in front of the driver's windshield!
-    this.addOverheadGantry(-58.0, -18.0, 9.2, 0, 'BẮT ĐẦU TĂNG SỐ', 'ĐẠP GA VƯỢT > 20 KM/H', '#1652a8')
-    this.addOverheadGantry(-58.0, 8.0, 9.2, 0, '20 · GIẢM TỐC ĐỘ', 'GIẢM DƯỚI 20 KM/H', '#1652a8')
-    this.addOverheadGantry(-58.0, 26.0, 9.2, 0, '20 · KẾT THÚC TĂNG SỐ', 'ĐẠT TỐC ĐỘ AN TOÀN', '#c83228')
+    // Bài 9 Speed Change pushed cleanly to the OUTER WEST straight (x = -71.0, heading +Z South)
+    // leaving a dedicated inner West corridor (x = -56.5) for Bài 7 exit -> Crossroads 5 West arm!
+    this.addOverheadGantry(-71.0, -18.0, 9.2, 0, 'BẮT ĐẦU TĂNG SỐ', 'ĐẠP GA VƯỢT > 20 KM/H', '#1652a8')
+    this.addOverheadGantry(-71.0, 8.0, 9.2, 0, '20 · GIẢM TỐC ĐỘ', 'GIẢM DƯỚI 20 KM/H', '#1652a8')
+    this.addOverheadGantry(-71.0, 26.0, 9.2, 0, '20 · KẾT THÚC TĂNG SỐ', 'ĐẠT TỐC ĐỘ AN TOÀN', '#c83228')
   }
 
   /** Perimeter fences, CỘT CỜ & NHÀ ĐIỀU HÀNH (Admin Hall) with PA horn loudspeakers at Start & Finish! */
@@ -1053,10 +1181,10 @@ export class ExamGrounds {
       this.colliders.push({ half: [0.25, 0.8, len / 2], pos: [(x1 + x2) / 2, 0.7, (z1 + z2) / 2], yaw })
     }
 
-    buildBarrier(-69, -54, 69, -54)
+    buildBarrier(-81, -54, 69, -54)
     buildBarrier(69, -54, 69, 52)
-    buildBarrier(-69, 52, -69, -54)
-    buildBarrier(-69, 52, -10, 52)
+    buildBarrier(-81, 52, -81, -54)
+    buildBarrier(-81, 52, -10, 52)
 
     // CỘT CỜ (Vietnamese Driving Center Flagpole at South edge x = -6, z = +52!)
     this.addBox([-6, 0.25, 52], [1.6, 0.5, 1.6], this.materials.concreteWall, 0, true)

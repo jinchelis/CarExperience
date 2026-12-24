@@ -104,7 +104,8 @@ assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10B ex
 assert.equal(smoothHillY(10), 0)
 assert.equal(smoothHillY(-10), 2.15)
 assert.equal(smoothHillY(-30), 0)
-assert.equal(isInSpeedChangeZone(-58, 0), true)
+assert.equal(isInSpeedChangeZone(-71, 0), true)
+assert.equal(isInSpeedChangeZone(-57, 0), false)
 assert.equal(isInSpeedChangeZone(58, 0), false)
 
 const vBay = examParkingBays[0]
@@ -175,13 +176,13 @@ for (let i = 0; i < 7; i++) {
 }
 assert.ok(events.includes('bay:vertical'), 'centered vertical bay stop should trigger bay acceptance')
 
-// Post-Bài 7B Crossroads 5 Northbound WITH left indicator -> 0 deduction!
+// Post-Bài 7B Crossroads 5 West-arm Eastbound WITH left indicator -> 0 deduction!
 car.setCruiseIndicator('left')
 car.speed = 1.5
-scorer.update(0.1, new Vector3(2.2, 0, 9.0), Math.PI, car, 'G')
-scorer.update(0.1, new Vector3(2.2, 0, 7.0), Math.PI, car, 'G')
+scorer.update(0.1, new Vector3(-7.0, 0, 4.2), Math.PI / 2, car, 'G')
+scorer.update(0.1, new Vector3(-5.0, 0, 4.2), Math.PI / 2, car, 'G')
 car.setCruiseIndicator(undefined)
-assert.equal(scorer.score, 85, 'crossing Crossroads 5 Northbound with left signal after Bài 7B must keep 85 pts')
+assert.equal(scorer.score, 85, 'crossing Crossroads 5 West arm with left signal after Bài 7B must keep 85 pts')
 
 // Bài 8: Aligning B-pillar directly over railway YELLOW line (x = -16.0) -> clean 0-deduction stop!
 car.speed = 0
@@ -190,11 +191,11 @@ for (let i = 0; i < 4; i++) {
 }
 assert.equal(scorer.score, 85, 'clean railway stop over yellow line -16.0 should keep 85 pts')
 
-// Bài 9: Accelerating to 25 km/h then slowing to 14 km/h before z = +26 -> clean!
+// Bài 9: Accelerating to 25 km/h then slowing to 14 km/h before z = +26 on outer West road (x = -72.5) -> clean!
 car.speed = 25 / 3.6
-scorer.update(0.1, new Vector3(-59.5, 0, 0), 0, car, 'G')
+scorer.update(0.1, new Vector3(-72.5, 0, 0), 0, car, 'G')
 car.speed = 14 / 3.6
-scorer.update(0.1, new Vector3(-59.5, 0, 26.0), 0, car, 'G')
+scorer.update(0.1, new Vector3(-72.5, 0, 26.0), 0, car, 'G')
 assert.equal(scorer.score, 85, 'proper Bài 9 acceleration & slowdown should keep 85 pts')
 
 // Queue timer pause test: when waiting behind another exam car (speed ≈ 0), exam clock MUST NOT advance!
@@ -277,11 +278,14 @@ addCurbCollider(-35.0, 34.475, -35.0, 39.2)
 addCurbCollider(-35.0, 31.525, -29.15, 31.525)
 addCurbCollider(-29.15, 31.525, -29.15, 34.475)
 addCurbCollider(-29.15, 34.475, -35.0, 34.475)
-// Hậu Giang S-curve inner/flank grass islands
+// Hậu Giang S-curve inner/flank grass islands + West Bài 9 divider & Bài 7 exit corner islands!
 addIslandBox(-23.5, -16.8, 8.4, 7.6)
 addIslandBox(-41.0, -25.6, 9.0, 7.6)
 addIslandBox(-8.8, -26.0, 5.4, 7.0)
 addIslandBox(-26.8, -9.2, 24.4, 6.0)
+addIslandBox(-28.8, 9.9, 47.2, 5.4)
+addIslandBox(-47.2, 30.2, 10.4, 19.2)
+addIslandBox(-64.3, 0.3, 3.8, 79.0)
 
 // Add parallel-1 flush bay curbs (cx = 16.0, cz = 32.0) to verify textbook 4-stage parallel parking & full-left exit NEVER clip a curb!
 addCurbCollider(17.405, 28.515, 17.405, 35.485)

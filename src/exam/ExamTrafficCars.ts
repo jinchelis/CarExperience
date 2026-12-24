@@ -227,25 +227,29 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     ...sPts,
     { x: -2.2, z: -7.0, speedKmh: 9, waitRedLight: true },
     { x: -2.2, z: 15.8, speedKmh: 12 },
-    // Bài 7B Two parallel vertical courts (AI car enters Court 2 -> pauses at bay -> turns RIGHT North -> turns RIGHT East -> LEFT signal into Crossroads 5!)
+    // Bài 7B Two parallel vertical courts (AI enters Court 2 -> pauses -> exits LEFT West -> Inner West Corridor x=-57.4 -> Crossroads 5 West arm -> LEFT signal & TURN LEFT North -> Bài 8!)
     { x: -18.0, z: 14.6, speedKmh: 11 },
     { x: -21.4, z: 22.5, speedKmh: 8 },
     { x: -21.4, z: 29.4, speedKmh: 7, zone: 'vertical-parking', holdSec: 2.2 },
-    { x: -21.4, z: 21.0, speedKmh: 8 },
-    { x: -15.0, z: 18.4, speedKmh: 11 },
-    { x: -3.5, z: 18.4, speedKmh: 12 },
-    // Crossroads 5 Northbound with LEFT turn signal -> straight North -> LEFT turn to Bài 8 Railway!
-    { x: 2.2, z: 11.0, speedKmh: 10, signal: 'left', waitRedLight: true },
+    { x: -21.4, z: 20.6, speedKmh: 8 },
+    { x: -54.0, z: 16.5, speedKmh: 11 },
+    { x: -57.4, z: 12.5, speedKmh: 9 },
+    { x: -57.4, z: 6.5, speedKmh: 9 },
+    { x: -52.0, z: 4.2, speedKmh: 11 },
+    // Crossroads 5 West arm with LEFT turn signal -> TURN LEFT Northbound -> Bài 8 Railway!
+    { x: -9.2, z: 4.2, speedKmh: 10, signal: 'left', waitRedLight: true },
+    { x: -1.5, z: 4.2, speedKmh: 9, signal: 'left' },
+    { x: 2.2, z: -2.0, speedKmh: 11, signal: 'left' },
     { x: 2.2, z: -41.5, speedKmh: 16, signal: 'left' },
     { x: -4.0, z: -45.5, speedKmh: 10, signal: 'none' },
     { x: -16.0, z: -45.5, speedKmh: 8, zone: 'rail-crossing', holdSec: 1.5 },
-    { x: -53.5, z: -45.5, speedKmh: 16 },
-    // Bài 9 Speed change straight
-    { x: -59.5, z: -38.0, speedKmh: 12 },
-    { x: -59.5, z: 8.0, speedKmh: 22 },
-    { x: -59.5, z: 40.5, speedKmh: 14 },
+    { x: -67.0, z: -45.5, speedKmh: 16 },
+    // Bài 9 Speed change straight on OUTER WEST road (x = -72.5!)
+    { x: -72.5, z: -38.0, speedKmh: 12 },
+    { x: -72.5, z: 8.0, speedKmh: 22 },
+    { x: -72.5, z: 40.5, speedKmh: 14 },
     // Bài 10B Parallel parking station
-    { x: -52.0, z: 45.5, speedKmh: 11 },
+    { x: -66.0, z: 45.5, speedKmh: 11 },
     { x: 9.5, z: 45.5, speedKmh: 16 },
     { x: 13.7, z: 39.5, speedKmh: 9 },
     { x: 13.7, z: 31.5, speedKmh: 7, zone: 'parallel-parking', holdSec: 2.4 },
@@ -426,6 +430,24 @@ export class ExamTrafficCars {
       node.castShadow = on && isOuterBody
       node.receiveShadow = on && isOuterBody
     })
+  }
+
+  /** Nudges any AI car sitting right on top of a station teleport spawn ahead along its circuit so it never overlaps the player! */
+  clearAround(pos: Vector3, minDist = 8.5) {
+    for (const car of this.agents) {
+      if (Math.hypot(car.pos.x - pos.x, car.pos.z - pos.z) >= minDist) continue
+      const nextIdx = (car.index + 4) % car.route.length
+      const wp = car.route[nextIdx]!
+      const after = car.route[(nextIdx + 1) % car.route.length]!
+      car.index = (nextIdx + 1) % car.route.length
+      car.pos.set(wp.x, wp.x > 53 ? smoothHillY(wp.z) : 0, wp.z)
+      car.yaw = Math.atan2(after.x - wp.x, after.z - wp.z)
+      car.speedMs = 1.5
+      car.holdTimer = 0
+      car.yieldWaitTimer = 0
+      car.group.position.copy(car.pos)
+      car.group.rotation.set(0, car.yaw, 0)
+    }
   }
 
   /**

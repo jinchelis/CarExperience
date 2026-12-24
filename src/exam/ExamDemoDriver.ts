@@ -104,32 +104,38 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -36.68, z: 32.85, speedKmh: 4.8, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
     { x: -32.225, z: 33.0, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: -Math.PI / 2, holdSec: 0.85, radius: 0.45 },
 
-    // Exit vertical-1 (facing West -X) -> pull straight out -> TURN RIGHT Northbound up Court 1 (x = -38.4)
-    // -> TURN RIGHT again Eastbound along z = 18.4 -> arrive at Crossroads 5 intersection -> LEFT SIGNAL (Q) + TURN LEFT Northbound (x = +2.2)
-    // -> straight North past Crossroads 5 -> TURN LEFT again onto z = -45.5 -> Bài 8 Railway!
+    // Exit vertical-1 (facing West -X) -> pull straight out -> TURN RIGHT Northbound up Court 1 (x = -38.8)
+    // -> TURN LEFT Westbound along Bài 7 road (z = 16.5) -> TURN RIGHT Northbound up dedicated Inner West Corridor (x = -57.4)
+    // -> TURN RIGHT Eastbound onto Crossroads 5 West arm (z = +4.2) -> WAIT RED LIGHT at x = -5.8 with LEFT SIGNAL (Q)
+    // -> TURN LEFT (90° Northbound!) inside Crossroads 5 onto x = +2.2 -> straight North -> TURN LEFT onto z = -45.5 -> Bài 8 Railway!
     { x: -37.2, z: 33.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, radius: 1.1 },
     { x: -38.8, z: 28.5, speedKmh: 8.0, radius: 1.4 },
-    { x: -38.8, z: 20.6, speedKmh: 8.5, radius: 1.4 },
-    { x: -34.5, z: 18.4, speedKmh: 9.5, radius: 1.6 },
-    { x: -4.0, z: 18.4, speedKmh: 14.5, radius: 1.8 },
-    { x: 2.2, z: 16.0, speedKmh: 9.0, signal: 'left', radius: 1.6 },
-    { x: 2.2, z: 11.0, speedKmh: 11.0, signal: 'left', waitRedLight: true, radius: 1.3 },
+    { x: -38.8, z: 20.4, speedKmh: 8.5, radius: 1.4 },
+    { x: -43.5, z: 16.5, speedKmh: 9.5, radius: 1.6 },
+    { x: -54.0, z: 16.5, speedKmh: 11.0, radius: 1.6 },
+    { x: -57.4, z: 13.0, speedKmh: 9.0, radius: 1.6 },
+    { x: -57.4, z: 7.2, speedKmh: 9.5, radius: 1.6 },
+    { x: -53.5, z: 4.2, speedKmh: 10.5, radius: 1.6 },
+    { x: -16.0, z: 4.2, speedKmh: 15.0, radius: 1.8 },
+    { x: -9.2, z: 4.2, speedKmh: 9.5, signal: 'left', waitRedLight: true, radius: 1.3 },
+    { x: -1.5, z: 4.2, speedKmh: 9.5, signal: 'left', radius: 1.5 },
+    { x: 2.2, z: -1.5, speedKmh: 11.5, signal: 'left', radius: 1.8 },
     { x: 2.2, z: -40.5, speedKmh: 22.0, signal: 'left', radius: 2.2 },
 
     // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto North straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
     { x: -3.0, z: -45.5, speedKmh: 10.0, signal: 'none', radius: 1.6 },
     { x: -15.95, z: -45.5, speedKmh: 7.5, holdSec: 0.65, radius: 0.35, stationEntry: 'rail-crossing' },
-    { x: -53.5, z: -45.5, speedKmh: 22.0, radius: 2.2 },
+    { x: -67.0, z: -45.5, speedKmh: 22.0, radius: 2.2 },
 
-    // 9. Bài 9 — Tăng tốc đường bằng (West straight heading +Z with 3 overhead gantries directly ahead!)
-    { x: -59.5, z: -40.5, speedKmh: 10.5, radius: 1.8 },
-    { x: -59.5, z: -22.0, speedKmh: 22.0, radius: 2.2, stationEntry: 'speed-change' },
-    { x: -59.5, z: 8.0, speedKmh: 28.0, radius: 2.5 },
-    { x: -59.5, z: 22.0, speedKmh: 14.0, radius: 2.0 },
-    { x: -59.5, z: 40.5, speedKmh: 18.0, radius: 2.0 },
+    // 9. Bài 9 — Tăng tốc đường bằng on OUTER WEST straight (x = -72.5 heading +Z with 3 overhead gantries directly ahead!)
+    { x: -72.5, z: -40.5, speedKmh: 10.5, radius: 1.8 },
+    { x: -72.5, z: -22.0, speedKmh: 22.0, radius: 2.2, stationEntry: 'speed-change' },
+    { x: -72.5, z: 8.0, speedKmh: 28.0, radius: 2.5 },
+    { x: -72.5, z: 22.0, speedKmh: 14.0, radius: 2.0 },
+    { x: -72.5, z: 40.5, speedKmh: 18.0, radius: 2.0 },
 
     // South straight -> turn North into Bài 10B (rightward-optimized lane x = 13.70 hugging right parallel bays at cx = 16.0!)
-    { x: -54.0, z: 45.5, speedKmh: 11.0, radius: 1.8 },
+    { x: -67.0, z: 45.5, speedKmh: 11.0, radius: 1.8 },
     { x: 8.0, z: 45.5, speedKmh: 23.0, radius: 2.2 },
     { x: 13.70, z: 41.5, speedKmh: 9.0, radius: 1.6 },
 

@@ -649,21 +649,26 @@ export class ExamScoring {
           this.completed.add('vertical-parking')
           this.currentStation = 'rail-crossing'
           this.stationElapsedSec = 0
-          this.lastEventVi = 'Bính boong! Đã nhận bài ghép dọc 7B — Ra chuồng rẽ phải rồi rẽ phải tới ngã tư bật xi-nhan trái (Q)'
-          this.lastEventEn = 'Vertical bay accepted! Exit right -> right to junction -> signal LEFT (Q) to Railway'
+          this.lastEventVi = 'Bính boong! Đã nhận bài ghép dọc 7B — Ra chuồng đi đường riêng bên Tây lên Ngã tư dừng đèn đỏ, bật xi-nhan trái (Q) RẼ TRÁI qua Đường sắt'
+          this.lastEventEn = 'Vertical bay accepted! Take inner West lane to Crossroads West arm, stop on red, signal LEFT (Q) & TURN LEFT to Railway'
           this.voice?.announceBayAccepted('vertical')
         }
       } else {
         this.verticalBayHold = 0
       }
-    } else if (!this.postBayLeftSignalChecked && hasPrev && x > -4.2 && x < 4.2 && this.prevZ > 7.8 && z <= 7.8) {
-      // Authentic Vietnam route after Bài 7B: approach Crossroads 5 Northbound with LEFT indicator (Q), go straight then turn left to Bài 8!
+    } else if (
+      !this.postBayLeftSignalChecked &&
+      hasPrev &&
+      ((z > -2.2 && z < 6.8 && this.prevX < -5.8 && x >= -5.8) ||
+        (x > -4.2 && x < 4.2 && this.prevZ > 7.8 && z <= 7.8))
+    ) {
+      // Authentic Vietnam route after Bài 7B: approach Crossroads 5 from West arm (stop-int-w, x = -5.8) with LEFT indicator (Q) & TURN LEFT Northbound to Bài 8!
       this.postBayLeftSignalChecked = true
       if (!state.leftIndicator) {
-        this.deduct(5, 'vertical-parking', 'Không bật xi-nhan trái khi qua ngã tư sau ghép dọc', 'No left turn signal at junction after vertical parking')
+        this.deduct(5, 'vertical-parking', 'Không bật xi-nhan trái khi rẽ trái qua ngã tư sau ghép dọc', 'No left turn signal turning left at junction after vertical parking')
       } else {
-        this.lastEventVi = 'Bật xi-nhan trái chuẩn! Đi thẳng qua ngã tư rồi rẽ trái qua Đường sắt'
-        this.lastEventEn = 'Left signal verified! Go straight through junction then turn left to Railway'
+        this.lastEventVi = 'Bật xi-nhan trái chuẩn! Rẽ trái lên hướng Bắc rồi rẽ trái qua Bài 8 Đường sắt'
+        this.lastEventEn = 'Left signal verified! Turn left Northbound then left to Bài 8 Railway'
       }
     }
 

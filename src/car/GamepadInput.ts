@@ -77,6 +77,7 @@ export class GamepadInput {
   private filteredStick = 0
   private smoothSteer = 0
   private autoCenter = false
+  private halfClutchLatch = false
   private lastGlance: 'front' | 'left-bpillar' | 'right-mirror' = 'front'
   private lastWarnRumbleMs = -1000
   private lastCurbRumbleMs = -1000
@@ -312,7 +313,12 @@ export class GamepadInput {
       if (s.transmission === 'B2') {
         const stickClutch = shapeTrigger(Math.max(0, pad.axes[3] ?? 0), 0.10, 1.2)
         const btnClutch = pad.buttons[0]?.pressed ? 0.92 : 0
-        if (stickClutch > 0.02 || btnClutch > 0) clutch = Math.max(stickClutch, btnClutch)
+        const latchClutch = this.halfClutchLatch ? 0.46 : 0
+        if (stickClutch > 0.02 || btnClutch > 0 || latchClutch > 0) {
+          clutch = Math.max(stickClutch, btnClutch, latchClutch)
+        }
+      } else {
+        this.halfClutchLatch = false
       }
     }
 
@@ -323,7 +329,11 @@ export class GamepadInput {
     if (justPressed(1)) { s.toggleHandbrake(); this.rumble('click') } // B / Circle: Handbrake
     if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
     if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
-    // L3 (button 10): reserved slot (wing mirrors already show rear tire track by default!)
+    // L3 (button 10): Toggle 46% Half-Clutch ("Nửa côn") in manual Hạng B mode (glides smoothly at 0.42/s!)
+    if (justPressed(10) && s.transmission === 'B2') {
+      this.halfClutchLatch = !this.halfClutchLatch
+      this.rumble('click')
+    }
     if (justPressed(11)) {                             // R3: Fast Smooth Straighten back to 0° (Toyota Vios center)
       this.autoCenter = true
       this.cb.onStraighten?.()
@@ -410,7 +420,11 @@ export class GamepadInput {
       s.steeringInput = this.smoothSteer
       s.driveDemand = gas > 0.015 ? gas : 0
       s.brake = brake > 0.015 ? brake : 0
-      if (clutch !== undefined) s.clutch = clutch
+      if (clutch !== undefined) {
+        const rate = clutch >= 0.85 ? 1.8 : 0.42
+        const diff = clutch - s.clutch
+        s.clutch = Math.abs(diff) <= rate * dt ? clutch : s.clutch + Math.sign(diff) * rate * dt
+      }
       const stillUnwinding = holdViosTurns && absSpeed > 0.28 && Math.abs(this.smoothSteer) > 0.004
       if (!hasMotion && !stillUnwinding && (holdViosTurns || Math.abs(this.smoothSteer) < 0.004)) {
         if (!holdViosTurns) {

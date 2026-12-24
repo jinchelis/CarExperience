@@ -91,10 +91,16 @@ export class DrivingInput {
     if (!s.trainingMode) return
     const keyAxis = Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')) - Number(this.keys.has('KeyD') || this.keys.has('ArrowRight'))
     s.steeringInput = this.trainingSteering.update(dt, keyAxis, s.speed, s.steeringHoldMode)
-    // In manual (Hạng B) mode, ShiftLeft = full clutch (95%), ControlLeft = half-clutch bite point (46%)
-    if (s.transmission === 'B2' && this.virtualClutch === undefined) {
-      const targetClutch = this.keys.has('ShiftLeft') ? 0.95 : this.keys.has('ControlLeft') ? 0.46 : 0
-      s.clutch += (targetClutch - s.clutch) * Math.min(1, dt * 8)
+    // In manual (Hạng B) mode: ShiftLeft = full clutch (95%), Ctrl = smooth slow-ramp 46% half-clutch ("kéo từ từ lên")!
+    if (s.transmission === 'B2') {
+      const target = this.keys.has('ShiftLeft')
+        ? 0.95
+        : (this.virtualClutch ?? 0)
+      // Slow, smooth foot-feather ramp (~0.42/s, slower than W/S pedals) for Ctrl/Nửa côn; brisker press for Shift full-clutch
+      const rate = this.keys.has('ShiftLeft') ? 1.65 : 0.42
+      const diff = target - s.clutch
+      if (Math.abs(diff) <= rate * dt) s.clutch = target
+      else s.clutch += Math.sign(diff) * rate * dt
     }
   }
 
@@ -130,8 +136,19 @@ export class DrivingInput {
     this.state.setGear(next)
   }
 
+  toggleHalfClutch() {
+    const isHalf = this.virtualClutch !== undefined && Math.abs(this.virtualClutch - 0.46) < 0.06
+    this.virtualClutch = isHalf ? undefined : 0.46
+  }
+
   private down = (e: KeyboardEvent) => {
-    if (isEditingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return
+    if (isEditingTarget(e.target) || e.metaKey || e.altKey) return
+    // Ctrl (Left or Right) toggles 46% Half-Clutch ("Nửa côn") in manual Hạng B mode (works cleanly with mouse/touchpad!)
+    if (this.state.trainingMode && this.state.transmission === 'B2' && (e.code === 'ControlLeft' || e.code === 'ControlRight')) {
+      if (!e.repeat) this.toggleHalfClutch()
+      return
+    }
+    if (e.ctrlKey) return
     if (this.seatAdjustMode) {
       if (e.code === 'Escape') {
         e.preventDefault()

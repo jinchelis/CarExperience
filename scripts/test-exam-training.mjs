@@ -315,7 +315,7 @@ demoPhysics.reset(demoCar, getStationPose('start'))
 
 const demoScorer = new ExamScoring(mockVoice)
 const demoDriver = new ExamDemoDriver()
-demoScorer.startExam(true, 'D4')
+demoScorer.startExam(true, 'D1')
 demoDriver.start(demoCar)
 
 const euler = new Euler(0, 0, 0, 'YXZ')
@@ -603,14 +603,14 @@ demoPhysics.dispose()
   for (let i = 0; i < 5; i++) lineupScorer.update(0.12, new Vector3(59.8, 0, 39.8), Math.PI, idleCar, 'G')
   assert.equal(lineupStartedCount, 1, 'Stopping straight before Start line must trigger "Bắt đầu thi!"')
 
-  // 14. Post-Bài 10B Final Traffic Light Intersection (announcements + right signal check) & All 4 Emergency D Spots (D1..D4)
-  assert.equal(examEmergencySpots.length, 4, 'Must define all 4 official emergency-stop D spots (D1..D4)')
+  // 14. Post-Bài 10B Final Traffic Light Intersection (announcements + right signal check) & Official 3 Emergency D Spots (D1..D3, max 1 per run!)
+  assert.equal(examEmergencySpots.length, 3, 'Must define exactly 3 official emergency-stop D spots (D1, D2, D3)')
   const postParEvents = []
   const postParScorer = new ExamScoring({
     ...mockVoice,
     announceStation(st) { postParEvents.push(st) },
   })
-  postParScorer.startExam(false, 'D4')
+  postParScorer.startExam(false, 'D3')
   postParScorer.completed.add('start')
   postParScorer.completed.add('speed-change')
   postParScorer.completed.add('parallel-parking')
@@ -624,18 +624,34 @@ demoPhysics.dispose()
   postParScorer.update(0.1, new Vector3(12.4, 0, 9.2), Math.PI, postParCar, 'G')
   assert.equal(postParScorer.score, 95, 'Crossing final traffic light after Bài 10B without right turn signal must deduct 5 pts')
   assert.ok(postParEvents.includes('finish'), 'Clearing final traffic light must announce Finish station')
-  // Now entering D4 straight before Finish (28.5, 20.5) -> triggers D4 emergency alarm!
-  postParScorer.update(0.1, new Vector3(28.5, 0, 20.5), 0, postParCar, 'G')
-  assert.equal(postParScorer.emergencyPhase, 'alarm', 'D4 emergency spot must trigger after final traffic light before Finish')
 
-  // Verify D1, D2, D3 each trigger when selected as active spot
-  for (const spot of examEmergencySpots.filter(s => s.id !== 'D4')) {
+  // Verify each of the 3 spots (D1, D2, D3) triggers when active, AND once D1 completes, D2 & D3 MUST NEVER fire again!
+  for (const spot of examEmergencySpots) {
     const sTest = new ExamScoring(mockVoice)
     sTest.startExam(false, spot.id)
     sTest.completed.add(spot.requires)
     sTest.update(0.1, new Vector3(spot.x, 0, spot.z), spot.yaw, postParCar, 'G')
     assert.equal(sTest.emergencyPhase, 'alarm', `Emergency spot ${spot.id} must trigger when active`)
   }
+  const onceTest = new ExamScoring(mockVoice)
+  onceTest.startExam(false, 'D1')
+  onceTest.completed.add('intersection')
+  onceTest.completed.add('vertical-parking')
+  onceTest.completed.add('rail-crossing')
+  const onceCar = new CarState()
+  onceCar.speed = 0
+  onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
+  assert.equal(onceTest.emergencyPhase, 'alarm', 'D1 must trigger first')
+  onceCar.toggleHazards()
+  onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
+  for (let i = 0; i < 40; i++) onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
+  onceCar.toggleHazards()
+  onceTest.update(0.1, new Vector3(-24.0, 0, -2.0), -Math.PI / 2, onceCar, 'G')
+  assert.equal(onceTest.emergencyPhase, 'done', 'D1 must finish cleanly')
+  // Passing through D2 and D3 afterwards MUST stay 'done' and never fire again!
+  onceTest.update(0.1, new Vector3(2.2, 0, -19.0), Math.PI, onceCar, 'G')
+  onceTest.update(0.1, new Vector3(-44.0, 0, -45.5), -Math.PI / 2, onceCar, 'G')
+  assert.equal(onceTest.emergencyPhase, 'done', 'After D1 completes, D2 and D3 must NEVER trigger again in the same exam run')
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

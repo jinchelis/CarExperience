@@ -52,7 +52,7 @@ export interface StopLineSensor {
   poleOffsetBack: number
 }
 
-export type EmergencySpotId = 'D1' | 'D2' | 'D3' | 'D4'
+export type EmergencySpotId = 'D1' | 'D2' | 'D3'
 
 export interface EmergencySpotSpec {
   id: EmergencySpotId
@@ -67,8 +67,6 @@ export interface EmergencySpotSpec {
   maxZ: number
   /** Prerequisite station that must be completed before this D spot can fire. */
   requires: ExamStationId
-  /** Optional: must also have cleared the final Bài 10B exit traffic light (D4). */
-  requiresPostParallelSignal?: boolean
   /** Roadside D warning post offset (x, z). */
   postX: number
   postZ: number
@@ -77,25 +75,27 @@ export interface EmergencySpotSpec {
 }
 
 /**
- * Authentic Vietnam B1/B2 Emergency-Stop ("Điểm D — Tình huống khẩn cấp") locations:
- * Each exam run randomly activates ONE of these 4 straight-road D spots (just like real chip cars!),
- * keeping candidates alert at every D marker across the course.
+ * Official 3 Vietnam B1/B2 Emergency-Stop ("3 Điểm D — Tình huống khẩn cấp") locations:
+ * - D1: Straight road after Crossroads 5 (1st pass) approaching Bài 6B S-Curve.
+ * - D2: Straight road after Bài 7B Vertical Parking heading North toward Bài 8 Railway.
+ * - D3: Straight road right before Bài 9 Speed Change (after Bài 8 Railway).
+ * Each exam run randomly activates EXACTLY ONE of D1, D2, or D3 — once triggered, later D spots never fire again!
  */
 export const examEmergencySpots: readonly EmergencySpotSpec[] = [
   {
     id: 'D1',
-    x: -2.2,
-    z: 21.0,
-    yaw: 0,
-    minX: -5.0,
-    maxX: 0.8,
-    minZ: 15.5,
-    maxZ: 26.5,
-    requires: 's-curve',
-    postX: -5.6,
-    postZ: 21.0,
-    labelVi: 'Điểm D1 (đường thẳng xuống Ghép dọc)',
-    labelEn: 'Point D1 (straight to Vertical Parking)',
+    x: -24.0,
+    z: -2.0,
+    yaw: -Math.PI / 2,
+    minX: -31.0,
+    maxX: -17.0,
+    minZ: -5.2,
+    maxZ: 1.5,
+    requires: 'intersection',
+    postX: -24.0,
+    postZ: -6.8,
+    labelVi: 'Điểm D1 (sau Ngã tư lần đầu tiến vào Chữ S)',
+    labelEn: 'Point D1 (after 1st intersection toward S-Curve)',
   },
   {
     id: 'D2',
@@ -110,7 +110,7 @@ export const examEmergencySpots: readonly EmergencySpotSpec[] = [
     postX: 5.4,
     postZ: -19.0,
     labelVi: 'Điểm D2 (sau Ghép dọc lên Đường sắt)',
-    labelEn: 'Point D2 (straight to Railway)',
+    labelEn: 'Point D2 (after Vertical Parking toward Railway)',
   },
   {
     id: 'D3',
@@ -124,24 +124,8 @@ export const examEmergencySpots: readonly EmergencySpotSpec[] = [
     requires: 'rail-crossing',
     postX: -44.0,
     postZ: -49.0,
-    labelVi: 'Điểm D3 (sau Đường sắt sang Tăng tốc)',
-    labelEn: 'Point D3 (after Railway before Speed Change)',
-  },
-  {
-    id: 'D4',
-    x: 28.5,
-    z: 20.5,
-    yaw: 0,
-    minX: 25.0,
-    maxX: 32.0,
-    minZ: 15.5,
-    maxZ: 25.5,
-    requires: 'parallel-parking',
-    requiresPostParallelSignal: true,
-    postX: 33.4,
-    postZ: 20.5,
-    labelVi: 'Điểm D4 (sau Ngã tư cuối trước Kết thúc)',
-    labelEn: 'Point D4 (after final traffic light before Finish)',
+    labelVi: 'Điểm D3 (trước bài Tăng tốc đường bằng)',
+    labelEn: 'Point D3 (before Straight Speed Change)',
   },
 ]
 

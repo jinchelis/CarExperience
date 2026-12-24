@@ -229,15 +229,18 @@ export class ExamScoring {
     this.railStopHold = 0
     this.speedZoneEntered = false
     this.speedZonePeakKmh = 0
-    // Pick an upcoming D emergency spot that still lies ahead of the selected station!
+    // Pick an upcoming D emergency spot (D1..D3) that still lies ahead of the selected station!
     const upcomingSpots: EmergencySpotId[] = []
-    if (idx <= STATION_ORDER.indexOf('s-curve')) upcomingSpots.push('D1')
+    if (idx <= STATION_ORDER.indexOf('intersection')) upcomingSpots.push('D1')
     if (idx <= STATION_ORDER.indexOf('vertical-parking')) upcomingSpots.push('D2')
     if (idx <= STATION_ORDER.indexOf('rail-crossing')) upcomingSpots.push('D3')
-    upcomingSpots.push('D4')
-    this.activeEmergencySpotId = this.pickRandomEmergencySpot(upcomingSpots)
-    this.emergencyPhase = 'idle'
-    this.emergencyTimer = 0
+    if (upcomingSpots.length === 0) {
+      this.emergencyPhase = 'done'
+    } else {
+      this.activeEmergencySpotId = this.pickRandomEmergencySpot(upcomingSpots)
+      this.emergencyPhase = 'idle'
+      this.emergencyTimer = 0
+    }
   }
 
   resetToPractice() {
@@ -497,14 +500,13 @@ export class ExamScoring {
       }
     }
 
-    // 0. Authentic Vietnam Emergency Stop ("Điểm D1–D4 · Tình huống khẩn cấp — Hazard H"):
-    // Randomly fires ONCE per exam run at the selected official D spot (D1, D2, D3, or D4)!
+    // 0. Official 3 Vietnam Emergency-Stop Spots ("3 Điểm D1–D3 · Tình huống khẩn cấp — Hazard H"):
+    // Randomly fires AT MOST ONCE per exam run at the chosen spot (D1, D2, or D3); later D spots never fire again!
     if (this.emergencyPhase === 'idle') {
       const spot = examEmergencySpots.find(s => s.id === this.activeEmergencySpotId)
       if (
         spot &&
         this.completed.has(spot.requires) &&
-        (!spot.requiresPostParallelSignal || this.postParallelSignalCleared) &&
         x >= spot.minX &&
         x <= spot.maxX &&
         z >= spot.minZ &&

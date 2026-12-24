@@ -108,6 +108,12 @@ export class Overlay {
   // Vehicle popover buttons
   private readonly vehButtons: Record<'engine' | 'leftDoor' | 'rightDoor' | 'hood' | 'trunk' | 'leftSignal' | 'rightSignal' | 'hazards', HTMLButtonElement>
 
+  // Top-left Exam License Class dropdown (ready for future vehicle classes: C, D/E, A1/A2)
+  private readonly examClassWrap: HTMLElement
+  private readonly examClassBtn: HTMLButtonElement
+  private readonly examClassMenu: HTMLElement
+  private examClassOpen = false
+
   // Bottom-left automotive cluster
   private readonly speedValue: HTMLElement
   private readonly gearBadge: HTMLElement
@@ -172,6 +178,30 @@ export class Overlay {
                 ${cruiseItineraries.map(({ id }) => `<option value="${id}">${cruiseItineraryNames[id]}</option>`).join('')}
               </select>
             </label>
+          </div>
+          <div class="exam-class-wrap">
+            <button type="button" class="exam-class-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span class="exam-class-label" data-x-vi="Hạng B1/B2" data-x-en="Class B1/B2">Hạng B1/B2</span>
+              <span class="exam-class-chev" aria-hidden="true">▾</span>
+            </button>
+            <div class="exam-class-menu" role="listbox" aria-label="Chọn hạng xe" hidden>
+              <button type="button" class="exam-class-item is-active" role="option" aria-selected="true" data-class="B1B2">
+                <span class="exam-class-item-name" data-x-vi="Hạng B1 / B2" data-x-en="Class B1 / B2">Hạng B1 / B2</span>
+                <span class="exam-class-item-tag" data-x-vi="Đang chọn ✓" data-x-en="Active ✓">Đang chọn ✓</span>
+              </button>
+              <button type="button" class="exam-class-item is-soon" role="option" aria-selected="false" disabled data-class="C">
+                <span class="exam-class-item-name" data-x-vi="Hạng C (Xe tải)" data-x-en="Class C (Truck)">Hạng C (Xe tải)</span>
+                <span class="exam-class-item-tag" data-x-vi="Sắp mở" data-x-en="Soon">Sắp mở</span>
+              </button>
+              <button type="button" class="exam-class-item is-soon" role="option" aria-selected="false" disabled data-class="DE">
+                <span class="exam-class-item-name" data-x-vi="Hạng D / E (Xe khách)" data-x-en="Class D / E (Bus)">Hạng D / E (Xe khách)</span>
+                <span class="exam-class-item-tag" data-x-vi="Sắp mở" data-x-en="Soon">Sắp mở</span>
+              </button>
+              <button type="button" class="exam-class-item is-soon" role="option" aria-selected="false" disabled data-class="A">
+                <span class="exam-class-item-name" data-x-vi="Hạng A1 / A2 (Mô tô)" data-x-en="Class A1 / A2 (Moto)">Hạng A1 / A2 (Mô tô)</span>
+                <span class="exam-class-item-tag" data-x-vi="Sắp mở" data-x-en="Soon">Sắp mở</span>
+              </button>
+            </div>
           </div>
           <span class="route-next-badge" hidden></span>
           <div class="hud-toast" role="status" aria-live="polite"></div>
@@ -634,6 +664,14 @@ export class Overlay {
       this.closePopovers()
     }
 
+    this.examClassWrap = container.querySelector('.exam-class-wrap')!
+    this.examClassBtn = container.querySelector('.exam-class-btn')!
+    this.examClassMenu = container.querySelector('.exam-class-menu')!
+    this.examClassBtn.onclick = () => this.setExamClassOpen(!this.examClassOpen)
+    this.examClassMenu.querySelectorAll<HTMLButtonElement>('.exam-class-item:not(:disabled)').forEach(item => {
+      item.onclick = () => this.setExamClassOpen(false)
+    })
+
     this.speedValue = container.querySelector('.speed-value')!
     this.gearBadge = container.querySelector('.gear-badge')!
     this.hudDLamp = container.querySelector('.hud-d-lamp')!
@@ -681,10 +719,19 @@ export class Overlay {
     this.debug.textContent = this.details
   }
 
+  private setExamClassOpen(open: boolean) {
+    this.examClassOpen = open
+    this.examClassMenu.hidden = !open
+    this.examClassBtn.setAttribute('aria-expanded', String(open))
+  }
+
   private onOutsidePointerDown = (event: PointerEvent) => {
-    if (!this.openPopover || this.openPopover === 'help') return
     const target = event.target as Node | null
     if (!target) return
+    if (this.examClassOpen && !this.examClassWrap.contains(target)) {
+      this.setExamClassOpen(false)
+    }
+    if (!this.openPopover || this.openPopover === 'help') return
     if (this.openPopover === 'settings') {
       if (this.popovers.settings.contains(target) || this.iconButtons.settings.contains(target)) return
       this.closePopovers()
@@ -695,8 +742,9 @@ export class Overlay {
   }
 
   private onKeyDown = (event: KeyboardEvent) => {
-    if (event.code === 'Escape' && this.openPopover) {
-      this.closePopovers()
+    if (event.code === 'Escape') {
+      if (this.examClassOpen) this.setExamClassOpen(false)
+      if (this.openPopover) this.closePopovers()
     }
   }
 
@@ -782,6 +830,7 @@ export class Overlay {
 
   setHudVisible(visible: boolean) {
     this.hudRoot.dataset.visible = String(visible)
+    if (!visible && this.examClassOpen) this.setExamClassOpen(false)
     if (!visible && this.openPopover && this.openPopover !== 'help' && this.openPopover !== 'settings') this.closePopovers()
   }
 

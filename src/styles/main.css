@@ -1594,12 +1594,115 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 .hud[data-exp-mode="scenic"] .exam-only-chip,
 .help-backdrop[data-exp-mode="exam"] .scenic-only-row,
 .help-backdrop[data-exp-mode="scenic"] .exam-only-row,
+.hud[data-exp-mode="exam"] .brand-chip,
+.hud[data-exp-mode="scenic"] .exam-class-wrap,
 .hud[data-exp-mode="exam"] .route-select-wrap,
 .hud[data-exp-mode="exam"] .chip-divider,
 .hud[data-exp-mode="exam"] .route-next-badge,
 .hud[data-exp-mode="exam"] .nav-pill,
 .hud[data-exp-mode="exam"] .cruise-toggle {
   display: none;
+}
+
+/* Position the Hạng B1/B2 dropdown pill right beside the top-left Quarter-Sun Exit button in Exam Mode */
+.hud[data-exp-mode="exam"] .hud-top-left {
+  top: 10px;
+  left: 56px;
+  z-index: 22;
+}
+.exam-class-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.exam-class-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-obsidian);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-hud);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+.exam-class-btn:hover,
+.exam-class-btn[aria-expanded="true"] {
+  border-color: rgba(252, 211, 77, 0.55);
+  background: rgba(24, 30, 42, 0.92);
+  color: #fff;
+}
+.exam-class-chev {
+  font-size: 10px;
+  opacity: 0.8;
+  transition: transform 0.18s ease;
+}
+.exam-class-btn[aria-expanded="true"] .exam-class-chev {
+  transform: rotate(180deg);
+}
+.exam-class-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 0;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: rgba(14, 19, 27, 0.96);
+  backdrop-filter: var(--blur);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 30;
+}
+.exam-class-menu[hidden] { display: none; }
+.exam-class-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.exam-class-item.is-active {
+  background: rgba(111, 217, 178, 0.14);
+  border-color: rgba(111, 217, 178, 0.42);
+  color: var(--emerald);
+}
+.exam-class-item.is-soon {
+  color: var(--text-muted);
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.exam-class-item-tag {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+.exam-class-item.is-active .exam-class-item-tag {
+  background: rgba(111, 217, 178, 0.2);
+  color: var(--emerald);
 }
 
 /* Keep Exam Mode notifications on the bottom-left above the camera/speed cluster so they never touch the Scoreboard or top bar */
@@ -1610,10 +1713,10 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   max-width: 300px;
 }
 
-/* Top-Left Vietnam B1/B2 100-Point Exam Scoreboard Card */
+/* Top-Left Vietnam B1/B2 100-Point Exam Scoreboard Card (tucked cleanly under Exit & Hạng B1/B2 dropdown!) */
 .exam-score-card {
   position: absolute;
-  top: 98px;
+  top: 56px;
   left: 20px;
   width: 236px;
   padding: 9px 11px;
@@ -2495,8 +2598,8 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 /* ============================================================
    XBOX (MACHENIKE G5) & INPUT DEVICE DROPDOWNS (PRE-START + IN-GAME)
    ============================================================ */
-/* Raise HUD stacking context above Training HUD whenever a top-right popover is open */
-#app:has(.hud-popover:not([hidden])) .hud { z-index: 16; }
+/* Raise HUD stacking context above Training HUD whenever a top popover or class dropdown is open */
+#app:has(.hud-popover:not([hidden]), .exam-class-menu:not([hidden])) .hud { z-index: 16; }
 
 .help-grid[hidden] { display: none; }
 
@@ -2700,8 +2803,10 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   .corner-exit-sun::after { width: 46px; height: 46px; border-radius: 0 0 46px 0; }
   .corner-exit-icon { top: 6px; left: 6px; width: 15px; height: 15px; }
   .corner-exit-icon svg { width: 15px; height: 15px; }
-  .hud-top-left { top: 10px; left: 48px; }
-  .exam-score-card { top: 56px; left: 14px; right: 14px; width: auto; padding: 7px 10px; gap: 4px; }
+  .hud-top-left,
+  .hud[data-exp-mode="exam"] .hud-top-left { top: 8px; left: 46px; }
+  .exam-class-btn { height: 30px; padding: 0 10px; font-size: 11px; }
+  .exam-score-card { top: 48px; left: 14px; right: 14px; width: auto; padding: 7px 10px; gap: 4px; }
   .exam-score-event, .exam-deductions { display: none; }
   .training-top-bar { top: 130px; left: 14px; right: 14px; }
   .training-tip { display: none; }

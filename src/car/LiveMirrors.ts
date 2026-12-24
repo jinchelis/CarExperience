@@ -72,7 +72,7 @@ export class LiveMirrors {
           dipLook: new Vector3(0, 0.55, -9),
           fov: 40,
           aspect: 0.223 / 0.056,
-          res: [384, 108],
+          res: [192, 54],
         })
       }
       interiorMirror.visible = false
@@ -156,7 +156,8 @@ export class LiveMirrors {
     mesh.visible = true
     this.root.add(mesh)
 
-    const camera = new PerspectiveCamera(cfg.fov, cfg.aspect, 0.18, 72)
+    const farClip = id === 'center' ? 42 : 72
+    const camera = new PerspectiveCamera(cfg.fov, cfg.aspect, 0.18, farClip)
     camera.position.copy(cfg.camPos)
     this.root.add(camera)
 
@@ -197,14 +198,12 @@ export class LiveMirrors {
     }
 
     vehicleRoot.updateMatrixWorld(true)
-    const count = this.frameIndex === 0 ? this.units.length : 1
     const mirrorSlot = Math.floor(this.frameIndex / this.frameSkip)
     const prevTarget = renderer.getRenderTarget()
     const prevShadows = renderer.shadowMap.enabled
     renderer.shadowMap.enabled = false
 
-    for (let k = 0; k < count; k++) {
-      const unit = this.units[(mirrorSlot + k) % this.units.length]!
+    const renderUnit = (unit: MirrorUnit) => {
       const lookLocal = this.parkingDip ? unit.dipLookOffset : unit.baseLookOffset
       this.worldLook.copy(lookLocal).applyMatrix4(this.root.matrixWorld)
       unit.camera.getWorldPosition(this.camPos)
@@ -213,6 +212,20 @@ export class LiveMirrors {
       renderer.setRenderTarget(unit.target)
       renderer.render(scene, unit.camera)
       unit.mesh.visible = true
+    }
+
+    if (this.frameIndex === 0) {
+      for (const unit of this.units) renderUnit(unit)
+    } else if (this.units.length > 0) {
+      // Prioritize Left & Right exterior wing mirrors (80–86% of mirror passes) since learners rely on wing mirrors
+      // for bay sightlines & rear tires, while the interior center mirror refreshes at a lighter background cadence!
+      const wingSchedule: readonly ('left' | 'right' | 'center')[] =
+        this.frameSkip >= 3
+          ? ['left', 'right', 'left', 'right', 'left', 'right', 'center']
+          : ['left', 'right', 'left', 'right', 'center']
+      const targetId = wingSchedule[mirrorSlot % wingSchedule.length]!
+      const unit = this.units.find(u => u.id === targetId) ?? this.units[mirrorSlot % this.units.length]!
+      renderUnit(unit)
     }
 
     renderer.setRenderTarget(prevTarget)

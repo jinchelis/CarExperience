@@ -182,7 +182,7 @@ export class VehiclePhysics {
 
     // Smooth forward/reverse speed limits (calm ~14 km/h on normal stations; auto-lifts to 32 km/h in Bài 9!)
     const maxForward = s.speedLimitKmh > 0 ? s.speedLimitKmh / 3.6 : 28
-    const maxReverse = 2.0 // ~7.2 km/h controlled reverse
+    const maxReverse = 3.2 // ~11.5 km/h brisk reverse when feathering gas (calm 3.2 km/h idle creep)
     const speedLimit = s.gear === 'R' ? maxReverse : maxForward
     const signedSpeed = s.speed * dirSign
 
@@ -202,7 +202,7 @@ export class VehiclePhysics {
         // - Speed-change press (70-75%): 22-23.6 km/h (clears >20 km/h easily!)
         // - Full floor (100%): ~29 km/h (exceeds 24 km/h limit if held >3s outside Bài 9!)
         const throttleTargetKmh = s.gear === 'R'
-          ? 3.2 + rawThrottle * 4.0
+          ? 3.2 + rawThrottle * 7.5
           : (rawThrottle <= 0.30
             ? 3.85 + (rawThrottle / 0.30) * 10.15
             : 14.0 + ((rawThrottle - 0.30) / 0.70) * 15.0)

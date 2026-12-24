@@ -245,14 +245,14 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     { x: 2.2, z: -41.5, speedKmh: 16, signal: 'left' },
     { x: -4.0, z: -45.5, speedKmh: 10, signal: 'none' },
     { x: -16.0, z: -45.5, speedKmh: 8, zone: 'rail-crossing', holdSec: 1.5 },
-    { x: -67.0, z: -45.5, speedKmh: 16 },
-    // Bài 9 Speed change straight on OUTER WEST lane (x = -72.5, left of double yellow divider!)
-    { x: -72.5, z: -38.0, speedKmh: 12 },
-    { x: -72.5, z: 8.0, speedKmh: 22 },
-    { x: -72.5, z: 42.5, speedKmh: 14 },
-    // Bài 10B Parallel parking station (Eastbound below double yellow divider z = 46.6!)
-    { x: -66.0, z: 46.6, speedKmh: 11 },
-    { x: 9.5, z: 46.6, speedKmh: 16 },
+    { x: -62.5, z: -45.5, speedKmh: 16 },
+    // Bài 9 Speed change straight on crisp 5.8m OUTER WEST single lane (x = -67.2, left of double yellow divider!)
+    { x: -67.2, z: -38.0, speedKmh: 12 },
+    { x: -67.2, z: 8.0, speedKmh: 22 },
+    { x: -67.2, z: 42.0, speedKmh: 14 },
+    // Bài 10B Parallel parking station (Eastbound below double yellow divider z = 46.4!)
+    { x: -61.5, z: 46.4, speedKmh: 11 },
+    { x: 9.5, z: 46.4, speedKmh: 16 },
     { x: 13.7, z: 39.5, speedKmh: 9 },
     { x: 13.7, z: 31.5, speedKmh: 7, zone: 'parallel-parking', holdSec: 1.2 },
     { x: 12.4, z: 13.0, speedKmh: 10, signal: 'right', waitRedLight: true },
@@ -295,7 +295,7 @@ export class ExamTrafficCars {
     const specs: { id: string; label: string; shirtHex: number; startIdx: number }[] = [
       { id: 'xe-02', label: 'XE 02', shirtHex: 0x3b6e4c, startIdx: findIdx(w => w.x === 9.5 && w.z === 0.2, 11) }, // Exiting Bài 4B toward Crossroads 5!
       { id: 'xe-03', label: 'XE 03', shirtHex: 0x7c3b3b, startIdx: findIdx(w => w.zone === 'vertical-parking', 66) }, // Inside Bài 7B -> Crossroads 5!
-      { id: 'xe-04', label: 'XE 04', shirtHex: 0x4b4f5c, startIdx: findIdx(w => w.x === -72.5 && w.z === -38.0, 78) }, // Heading into Bài 9/10B!
+      { id: 'xe-04', label: 'XE 04', shirtHex: 0x4b4f5c, startIdx: findIdx(w => w.x === -67.2 && w.z === -38.0, 78) }, // Heading into Bài 9/10B!
     ]
 
     for (const spec of specs) {

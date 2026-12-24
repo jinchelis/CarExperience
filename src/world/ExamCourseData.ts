@@ -321,9 +321,9 @@ export const examStations: readonly ExamStation[] = [
     number: 9,
     nameVi: '9. Tăng tốc đường bằng',
     nameEn: '9. Straight Speed Change',
-    tipVi: 'Nhìn cổng biển báo ngay TRƯỚC MẶT trên làn ngoài cùng bên Tây! Qua biển BẮT ĐẦU TĂNG SỐ đạp ga (W) vượt 20 km/h (mở giới hạn 32 km/h), rồi giảm dưới 20 trước biển 20!',
-    tipEn: 'Watch the overhead gantries straight ahead on the outer West straight! Accelerate > 20 km/h after START (limit lifts to 32 km/h), then brake < 20 before END!',
-    spawn: { x: -72.5, y: 0.05, z: -32.0, yaw: 0 },
+    tipVi: 'Nhìn 3 biển báo bên lề phải! Qua vạch vàng & biển BẮT ĐẦU TĂNG SỐ đạp ga (W) vượt > 20 km/h (mở giới hạn 32 km/h) qua biển 20 xanh, rồi phanh giảm dưới 20 km/h trước biển 20 đỏ!',
+    tipEn: 'Watch the 3 roadside signs on the right shoulder! Cross the yellow line at START & accelerate > 20 km/h past blue 20, then slow < 20 before the red-bordered 20 sign!',
+    spawn: { x: -67.2, y: 0.05, z: -32.0, yaw: 0 },
   },
   {
     id: 'parallel-parking',
@@ -384,9 +384,9 @@ export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-finish', station: 'finish', x: 28.5, y: 0, z: 35.0, width: 7.4, yaw: 0, poleOffsetBack: 0 },
 ]
 
-/** Returns true when car is inside Bài 9 Speed-Change straight on the outer West edge (x ∈ [-76.5, -66.0], z ∈ [-36, +34]). */
+/** Returns true when car is inside Bài 9 Speed-Change straight on the outer West edge (x ∈ [-71.0, -64.2], z ∈ [-36, +34]). */
 export function isInSpeedChangeZone(x: number, z: number): boolean {
-  return x < -66.0 && x > -76.5 && z > -36 && z < 34
+  return x < -64.2 && x > -71.0 && z > -36 && z < 34
 }
 
 export function getStationPose(id: ExamStationId): { position: Vector3; rotation: Quaternion } {
@@ -463,7 +463,7 @@ export const examSequenceTriggerZones: readonly AabbTriggerZone[] = [
   { station: 's-curve', requires: 'intersection', minX: -41.5, maxX: -10.5, minZ: -37.0, maxZ: -9.5, labelVi: 'Bài 6 (Chữ S)', labelEn: 'Station 6 (S-Curve)', reqVi: 'Bài 5 (Ngã tư)', reqEn: 'Station 5 (Junction)' },
   { station: 'vertical-parking', requires: 's-curve', minX: -44.0, maxX: -11.5, minZ: 19.8, maxZ: 38.6, labelVi: 'Bài 7 (Ghép dọc)', labelEn: 'Station 7 (Vertical Bay)', reqVi: 'Bài 6 (Chữ S)', reqEn: 'Station 6 (S-Curve)' },
   { station: 'rail-crossing', requires: 'vertical-parking', minX: -26.0, maxX: -12.0, minZ: -48.5, maxZ: -40.5, labelVi: 'Bài 8 (Đường sắt)', labelEn: 'Station 8 (Railway)', reqVi: 'Bài 7 (Ghép dọc)', reqEn: 'Station 7 (Vertical Bay)' },
-  { station: 'speed-change', requires: 'rail-crossing', minX: -75.5, maxX: -67.0, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
+  { station: 'speed-change', requires: 'rail-crossing', minX: -70.6, maxX: -64.4, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
   { station: 'parallel-parking', requires: 'speed-change', minX: 9.5, maxX: 17.5, minZ: 19.0, maxZ: 37.5, labelVi: 'Bài 10 (Ghép ngang)', labelEn: 'Station 10 (Parallel Bay)', reqVi: 'Bài 9 (Tăng tốc)', reqEn: 'Station 9 (Speed Change)' },
   { station: 'finish', requires: 'parallel-parking', minX: 24.5, maxX: 32.5, minZ: 35.0, maxZ: 40.5, labelVi: 'Bài 11 (Kết thúc)', labelEn: 'Station 11 (Finish)', reqVi: 'Bài 10 (Ghép ngang)', reqEn: 'Station 10 (Parallel Bay)' },
 ]
@@ -532,17 +532,21 @@ export type Segment2D = readonly [number, number, number, number]
 
 /** Solid yellow lane dividers & compound perimeter yellow lines (touching with any wheel deducts -5 pts, repeating every 5s!). */
 export const solidYellowDividerSegments2D: readonly Segment2D[] = [
-  // Double solid yellow divider along West 2-way road (separating Bài 9 outer lane from Bài 7 inner exit lane)
-  [-64.3, -39.5, -64.3, 43.8],
-  // Double solid yellow divider along South 2-way road (separating Bài 7 westbound from Bài 9->10B eastbound)
-  [-64.3, 43.8, 4.2, 43.8],
-  // Continuous solid yellow centerline along Crossroads 5 West arm
+  // Double solid yellow divider along West 2-way road (trimmed cleanly before NW entry & SW exit corners!)
+  [-64.3, -33.5, -64.3, 36.5],
+  // Double solid yellow divider along South 2-way road (starts at SW island edge x = -58.5 so SW corner turns stay wide open!)
+  [-58.5, 43.8, 4.2, 43.8],
+  // Continuous solid yellow centerline along Crossroads 5 West & East arms
   [-58.5, 2.0, -5.8, 2.0],
-  // Outer compound solid yellow perimeter boundary lines
-  [-75.5, -48.2, 62.5, -48.2],
-  [62.5, -48.2, 62.5, 49.4],
-  [62.5, 49.4, -75.5, 49.4],
-  [-75.5, 49.4, -75.5, -48.2],
+  [5.8, 2.0, 22.0, 2.0],
+  // Continuous solid yellow centerline along Central North-South axis (x = 0) North & South of Crossroads 5!
+  [0.0, -39.5, 0.0, -3.8],
+  [0.0, 7.8, 0.0, 38.6],
+  // Outer compound solid yellow perimeter boundary lines (West -70.1 & South +49.0 match inner lane widths!)
+  [-70.1, -48.2, 62.5, -48.2],
+  [62.5, -48.2, 62.5, 49.0],
+  [62.5, 49.0, -70.1, 49.0],
+  [-70.1, 49.0, -70.1, -48.2],
 ]
 
 /** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for widened Bài 4B Đường hẹp vuông góc (Chữ Z, 4.6m curb-to-curb -> 4.24m clear). */

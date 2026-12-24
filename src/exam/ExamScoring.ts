@@ -729,12 +729,12 @@ export class ExamScoring {
       }
     }
 
-    // 4. Bài 4B — Đôi đũa gọn 7.5m & Đường hẹp vuông góc Chữ Z (4.6m curb-to-curb, 4.24m between yellow/black sensor pipes)
+    // 4. Bài 4B — Đôi đũa gọn 6.2m (với đường thẳng căn xe 8.6m phía trước!) & Đường hẹp vuông góc Chữ Z (4.6m curb-to-curb)
     if (!this.completed.has('wheel-track-z')) {
       if (z > -36.5 && z < -20.0 && x > 22.5 && x < 29.0) {
         this.wheelTrackEntered = true
       }
-      if (z > -32.0 && z < -24.5 && x > 23.0 && x < 29.0 && !this.wheelTrackPenalized) {
+      if (z > -29.0 && z < -22.8 && x > 23.0 && x < 29.0 && !this.wheelTrackPenalized) {
         // Heading +Z (yaw ≈ 0): local (-0.74, 0, 0) rotated by yaw -> wx = x - 0.74 * cos(yaw)
         // Strict QCVN Đôi đũa rails at x = 23.74 & 24.36:
         // - Completely missing the wheel-track corridor (< 23.40 or > 24.75) -> DISQUALIFIED (0 pts)!

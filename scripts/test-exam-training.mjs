@@ -756,18 +756,47 @@ demoPhysics.dispose()
   for (let i = 0; i < 4; i++) f2.update(0.1, new Vector3(59.8, 0, 22.55), Math.PI, auditCar, 'G')
   assert.equal(f2.score, 95, 'Stopping 55 cm before Bài 2 yellow line must deduct 5 pts under strict ±50cm rule')
 
-  // 17c. Bài 3: Strict ±50 cm tolerance on Hill (stopping 55 cm past line must deduct 5 pts!)
-  const f3 = new ExamScoring(mockVoice)
-  f3.startFromStation('hill-start')
-  for (let i = 0; i < 4; i++) f3.update(0.1, new Vector3(59.8, smoothHillY(0.95), 0.95), Math.PI, auditCar, 'G')
-  assert.equal(f3.score, 95, 'Stopping 55 cm past Bài 3 hill yellow line must deduct 5 pts under strict ±50cm rule')
+  // 17c. Bài 3 Dốc Đề-pa — 2 distinct sensor zones per official QCVN law:
+  // - Zone 1 (stopped early before yellow line >50cm): -5 pts only, STILL RUNNING!
+  const f3Early = new ExamScoring(mockVoice)
+  f3Early.startFromStation('hill-start')
+  for (let i = 0; i < 4; i++) f3Early.update(0.1, new Vector3(59.8, smoothHillY(2.05), 2.05), Math.PI, auditCar, 'G')
+  assert.equal(f3Early.score, 95, 'Stopping 55 cm BEFORE Bài 3 hill yellow line must deduct 5 pts only')
+  assert.equal(f3Early.status, 'running', 'Stopping early on hill must allow continuing exam')
+  // - Zone 2a (stopped PAST yellow line >50cm): IMMEDIATE DISQUALIFICATION (0 pts)!
+  const f3Past = new ExamScoring(mockVoice)
+  f3Past.startFromStation('hill-start')
+  for (let i = 0; i < 4; i++) f3Past.update(0.1, new Vector3(59.8, smoothHillY(0.95), 0.95), Math.PI, auditCar, 'G')
+  assert.equal(f3Past.status, 'failed', 'Stopping >50 cm PAST Bài 3 hill line must immediately disqualify')
+  assert.equal(f3Past.score, 0, 'Immediate disqualification on hill must drop score to 0/100')
+  // - Zone 2b (drove straight over hill WITHOUT stopping): IMMEDIATE DISQUALIFICATION (0 pts)!
+  const f3Skip = new ExamScoring(mockVoice)
+  f3Skip.startFromStation('hill-start')
+  auditCar.speed = 2.0
+  f3Skip.update(0.1, new Vector3(59.8, smoothHillY(-8.5), -8.5), Math.PI, auditCar, 'G')
+  assert.equal(f3Skip.status, 'failed', 'Skipping Bài 3 hill stop completely must immediately disqualify')
+  assert.equal(f3Skip.score, 0, 'Skipping hill stop must drop score to 0/100')
 
-  // 17d. Bài 4B: Touching Đôi đũa rail (rightWheelX = 24.45 > 24.42) -> -5 pts!
-  const f4 = new ExamScoring(mockVoice)
-  f4.startFromStation('wheel-track-z')
+  // 17d. Bài 4B: Clipping Đôi đũa rail -> -5 pts; completely missing wheel-track corridor -> 0 pts DISQUALIFIED!
+  const f4Clip = new ExamScoring(mockVoice)
+  f4Clip.startFromStation('wheel-track-z')
   auditCar.speed = 1.2
-  f4.update(0.1, new Vector3(25.19, 0, -28.0), 0, auditCar, 'G')
-  assert.equal(f4.score, 95, 'Touching Bài 4B Đôi đũa rail must deduct 5 pts')
+  f4Clip.update(0.1, new Vector3(25.20, 0, -28.0), 0, auditCar, 'G') // rightWheelX = 24.46 (clips rail)
+  assert.equal(f4Clip.score, 95, 'Clipping Bài 4B Đôi đũa rail must deduct 5 pts')
+  const f4Miss = new ExamScoring(mockVoice)
+  f4Miss.startFromStation('wheel-track-z')
+  f4Miss.update(0.1, new Vector3(25.60, 0, -28.0), 0, auditCar, 'G') // rightWheelX = 24.86 (completely missed!)
+  assert.equal(f4Miss.status, 'failed', 'Completely missing Bài 4B Đôi đũa must immediately disqualify')
+  assert.equal(f4Miss.score, 0, 'Missing Đôi đũa must drop score to 0/100')
+
+  // 17d2. Solid yellow divider line touch -> -5 pts, and repeating after 5.1s -> another -5 pts!
+  const fYellow = new ExamScoring(mockVoice)
+  fYellow.startFromStation('speed-change')
+  auditCar.speed = 1.5
+  fYellow.update(0.1, new Vector3(-65.0, 0, 0.0), 0, auditCar, 'G') // left wheel at -64.26 touches double yellow -64.3!
+  assert.equal(fYellow.score, 95, 'Touching solid yellow divider line must deduct 5 pts')
+  for (let i = 0; i < 52; i++) fYellow.update(0.1, new Vector3(-65.0, 0, 0.0), 0, auditCar, 'G')
+  assert.equal(fYellow.score, 90, 'Staying on solid yellow line for >5s must deduct another 5 pts')
 
   // 17e. Bài 5: Running red light (-10 pts) + Bài 7B missing left signal (-5) + Bài 8 stopping 55cm early (-5) + Bài 11 missing right signal (-5) -> 75/100 FAIL!
   const fMulti = new ExamScoring(mockVoice)

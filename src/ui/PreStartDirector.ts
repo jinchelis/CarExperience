@@ -118,11 +118,20 @@ export class PreStartDirector {
         </div>
       </div>
       <div class="prestart-stage">
-        <div class="prestart-frame" aria-hidden="true">
-          <span class="prestart-corner tl"></span>
-          <span class="prestart-corner tr"></span>
-          <span class="prestart-corner bl"></span>
-          <span class="prestart-corner br"></span>
+        <div class="prestart-frame">
+          <span class="prestart-corner tl" aria-hidden="true"></span>
+          <span class="prestart-corner tr" aria-hidden="true"></span>
+          <span class="prestart-corner bl" aria-hidden="true"></span>
+          <span class="prestart-corner br" aria-hidden="true"></span>
+          ${mode === 'exam' ? `
+            <figure class="prestart-hero-media">
+              <img class="prestart-hero-photo" src="${import.meta.env.BASE_URL}images/prestart-exam-hero.jpg" alt="Toyota Vios / Corolla trainer on Vietnam B1/B2 driving exam course" decoding="async" />
+              <figcaption class="prestart-hero-caption">
+                <span class="prestart-hero-tag"></span>
+                <span class="prestart-hero-meta"></span>
+              </figcaption>
+            </figure>
+          ` : ''}
           <div class="prestart-loader">
             ${slsSilhouetteSvg}
             <div class="prestart-progress-track"><div class="prestart-progress-fill"></div></div>
@@ -296,9 +305,13 @@ export class PreStartDirector {
     }
     const guideBtn = this.root.querySelector<HTMLButtonElement>('.prestart-guide-btn')
     if (guideBtn) {
-      guideBtn.textContent = language === 'vi' ? 'ℹ Hướng dẫn' : 'ℹ Guide'
+      guideBtn.textContent = language === 'vi' ? 'Hướng dẫn & Chính sách' : 'Guide & Policy'
       guideBtn.title = language === 'vi' ? 'Xem lại Hướng dẫn sử dụng & Chính sách' : 'Re-read User Guide & Policy'
     }
+    const heroTag = this.root.querySelector<HTMLElement>('.prestart-hero-tag')
+    const heroMeta = this.root.querySelector<HTMLElement>('.prestart-hero-meta')
+    if (heroTag) heroTag.textContent = language === 'vi' ? 'SÂN SA HÌNH CHUẨN QCVN' : 'OFFICIAL QCVN COURSE'
+    if (heroMeta) heroMeta.textContent = language === 'vi' ? '11 Bài Liên Hoàn · Chấm Điểm 100/100' : '11 Stations · 100-Point Scoring'
     this.langButton.textContent = language === 'en' ? 'VI' : 'EN'
     this.skipButton.textContent = t.skipFlyin
     this.timeButtons.get('day')!.textContent = t.timeDay

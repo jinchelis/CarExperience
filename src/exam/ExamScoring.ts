@@ -10,6 +10,7 @@ import {
   projectFourWheels2D,
   S_CURVE_BLOCK,
   sCurveSensorSegments2D,
+  solidYellowDividerSegments2D,
   zTurnSensorSegments2D,
   type BayHelperReading,
   type EmergencySpotId,
@@ -142,6 +143,7 @@ export class ExamScoring {
   private speedZoneEntered = false
   private speedZonePeakKmh = 0
   private overspeedSec = 0
+  private redLightCount = 0
   private readonly redLightCooldown = new Map<string, number>()
 
   // Authentic Vietnam Emergency Stop ("Điểm D — Tình huống khẩn cấp — bật đèn Hazard H") state machine
@@ -298,6 +300,7 @@ export class ExamScoring {
     this.speedZoneEntered = false
     this.speedZonePeakKmh = 0
     this.overspeedSec = 0
+    this.redLightCount = 0
     this.redLightCooldown.clear()
     this.activeEmergencySpotId = this.pickRandomEmergencySpot()
     this.emergencyPhase = 'idle'
@@ -333,22 +336,24 @@ export class ExamScoring {
 
   private deduct(points: number, station: ExamStationId, reasonVi: string, reasonEn: string, immediateFail = false) {
     if (this.status !== 'running') return
-    this.score = Math.max(0, this.score - points)
-    this.deductions.push({ timeSec: this.elapsedSec, points, station, reasonVi, reasonEn })
-    this.lastEventVi = `-${points}đ: ${reasonVi}`
-    this.lastEventEn = `-${points}pts: ${reasonEn}`
+    // Authentic QCVN disqualification: immediate-fail violations drop score straight to 0/100 (truất quyền thi)!
+    const actualDeduct = immediateFail ? this.score : points
+    this.score = immediateFail ? 0 : Math.max(0, this.score - points)
+    this.deductions.push({ timeSec: this.elapsedSec, points: actualDeduct, station, reasonVi, reasonEn })
+    this.lastEventVi = immediateFail ? `LOẠI TRỰC TIẾP (0đ): ${reasonVi}` : `-${points}đ: ${reasonVi}`
+    this.lastEventEn = immediateFail ? `DISQUALIFIED (0 pts): ${reasonEn}` : `-${points}pts: ${reasonEn}`
     if (immediateFail || this.score < PASS_THRESHOLD) {
       this.status = 'failed'
       this.failReasonVi = immediateFail ? reasonVi : `Điểm dưới ${PASS_THRESHOLD}/100 (${reasonVi})`
       this.failReasonEn = immediateFail ? reasonEn : `Score below ${PASS_THRESHOLD}/100 (${reasonEn})`
-      this.voice?.announceDeduction(points, reasonVi, reasonEn)
+      this.voice?.announceDeduction(actualDeduct, reasonVi, reasonEn)
       this.voice?.announceResult(false, this.score)
     } else {
       this.voice?.announceDeduction(points, reasonVi, reasonEn)
     }
   }
 
-  /** Lightweight 2D XZ check whether any of the 4 projected wheels touches a sensor line segment (with cooldown). */
+  /** Lightweight 2D XZ check whether any of the 4 projected wheels touches a sensor line segment (repeats -5 pts every 5s if not fixed!). */
   private checkSensorLines2D(
     key: string,
     station: ExamStationId,
@@ -358,7 +363,7 @@ export class ExamScoring {
     reasonEn: string,
   ) {
     const last = this.sensorCooldown.get(key) ?? -999
-    if (this.elapsedSec - last < 3.5) return
+    if (this.elapsedSec - last < 5.0) return
     for (let w = 0; w < 4; w++) {
       const wx = this.wheels2D[w * 2]!
       const wz = this.wheels2D[w * 2 + 1]!
@@ -508,6 +513,21 @@ export class ExamScoring {
           return
         }
       }
+    }
+
+    // QCVN Solid Yellow Lane Divider / Perimeter Line Sensor (-5 pts on touch, repeats every 5s if not corrected!)
+    this.checkSensorLines2D(
+      'solid-yellow-line',
+      this.currentStation,
+      solidYellowDividerSegments2D,
+      0.14,
+      'Bánh xe cán vạch vàng nét liền phân làn',
+      'Wheel crossed solid yellow divider line',
+    )
+    if (this.status !== 'running') {
+      this.prevX = x
+      this.prevZ = z
+      return
     }
 
     // 0. Official 3 Vietnam Emergency-Stop Spots ("3 Điểm D1–D3 · Tình huống khẩn cấp — Hazard H"):
@@ -665,9 +685,14 @@ export class ExamScoring {
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
           if (overshoot < -0.50) {
+            // Vùng 1 — Dừng chưa tới vạch quy định: chỉ trừ 5 điểm, vẫn được đi tiếp!
             this.deduct(5, 'hill-start', `Dừng ngang dốc chưa tới vạch (${errSign} cm)`, `Stopped too early on hill (${errSign} cm)`)
           } else if (overshoot > 0.50) {
-            this.deduct(5, 'hill-start', `Dừng ngang dốc quá vạch (${errSign} cm)`, `Stopped past hill line (${errSign} cm)`)
+            // Vùng 2 — Dừng vượt quá vạch quy định ngang dốc: LOẠI TRỰC TIẾP (về 0 điểm)!
+            this.deduct(100, 'hill-start', `Dừng ngang dốc quá vạch quy định (${errSign} cm) — Truất quyền thi`, `Stopped past hill stop line (${errSign} cm) — Disqualified`, true)
+            this.prevX = x
+            this.prevZ = z
+            return
           } else {
             this.lastEventVi = `Dừng dốc đẹp (${errSign} cm)! Khởi hành qua dốc trong 30 giây`
             this.lastEventEn = `Clean hill stop (${errSign} cm)! Clear hill within 30s`
@@ -678,12 +703,12 @@ export class ExamScoring {
         this.hillStopHold = 0
       }
 
-      // QCVN Hill Start 30-second limit: if stopped on slope & > 30s without clearing the hill -> immediate FAIL!
+      // QCVN Hill Start 30-second limit: if stopped on slope & > 30s without clearing the hill -> immediate FAIL (0 pts)!
       if (this.hillStopped && z > -7.5) {
         this.hillDepartElapsedSec += activeDt
         this.stationElapsedSec = this.hillDepartElapsedSec
         if (this.hillDepartElapsedSec > 30) {
-          this.deduct(25, 'hill-start', 'Quá 30 giây không khởi hành qua dốc — Thi trượt', 'Exceeded 30s to clear hill — Failed', true)
+          this.deduct(100, 'hill-start', 'Quá 30 giây không khởi hành qua dốc — Truất quyền thi', 'Exceeded 30s to clear hill — Disqualified', true)
           this.prevX = x
           this.prevZ = z
           return
@@ -692,7 +717,11 @@ export class ExamScoring {
 
       if (z <= -7.5 && z > -34) {
         if (!this.hillStopped) {
-          this.deduct(5, 'hill-start', 'Không dừng xe ngang dốc', 'Skipped hill stop')
+          // Chạy lố qua dốc luôn KHÔNG DỪNG -> LOẠI TRỰC TIẾP (về 0 điểm)!
+          this.deduct(100, 'hill-start', 'Không dừng xe ngang dốc — Truất quyền thi', 'Did not stop on hill ramp — Disqualified', true)
+          this.prevX = x
+          this.prevZ = z
+          return
         }
         if (this.status === 'running') {
           this.completeStation('hill-start', 'wheel-track-z', 'Vượt dốc thành công! Tiếp theo: Đôi đũa & Chữ Z', 'Hill cleared! Next: Wheel Track & Z-Turn')
@@ -700,15 +729,24 @@ export class ExamScoring {
       }
     }
 
-    // 4. Bài 4B — Đôi đũa gọn 7.5m & Đường hẹp vuông góc Chữ Z (4.2m curb-to-curb, 3.84m between yellow/black sensor pipes)
+    // 4. Bài 4B — Đôi đũa gọn 7.5m & Đường hẹp vuông góc Chữ Z (4.6m curb-to-curb, 4.24m between yellow/black sensor pipes)
     if (!this.completed.has('wheel-track-z')) {
       if (z > -36.5 && z < -20.0 && x > 22.5 && x < 29.0) {
         this.wheelTrackEntered = true
       }
       if (z > -32.0 && z < -24.5 && x > 23.0 && x < 29.0 && !this.wheelTrackPenalized) {
         // Heading +Z (yaw ≈ 0): local (-0.74, 0, 0) rotated by yaw -> wx = x - 0.74 * cos(yaw)
-        // Strict QCVN Đôi đũa rails at x = 23.74 & 24.36: touching either rail (< 23.68 or > 24.42) deducts -5 pts!
+        // Strict QCVN Đôi đũa rails at x = 23.74 & 24.36:
+        // - Completely missing the wheel-track corridor (< 23.40 or > 24.75) -> DISQUALIFIED (0 pts)!
+        // - Touching/clipping either rail (< 23.68 or > 24.42) -> -5 pts!
         const rightWheelX = x - CAR_HALF_TRACK * Math.cos(yaw)
+        if (rightWheelX < 23.40 || rightWheelX > 24.75) {
+          this.wheelTrackPenalized = true
+          this.deduct(100, 'wheel-track-z', 'Không qua được vệt bánh xe (đi ngoài đôi đũa) — Truất quyền thi', 'Missed wheel-track channel completely — Disqualified', true)
+          this.prevX = x
+          this.prevZ = z
+          return
+        }
         if (rightWheelX < 23.68 || rightWheelX > 24.42) {
           this.wheelTrackPenalized = true
           this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track rails')
@@ -736,7 +774,14 @@ export class ExamScoring {
           : (prevVal > gate.linePos && currVal <= gate.linePos)
         if (crossed) {
           this.redLightCooldown.set(gate.id, this.elapsedSec)
+          this.redLightCount++
           const st: ExamStationId = gate.id === 'stop-parallel-exit' ? 'parallel-parking' : 'intersection'
+          if (this.redLightCount >= 2) {
+            this.deduct(100, st, 'Vượt đèn đỏ liên tiếp — Truất quyền thi', 'Repeated red light violation — Disqualified', true)
+            this.prevX = x
+            this.prevZ = z
+            return
+          }
           this.deduct(10, st, 'Vượt đèn đỏ', 'Ran red traffic light')
         }
       }

@@ -530,6 +530,21 @@ export function isWheelOnGrassIsland2D(wx: number, wz: number, inset = 0.28): bo
 
 export type Segment2D = readonly [number, number, number, number]
 
+/** Solid yellow lane dividers & compound perimeter yellow lines (touching with any wheel deducts -5 pts, repeating every 5s!). */
+export const solidYellowDividerSegments2D: readonly Segment2D[] = [
+  // Double solid yellow divider along West 2-way road (separating Bài 9 outer lane from Bài 7 inner exit lane)
+  [-64.3, -39.5, -64.3, 43.8],
+  // Double solid yellow divider along South 2-way road (separating Bài 7 westbound from Bài 9->10B eastbound)
+  [-64.3, 43.8, 4.2, 43.8],
+  // Continuous solid yellow centerline along Crossroads 5 West arm
+  [-58.5, 2.0, -5.8, 2.0],
+  // Outer compound solid yellow perimeter boundary lines
+  [-75.5, -48.2, 62.5, -48.2],
+  [62.5, -48.2, 62.5, 49.4],
+  [62.5, 49.4, -75.5, 49.4],
+  [-75.5, 49.4, -75.5, -48.2],
+]
+
 /** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for widened Bài 4B Đường hẹp vuông góc (Chữ Z, 4.6m curb-to-curb -> 4.24m clear). */
 export const zTurnSensorSegments2D: readonly Segment2D[] = [
   // Inner/outer 90° Z-alley pipes (inset 0.18m from red-white curbs -> 4.24m clear width)

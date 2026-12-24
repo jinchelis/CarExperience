@@ -595,8 +595,8 @@ export class ExamScoring {
       this.deduct(
         5,
         this.currentStation,
-        'Để xe bị chết máy (đạp côn khi dừng · rà nửa côn 46% lên dốc · bấm E đề lại)',
-        'Engine stalled (press clutch to stop, use 46% half-clutch on hill, press E to restart)',
+        'Để xe bị chết máy (đạp côn khi dừng · rà nửa côn 55% lên dốc · bấm E đề lại)',
+        'Engine stalled (press clutch to stop, use 55% half-clutch on hill, press E to restart)',
       )
       if (this.status !== 'running') {
         this.prevX = x

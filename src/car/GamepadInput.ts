@@ -313,7 +313,7 @@ export class GamepadInput {
       if (s.transmission === 'B2') {
         const stickClutch = shapeTrigger(Math.max(0, pad.axes[3] ?? 0), 0.10, 1.2)
         const btnClutch = pad.buttons[0]?.pressed ? 0.92 : 0
-        const latchClutch = this.halfClutchLatch ? 0.46 : 0
+        const latchClutch = this.halfClutchLatch ? 0.55 : 0
         if (stickClutch > 0.02 || btnClutch > 0 || latchClutch > 0) {
           clutch = Math.max(stickClutch, btnClutch, latchClutch)
         }
@@ -329,10 +329,10 @@ export class GamepadInput {
     if (justPressed(1)) { s.toggleHandbrake(); this.rumble('click') } // B / Circle: Handbrake
     if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
     if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
-    // L3 (button 10): Toggle 46% Half-Clutch ("Nửa côn") — jumps past free-play to 34% then glides smoothly to 46%!
+    // L3 (button 10): Toggle 55% Half-Clutch ("Nửa côn") — jumps past free-play to 36% then glides smoothly to 55%!
     if (justPressed(10) && s.transmission === 'B2') {
       this.halfClutchLatch = !this.halfClutchLatch
-      if (this.halfClutchLatch && s.clutch < 0.34) s.clutch = 0.34
+      if (this.halfClutchLatch && s.clutch < 0.36) s.clutch = 0.36
       this.rumble('click')
     }
     if (justPressed(11)) {                             // R3: Fast Smooth Straighten back to 0° (Toyota Vios center)

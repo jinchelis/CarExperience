@@ -21,7 +21,7 @@
 - **Tình huống khẩn cấp (3 Điểm D1–D3):** Kích hoạt ngẫu nhiên tối đa 1 lần/lượt thi, đèn chữ **D** nháy đỏ cảnh báo sớm trong cụm đồng hồ, phanh dừng + bật Hazard (`H`) chờ 10s tới tiếng *"Tút!"* rồi tắt Hazard đi tiếp.
 - **Hộp số & vật lý lái chân thực (Rapier3D 60Hz):**
   - **Hạng B1 (Số tự động `P / R / N / D`):** Tự bò chậm ~3.8 km/h để canh điểm, chân ga lũy tiến mượt.
-  - **Hạng B (Số sàn `R / N / 1 / 2` + Chân côn):** Đạp côn `≥ 78%` cắt hoàn toàn không bò, rà tới điểm **Nửa côn (`46%`)** rồi nhả phanh tay xe tự bò vượt dốc Đề-pa `12%` không cần đệm ga, Số `1` khỏe leo dốc (giới hạn ~19.5 km/h), Số `2` kéo Bài 9 lên `32 km/h`.
+  - **Hạng B (Số sàn `R / N / 1 / 2` + Chân côn):** Đạp côn `≥ 78%` cắt hoàn toàn không bò, rà tới điểm **Nửa côn (`55%`)** rồi nhả phanh tay xe tự bò vượt dốc Đề-pa `12%` không cần đệm ga, Số `1` khỏe leo dốc (giới hạn ~19.5 km/h), Số `2` kéo Bài 9 lên `32 km/h`.
   - **Luật quá tốc độ QCVN:** Chạy `> 24 km/h` ngoài Bài 9 trừ `1đ` mỗi `3s` liên tục (dưới `80đ` báo trượt).
 - **Chế độ Mô Phỏng (Auto-Demo 11/11):** Xe tự lái hoàn chỉnh toàn bộ 11 bài đạt **100/100**, có dừng hẳn đánh lái chuẩn điểm canh, nhường xe khác theo luật giao thông, và hỗ trợ học viên bấm **Tiếp MP / Dừng MP** bất kỳ lúc nào.
 - **Gương chiếu hậu 3D thời gian thực & Cụp gương lùi:** Luôn duy trì gương chiếu hậu hai bên ở mọi mức đồ họa để học viên quan sát vệt bánh xe và góc chuồng.
@@ -44,7 +44,7 @@
 | `Space` | Kéo / Hạ phanh tay |
 | `Q` / `R` / `H` | Xi-nhan trái / Xi-nhan phải / Đèn khẩn cấp (Hazard) |
 | `↑` / `↓` (hoặc `1` / `2` ở Số sàn) | Chuyển số (`P/R/N/D` ở B1 · `R/N/1/2` ở Số sàn B) |
-| `Shift trái` / `Ctrl trái` | Đạp côn hết / Đỡ nửa côn `46%` (khi chọn Số sàn B) |
+| `Shift trái` / `Ctrl` | Đạp côn hết / Bật-tắt Nửa côn `55%` (khi chọn Số sàn B) |
 | `Z` / `V` (giữ) | Liếc ngang 90° cột B trái / gương phải để canh điểm |
 | `C` | Đổi góc nhìn (`Sau xe` / `Khoang lái` / `Toàn cảnh`) |
 | `L` / `E` | Bật/tắt đèn pha / Khởi động-tắt máy |

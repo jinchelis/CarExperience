@@ -1049,14 +1049,15 @@ export class ExamGrounds {
     // Painted white LEFT-TURN ground arrow + yellow curved left-turn dashed guide inside the intersection!
     this.addGroundLetter('↰', -11.5, 4.2, 3.0, Math.PI / 2)
     this.addRoadStencil('XI-NHAN TRÁI', -17.5, 4.2, 5.0, 1.5, Math.PI / 2)
+    // Smooth 90° yellow dashed left-turn arc tangentially connecting West yellow divider (-4.0, +2.0) -> North yellow divider (0.0, -2.0)!
+    // Keeps left-turning cars cleanly on the outside (r ~ 5.3m) without ever cutting into oncoming lanes.
     for (let s = 0; s < 5; s++) {
-      const a0 = (s / 5) * (Math.PI / 2)
-      const a1 = ((s + 0.55) / 5) * (Math.PI / 2)
-      const r = 6.2
-      // Arc centered at (-4.0, -2.0) sweeping from (-4.0, +4.2) to (+2.2, -2.0)
+      const a0 = ((s + 0.15) / 5) * (Math.PI / 2)
+      const a1 = ((s + 0.72) / 5) * (Math.PI / 2)
+      const r = 4.0
       const x0 = -4.0 + Math.sin(a0) * r, z0 = -2.0 + Math.cos(a0) * r
       const x1 = -4.0 + Math.sin(a1) * r, z1 = -2.0 + Math.cos(a1) * r
-      this.addLine(x0, z0, x1, z1, 0.14, this.materials.yellow, 0.017)
+      this.addLine(x0, z0, x1, z1, 0.16, this.materials.yellow, 0.017)
     }
 
     // South approach (Northbound, east lane x ∈ [0, +3.8], stop bar at z = +7.8)

@@ -1823,16 +1823,20 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   font-size: 12px;
   font-weight: 800;
   color: #fff;
-  background: #e11d24;
-  box-shadow: 0 0 12px rgba(225, 29, 36, 0.78);
-  animation: emergencyPulse 0.36s ease-in-out infinite alternate;
+  background: #ff1e27;
+  box-shadow: 0 0 14px rgba(255, 30, 39, 0.88);
+  animation: emergencyBlinkRed 0.42s steps(2, start) infinite;
 }
 .hud-d-lamp[data-mode="warn"] {
-  background: #d97706;
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.72);
-  animation-duration: 0.55s;
+  background: #ff1e27;
+  box-shadow: 0 0 12px rgba(255, 30, 39, 0.82);
+  animation: emergencyBlinkRed 0.56s steps(2, start) infinite;
 }
 .hud-d-lamp[hidden] { display: none; }
+@keyframes emergencyBlinkRed {
+  0% { opacity: 1; background: #ff1e27; box-shadow: 0 0 14px rgba(255, 30, 39, 0.92); }
+  100% { opacity: 0.16; background: #7f1015; box-shadow: none; }
+}
 .exam-score-timer {
   font-family: var(--font-mono);
   font-size: 10px;

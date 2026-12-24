@@ -625,49 +625,47 @@ export class ExamGrounds {
     // Concrete wheel-track strip on right half of Đôi đũa (just like real exam video!) + asphalt Z-corridor
     this.addConcretePad(24.25, -28.6, 1.7, 17.5) // Right-wheel concrete strip: x ∈ [23.4, 25.1], z ∈ [-37.35, -19.85]
 
-    // Continuous red-white curbs framing flared Đôi đũa mouth (z = -39.5 -> -37.8) & crisp 4.2m Chữ Z (90° Left -> short leg -> 90° Right!)
-    // Flared entry corners match the TikTok reference so swinging in at vai ngang vạch trắng NEVER clips the mouth curbs!
-    this.addRedWhiteCurb(22.75, -39.5, 23.4, -37.8)
-    this.addRedWhiteCurb(28.05, -39.5, 27.4, -37.8)
-    this.addRedWhiteCurb(23.4, -37.8, 23.4, -16.7)
-    this.addRedWhiteCurb(27.4, -37.8, 27.4, -20.9)
-    this.addRedWhiteCurb(27.4, -20.9, 38.2, -20.9)
-    this.addRedWhiteCurb(23.4, -16.7, 34.0, -16.7)
-    this.addRedWhiteCurb(38.2, -20.9, 38.2, 2.8)
-    this.addRedWhiteCurb(34.0, -16.7, 34.0, -2.4)
-    this.addRedWhiteCurb(34.0, -2.4, 14.0, -2.4)
-    this.addRedWhiteCurb(38.2, 2.8, 22.0, 2.8)
+    // Continuous red-white curbs framing widened 4.6m Đôi đũa mouth & 4.6m Chữ Z (90° Left -> short leg -> 90° Right!)
+    this.addRedWhiteCurb(22.55, -39.5, 23.2, -37.8)
+    this.addRedWhiteCurb(28.45, -39.5, 27.8, -37.8)
+    this.addRedWhiteCurb(23.2, -37.8, 23.2, -16.5)
+    this.addRedWhiteCurb(27.8, -37.8, 27.8, -21.1)
+    this.addRedWhiteCurb(27.8, -21.1, 38.4, -21.1)
+    this.addRedWhiteCurb(23.2, -16.5, 33.8, -16.5)
+    this.addRedWhiteCurb(38.4, -21.1, 38.4, 2.8)
+    this.addRedWhiteCurb(33.8, -16.5, 33.8, -2.4)
+    this.addRedWhiteCurb(33.8, -2.4, 14.0, -2.4)
+    this.addRedWhiteCurb(38.4, 2.8, 22.0, 2.8)
 
-    // Exact Rapier-calibrated 1-shot WHITE shoulder turn-in line at x = 27.50 + crisp red-white reference pole (TikTok reference!):
-    // Drive straight West after Bài 3 -> shoulder hits white line & left pole (27.50) -> FULL LEFT (A) creeping slowly -> lands DEAD-CENTER at rightWheelX = 24.05 inside Đôi đũa!
+    // Exact Rapier-calibrated 1-shot WHITE shoulder turn-in line at x = 27.50 + crisp red-white reference pole:
     this.addLine(27.50, -47.6, 27.50, -40.1, 0.24, this.materials.white, 0.020)
     this.addPole(27.50, 0, -39.7, 1.45, true)
     this.addBox([27.50, 0.09, -39.9], [0.36, 0.18, 0.36], this.materials.curbBlack)
 
-    // Crisp yellow entry threshold line right before the 7.5m Đôi đũa rails (matching TikTok photo!)
-    this.addBox([25.4, 0.019, -32.2], [3.8, 0.014, 0.22], this.materials.yellow)
-    // Authentic compact 7.5m "Đôi đũa" channel hugging right curb (x = 23.4): bright yellow twin rails at x = 23.82 & 24.28, z ∈ [-32.0, -24.5]!
-    this.addBox([23.82, 0.024, -28.25], [0.09, 0.036, 7.5], this.materials.sensorBlack)
-    this.addBox([24.28, 0.024, -28.25], [0.09, 0.036, 7.5], this.materials.sensorBlack)
-    this.addLine(23.82, -32.0, 23.82, -24.5, 0.07, this.materials.yellow, 0.024)
-    this.addLine(24.28, -32.0, 24.28, -24.5, 0.07, this.materials.yellow, 0.024)
+    // Crisp yellow entry threshold line right before the 7.5m Đôi đũa rails
+    this.addBox([25.5, 0.019, -32.2], [4.4, 0.014, 0.22], this.materials.yellow)
+    // Widened comfortable 0.62m "Đôi đũa" channel (center x = 24.05, rails x = 23.74 & 24.36, z ∈ [-32.0, -24.5])!
+    this.addBox([23.74, 0.024, -28.25], [0.09, 0.036, 7.5], this.materials.sensorBlack)
+    this.addBox([24.36, 0.024, -28.25], [0.09, 0.036, 7.5], this.materials.sensorBlack)
+    this.addLine(23.74, -32.0, 23.74, -24.5, 0.07, this.materials.yellow, 0.024)
+    this.addLine(24.36, -32.0, 24.36, -24.5, 0.07, this.materials.yellow, 0.024)
 
-    // Yellow dashed entry & exit threshold lines framing Đường hẹp vuông góc (Chữ Z), matching the exam video!
-    for (let x = 23.8; x <= 27.0; x += 0.85) {
-      this.addLine(x, -22.2, Math.min(27.2, x + 0.48), -22.2, 0.16, this.materials.yellow, 0.022)
+    // Yellow dashed entry & exit threshold lines framing Đường hẹp vuông góc (Chữ Z)
+    for (let x = 23.6; x <= 27.4; x += 0.85) {
+      this.addLine(x, -22.2, Math.min(27.6, x + 0.48), -22.2, 0.16, this.materials.yellow, 0.022)
     }
-    for (let x = 34.4; x <= 37.8; x += 0.85) {
-      this.addLine(x, -6.0, Math.min(38.0, x + 0.48), -6.0, 0.16, this.materials.yellow, 0.022)
+    for (let x = 34.2; x <= 38.0; x += 0.85) {
+      this.addLine(x, -6.0, Math.min(38.2, x + 0.48), -6.0, 0.16, this.materials.yellow, 0.022)
     }
 
-    // Crisp bright yellow inner edge lines + black rubber pneumatic sensor pipes ("ống su đen") hugging ALL walls of Bài 4B Chữ Z!
+    // Crisp bright yellow inner edge lines + black rubber pneumatic sensor pipes ("ống su đen") hugging ALL walls of widened Bài 4B Chữ Z!
     const zPipes: readonly [number, number, number, number][] = [
-      [27.22, -39.5, 27.22, -20.72],
-      [27.22, -20.72, 38.02, -20.72],
-      [38.02, -20.72, 38.02, -6.0],
-      [23.58, -22.2, 23.58, -16.88],
-      [23.58, -16.88, 34.18, -16.88],
-      [34.18, -16.88, 34.18, -6.0],
+      [27.62, -39.5, 27.62, -20.92],
+      [27.62, -20.92, 38.22, -20.92],
+      [38.22, -20.92, 38.22, -6.0],
+      [23.38, -22.2, 23.38, -16.68],
+      [23.38, -16.68, 33.98, -16.68],
+      [33.98, -16.68, 33.98, -6.0],
     ]
     for (const [x1, z1, x2, z2] of zPipes) {
       this.addLine(x1, z1, x2, z2, 0.12, this.materials.yellow, 0.020)
@@ -681,14 +679,14 @@ export class ExamGrounds {
     }
 
     // Exact Corolla driver-eye sightline when heading South (+Z, yaw = 0):
-    // Right wheel at x = 24.05 -> car center x = 24.79 -> driver eye (+0.345 local X) at x = 25.135 on opposite curb z = -16.7!
+    // Right wheel at x = 24.05 -> car center x = 24.79 -> driver eye (+0.345 local X) at x = 25.135 on opposite curb z = -16.5!
     const eyeTargetX = 25.135
-    this.addBox([eyeTargetX, 0.24, -16.82], [0.16, 0.42, 0.16], this.materials.white)
-    this.addPole(eyeTargetX, 0, -16.62, 1.35, true)
+    this.addBox([eyeTargetX, 0.24, -16.62], [0.16, 0.42, 0.16], this.materials.white)
+    this.addPole(eyeTargetX, 0, -16.42, 1.35, true)
     this.addBox([eyeTargetX, 0.022, -34.0], [0.12, 0.014, 0.42], this.materials.white)
 
-    this.addPole(27.4, 0, -20.9, 1.15, true)
-    this.addPole(34.0, 0, -16.7, 1.15, true)
+    this.addPole(27.8, 0, -21.1, 1.15, true)
+    this.addPole(33.8, 0, -16.5, 1.15, true)
     this.makeSignBoard('BÀI 4B · HẠNG B', 'ĐÔI ĐŨA & VUÔNG GÓC (CHỮ Z)', '#1652a8', '#ffffff', 2.8, 1.0, [22.2, 2.2, -35.5], 0)
   }
 
@@ -701,7 +699,7 @@ export class ExamGrounds {
    */
   private buildSCurve() {
     const { left: left2D, right: right2D } = buildSCurveEdges(S_CURVE_HALF_WIDTH)
-    const { left: innerLeft2D, right: innerRight2D } = buildSCurveEdges(2.08)
+    const { left: innerLeft2D, right: innerRight2D } = buildSCurveEdges(2.32)
     const count = sCurveControlPoints.length
     const steps = count - 1
 
@@ -855,10 +853,10 @@ export class ExamGrounds {
       this.addBox([xEast - 0.02, 0.28, bayCenterZ - 3.4], [0.16, 0.45, 0.22], this.materials.white)
     }
 
-    // Court 1 (West — deeper throat, opens South z=38.6, Bay 1 on West wall at cz=26.0)
-    buildVerticalCourt(-38.0, -31.2, 38.6, 19.8, 31.6, 26.0, 1.175, 26.15)
-    // Court 2 (East — staggered slightly South, opens South z=38.6, Bay 2 on West wall at cz=29.6)
-    buildVerticalCourt(-18.5, -11.7, 38.6, 23.4, 35.2, 29.6, 1.175, 29.75)
+    // Court 1 (West — widened 2.65m bay mouth so learners & Auto-Demo never graze bay rails!)
+    buildVerticalCourt(-38.0, -31.2, 38.6, 19.8, 31.6, 26.0, 1.325, 26.15)
+    // Court 2 (East — widened 2.65m bay mouth)
+    buildVerticalCourt(-18.5, -11.7, 38.6, 23.4, 35.2, 29.6, 1.325, 29.75)
 
     for (const bay of examParkingBays) {
       const cos = Math.cos(bay.yaw), sin = Math.sin(bay.yaw)
@@ -920,8 +918,9 @@ export class ExamGrounds {
         const mFront = toWorld(mouthX, hd), mRear = toWorld(mouthX, -hd)
         this.addLine(bRear[0], bRear[1], bFront[0], bFront[1], 0.16, this.materials.yellow, 0.019)
         this.addLine(mRear[0], mRear[1], mFront[0], mFront[1], 0.13, this.materials.yellow, 0.019)
-        // Authentic QCVN yellow REAR WHEEL ACCEPTANCE SENSOR LINES inside parallel bay (matching Bài 7B!)
-        for (const sensorZ of [-1.25, -1.75]) {
+        // Authentic QCVN yellow REAR WHEEL ACCEPTANCE SENSOR LINES lowered deep toward the rear of the parallel bay
+        // so learners must straighten inside the bay and back a clear distance across them before hearing "Bính boong!"
+        for (const sensorZ of [-2.05, -2.45]) {
           const sl = toWorld(hw - 0.08, sensorZ)
           const sr = toWorld(-hw + 0.08, sensorZ)
           this.addLine(sl[0], sl[1], sr[0], sr[1], 0.16, this.materials.yellow, 0.022)

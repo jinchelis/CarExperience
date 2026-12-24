@@ -426,6 +426,13 @@ export class Experience {
       switchExperienceMode: () => this.navigateToMode('scenic'),
     })
 
+    // On Ultra-Low (driving-school iGPU PCs): automatically disable the 3 heavy NPC cars on startup
+    // to free ~60% GPU vertex load while preserving 100% of mirrors, bay lines, poles & signs!
+    if (this.graphics.preset === 'ultra-low') {
+      this.examTraffic.setEnabled(false)
+      this.trainingPanel.setTrafficEnabled(false)
+    }
+
     this.overlay.ready(size, summary.nodeCount, summary.meshCount)
     console.info('Corolla E180 Exam Mode ready (X/Y/Z):', size.toArray())
   }
@@ -572,7 +579,13 @@ export class Experience {
     this.studio.applyGraphicsProfile(this.graphics)
     this.examGrounds?.applyGraphicsProfile(this.graphics)
     this.practiceRig?.applyGraphicsProfile(this.graphics)
-    this.examTraffic?.setShadowsEnabled(this.graphics.shadows)
+    if (this.examTraffic) {
+      this.examTraffic.setShadowsEnabled(this.graphics.shadows)
+      if (this.graphics.preset === 'ultra-low') {
+        this.examTraffic.setEnabled(false)
+        this.trainingPanel?.setTrafficEnabled(false)
+      }
+    }
     this.resize()
   }
 
@@ -935,10 +948,12 @@ export class Experience {
     this.previousTime = time
 
     if (this.physics) {
-      // Calm ~15 km/h limit for manual practice (~24 km/h brisk straights in Auto Demo); auto-lifts to 32 km/h in Bài 9!
+      // Manual driving uses full 32 km/h ceiling so progressive pedal pressure controls speed naturally
+      // (25-30% -> 12-15 km/h, 70-75% -> 22-23 km/h, 100% -> ~29 km/h triggering >24 km/h rule outside Bài 9!);
+      // Auto-Demo stays under 22.5 km/h on normal straights and lifts to 32 km/h in Bài 9!
       if (this.mode === 'exam' && this.inSpeedZone) {
         const p = this.studio.vehicle.position
-        const baseLimit = this.examDemo?.active ? 24 : 15
+        const baseLimit = this.examDemo?.active ? 22.5 : 32
         this.carState.speedLimitKmh = this.inSpeedZone(p.x, p.z) ? 32 : baseLimit
       }
       const beforeStep = this.mode === 'exam'
@@ -1061,11 +1076,11 @@ export class Experience {
           if (minEdge < 0) this.gamepadInput.rumble('curb', 0.85)
           else if (minEdge <= 12) this.gamepadInput.rumble('warn', 1 - minEdge / 12)
         }
-        // Bài 4B Đôi đũa sensor rails (z ∈ [-32.2, -24.3], right tire inside x ∈ [23.82, 24.28])
+        // Widened Bài 4B Đôi đũa sensor rails (z ∈ [-32.2, -24.3], right tire inside x ∈ [23.74, 24.36])
         const p = this.studio.vehicle.position
-        if (moving && p.x > 23.0 && p.x < 26.5 && p.z > -32.2 && p.z < -24.3) {
+        if (moving && p.x > 22.8 && p.x < 26.8 && p.z > -32.2 && p.z < -24.3) {
           const rightTireX = p.x - 0.74
-          const distRail = Math.min(rightTireX - 23.82, 24.28 - rightTireX)
+          const distRail = Math.min(rightTireX - 23.74, 24.36 - rightTireX)
           if (distRail < 0) this.gamepadInput.rumble('curb', 0.85)
           else if (distRail < 0.06) this.gamepadInput.rumble('warn', 1 - distRail / 0.06)
         }

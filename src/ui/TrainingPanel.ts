@@ -56,7 +56,7 @@ const labels = {
     bayBack: 'Sau',
     bayAngle: 'Lệch',
     tipTitle: 'Điểm canh',
-    b1Hint: 'B1 · Tự bò 4–6 km/h',
+    b1Hint: 'B1 · Tự bò 3.5–4 km/h',
     b2Hint: 'B2 · Đỡ côn + Phanh tay',
     examStart: 'Thi Thật',
     examRetry: 'Thi Lại',
@@ -76,7 +76,7 @@ const labels = {
     statusWaiting: 'CHỜ XE · DỪNG GIỜ',
     emAlarm: '⚠️ TÌNH HUỐNG KHẨN CẤP! DỪNG XE & BẬT HAZARD (H)',
     emHold: '⚠️ ĐANG DỪNG KHẨN CẤP · GIỮ HAZARD CHỜ TIẾNG TÚT',
-    emClear: '✅ TÚT! TẮT HAZARD (H) TRONG 5S RỒI ĐI TIẾP',
+    emClear: '✅ TÚT! TẮT HAZARD (H) RỒI ĐI TIẾP',
     emBtnOn: 'Bật Hazard (H)',
     emBtnOff: 'Tắt Hazard (H)',
   },
@@ -125,7 +125,7 @@ const labels = {
     statusWaiting: 'QUEUED · CLOCK PAUSED',
     emAlarm: '⚠️ EMERGENCY STOP! BRAKE & PRESS HAZARD (H)',
     emHold: '⚠️ HOLDING EMERGENCY STOP · WAIT FOR CLEAR BEEP',
-    emClear: '✅ CLEAR BEEP! TURN OFF HAZARD (H) WITHIN 5S',
+    emClear: '✅ CLEAR BEEP! TURN OFF HAZARD (H) & PROCEED',
     emBtnOn: 'Hazard ON (H)',
     emBtnOff: 'Hazard OFF (H)',
   },
@@ -701,18 +701,21 @@ export class TrainingPanel {
   }
 
   /**
-   * True progressive analog touch/mouse pedals ("giữ dưới/giữa/trên & kéo lên xuống điều tiết lực ga/phanh"):
-   * - Bottom edge: ~12% (gentle creep / feathering brake)
-   * - Center: ~62% (balanced driving)
-   * - Top edge / dragged up: 100% (full throttle / hard braking)
-   * Sliding your finger up or down continuously modulates pedal pressure in real time!
+   * Calibrated progressive analog touch/mouse pedals ("bấm giữa ~28% chạy 12-15 km/h · kéo lên 70-75% chạy 22-23 km/h"):
+   * - Bottom edge: 10% (gentle feathering)
+   * - Natural center press (50% height): 28% (~13.3 km/h steady cruising, right in the 12-15 km/h sweet spot!)
+   * - Upper press (~80% height): ~72% (~23 km/h for Bài 9 Speed Change!)
+   * - Top edge: 100% (~29 km/h full throttle / hard emergency braking)
    */
   private bindVirtualPedals() {
     const sync = () => this.actions.setVirtualPedals(this.gasLevel, this.brakeLevel)
     const levelFromPointer = (btn: HTMLButtonElement, clientY: number) => {
       const rect = btn.getBoundingClientRect()
       const raw = Math.max(0, Math.min(1, (rect.bottom - clientY) / Math.max(1, rect.height)))
-      return Math.max(0.12, Math.min(1, 0.12 + 0.88 * Math.min(1, raw / 0.88)))
+      const curved = raw <= 0.5
+        ? 0.10 + (raw / 0.5) * 0.18
+        : 0.28 + ((raw - 0.5) / 0.5) * 0.72
+      return Math.max(0.10, Math.min(1, curved))
     }
     const hook = (btn: HTMLButtonElement, kind: 'gas' | 'brake') => {
       const setLevel = (level: number) => {
@@ -751,6 +754,11 @@ export class TrainingPanel {
   setSeatAdjustOpen(open: boolean) {
     this.seatBtn.setAttribute('aria-pressed', String(open))
     this.seatPopover.hidden = !open
+  }
+
+  setTrafficEnabled(enabled: boolean) {
+    this.trafficEnabled = enabled
+    this.trafficBtn.setAttribute('aria-pressed', String(enabled))
   }
 
   setVisible(visible: boolean) {
@@ -874,16 +882,15 @@ export class TrainingPanel {
         t.statusIdle
       if (this.scoreBadge.textContent !== badgeText) this.scoreBadge.textContent = badgeText
 
-      // Live Emergency Hazard Alert Banner ("Tình huống nguy hiểm!")
+      // Live Emergency Hazard Alert Banner ("Tình huống nguy hiểm!" — surprise, NO countdown seconds shown!)
       const emPhase = exam.emergencyPhase
       if (exam.status === 'running' && (emPhase === 'alarm' || emPhase === 'holding' || emPhase === 'cleared')) {
         this.emergencyBanner.hidden = false
         this.emergencyBanner.dataset.phase = emPhase
-        const sec = exam.emergencyCountdown.toFixed(1)
         const msg =
-          emPhase === 'alarm' ? `${t.emAlarm} (${sec}s)` :
-          emPhase === 'holding' ? `${t.emHold} (${sec}s)` :
-          `${t.emClear} (${sec}s)`
+          emPhase === 'alarm' ? t.emAlarm :
+          emPhase === 'holding' ? t.emHold :
+          t.emClear
         if (this.emergencyText.textContent !== msg) this.emergencyText.textContent = msg
         const btnLabel = state.hazardLights ? t.emBtnOff : t.emBtnOn
         if (this.emergencyBtn.textContent !== btnLabel) this.emergencyBtn.textContent = btnLabel

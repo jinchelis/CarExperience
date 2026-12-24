@@ -186,31 +186,46 @@ export class VehiclePhysics {
     const speedLimit = s.gear === 'R' ? maxReverse : maxForward
     const signedSpeed = s.speed * dirSign
 
-    // Compute propulsion force: Creep + Throttle (handles 10% Đề-pa hill cleanly while staying calm on flat!)
+    // Compute propulsion force: Creep + Progressive Throttle (0%=3.85 km/h, 25-30%=12-15 km/h, 70-75%=22-23.6 km/h, 100%=29 km/h!)
     let engineForce = 0
     if (canPropel) {
-      // Target creep speed: B1 creeps calmly at ~3.8 km/h straight (3.4–3.6 km/h in turns) so learners can feather throttle smoothly!
+      // Target creep speed: B1 creeps calmly at ~3.85 km/h straight (3.3–3.6 km/h in turns) so learners can feather throttle smoothly!
       // B2 creeps proportionally to clutch bite engagement (allowing smooth 2–4 km/h half-clutch control!).
       const steerDamp = 1 - 0.14 * Math.min(1, Math.abs(this.steering))
       const baseCreepSpeed = s.gear === 'R' ? 0.88 : 1.07 * steerDamp
       const targetCreep = baseCreepSpeed * (s.transmission === 'B1' ? 1 : Math.min(1, clutchEngage * 1.15))
       const brakeAtten = Math.max(0, 1 - s.brake * 1.6)
 
-      // Smooth proportional controller for creep (strong low-speed torque for 12% Đề-pa hill without surging on flat!)
-      const creepError = Math.max(0, targetCreep - signedSpeed)
-      const creepForce = Math.min(c.engineForce * 0.88, creepError * c.engineForce * 1.45) * brakeAtten * clutchEngage
-
-      // Driver throttle force on top of creep: smooth (0.62) in normal stations (climbs 12% hill cleanly!), brisk (0.95) in Bài 9!
-      const throttleScale = Math.max(0, 1 - Math.max(0, signedSpeed) / speedLimit)
-      const throttleGain = s.speedLimitKmh > 20 ? 0.95 : 0.62
-      const throttleForce = rawThrottle * c.engineForce * throttleGain * throttleScale * clutchEngage
-
-      engineForce = (creepForce + throttleForce) * dirSign
-      // Gentle natural cornering scrub / engine braking when off-throttle above creep target (4-5 km/h in turns!)
-      if (rawThrottle < 0.02 && signedSpeed > targetCreep + 0.06 && Math.abs(this.steering) > 0.15) {
-        engineForce = -Math.min(320, (signedSpeed - targetCreep) * 520) * dirSign
+      if (rawThrottle > 0.02) {
+        // Natural progressive throttle-to-speed map:
+        // - Middle pedal hold (25-30%): 12-15 km/h steady cruising
+        // - Speed-change press (70-75%): 22-23.6 km/h (clears >20 km/h easily!)
+        // - Full floor (100%): ~29 km/h (exceeds 24 km/h limit if held >3s outside Bài 9!)
+        const throttleTargetKmh = s.gear === 'R'
+          ? 3.2 + rawThrottle * 4.0
+          : (rawThrottle <= 0.30
+            ? 3.85 + (rawThrottle / 0.30) * 10.15
+            : 14.0 + ((rawThrottle - 0.30) / 0.70) * 15.0)
+        const desiredSpeed = Math.min(speedLimit, (throttleTargetKmh / 3.6) * (s.transmission === 'B1' ? 1 : Math.min(1, clutchEngage * 1.15)))
+        const speedErr = desiredSpeed - signedSpeed
+        if (speedErr > 0) {
+          // Strong low-end torque climbs 12% Đề-pa hill cleanly from dead stop while settling accurately at desiredSpeed on flat!
+          const maxTorque = c.engineForce * (rawThrottle > 0.55 ? 0.96 : 0.82)
+          engineForce = Math.min(maxTorque, speedErr * c.engineForce * 1.55) * brakeAtten * clutchEngage * dirSign
+        } else if (speedErr < -0.18) {
+          // Gentle natural engine braking when easing off throttle from high speed to cruise
+          engineForce = -Math.min(360, (-speedErr) * 420) * dirSign
+        }
+      } else {
+        // Smooth proportional controller for B1/B2 off-throttle creep
+        const creepError = Math.max(0, targetCreep - signedSpeed)
+        const creepForce = Math.min(c.engineForce * 0.88, creepError * c.engineForce * 1.45) * brakeAtten * clutchEngage
+        engineForce = creepForce * dirSign
+        if (signedSpeed > targetCreep + 0.06 && Math.abs(this.steering) > 0.15) {
+          engineForce = -Math.min(320, (signedSpeed - targetCreep) * 520) * dirSign
+        }
       }
-      // Gentle engine braking if exceeding speed limit
+      // Gentle engine braking if exceeding hard speed limit
       if (signedSpeed > speedLimit + 0.12) engineForce = -480 * dirSign
     }
 

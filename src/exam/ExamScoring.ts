@@ -140,6 +140,7 @@ export class ExamScoring {
   private railStopHold = 0
   private speedZoneEntered = false
   private speedZonePeakKmh = 0
+  private overspeedSec = 0
   private readonly redLightCooldown = new Map<string, number>()
 
   // Authentic Vietnam Emergency Stop ("Điểm D — Tình huống khẩn cấp — bật đèn Hazard H") state machine
@@ -232,6 +233,7 @@ export class ExamScoring {
     this.railStopHold = 0
     this.speedZoneEntered = false
     this.speedZonePeakKmh = 0
+    this.overspeedSec = 0
     // Pick an upcoming D emergency spot (D1..D3) that still lies ahead of the selected station!
     const upcomingSpots: EmergencySpotId[] = []
     if (idx <= STATION_ORDER.indexOf('intersection')) upcomingSpots.push('D1')
@@ -293,6 +295,7 @@ export class ExamScoring {
     this.railStopHold = 0
     this.speedZoneEntered = false
     this.speedZonePeakKmh = 0
+    this.overspeedSec = 0
     this.redLightCooldown.clear()
     this.activeEmergencySpotId = this.pickRandomEmergencySpot()
     this.emergencyPhase = 'idle'
@@ -506,21 +509,21 @@ export class ExamScoring {
     }
 
     // 0. Official 3 Vietnam Emergency-Stop Spots ("3 Điểm D1–D3 · Tình huống khẩn cấp — Hazard H"):
-    // Randomly fires AT MOST ONCE per exam run at the chosen spot (D1, D2, or D3); later D spots never fire again!
+    // Randomly fires AT MOST ONCE per exam run; red D lamp pre-blinks ~7s ahead (<=26m), NO countdown seconds shown!
     this.emergencyWarn = false
     if (this.emergencyPhase === 'idle') {
       const spot = examEmergencySpots.find(s => s.id === this.activeEmergencySpotId)
       if (spot && this.completed.has(spot.requires)) {
         const distToSpot = Math.hypot(x - spot.x, z - spot.z)
-        if (distToSpot <= 18.0) {
+        if (distToSpot <= 26.0) {
           this.emergencyWarn = true
         }
         if (x >= spot.minX && x <= spot.maxX && z >= spot.minZ && z <= spot.maxZ) {
           this.emergencyPhase = 'alarm'
           this.emergencyTimer = 0
           this.emergencyWarn = false
-          this.lastEventVi = `⚠️ TÌNH HUỐNG KHẨN CẤP (${spot.id})! Dừng xe & bật Hazard (H) trong 5 giây!`
-          this.lastEventEn = `⚠️ EMERGENCY (${spot.id})! Stop & activate Hazards (H) within 5s!`
+          this.lastEventVi = `⚠️ TÌNH HUỐNG KHẨN CẤP! Dừng xe & bật đèn Hazard (H)!`
+          this.lastEventEn = `⚠️ EMERGENCY STOP! Brake & activate Hazards (H)!`
           this.voice?.playEmergencySiren?.()
         }
       }
@@ -529,11 +532,11 @@ export class ExamScoring {
       if (absSpeed < 0.25 && state.hazardLights) {
         this.emergencyPhase = 'holding'
         this.emergencyTimer = 0
-        this.lastEventVi = 'Đã dừng khẩn cấp & bật Hazard! Giữ nguyên 10 giây chờ tiếng "Tút!"...'
-        this.lastEventEn = 'Emergency stop active! Hold Hazards 10s until clear beep...'
+        this.lastEventVi = 'Đã dừng khẩn cấp & bật Hazard! Giữ nguyên chờ tiếng "Tút!"...'
+        this.lastEventEn = 'Emergency stop active! Hold Hazards until clear beep...'
       } else if (this.emergencyTimer >= 5.0) {
         this.emergencyPhase = 'done'
-        this.deduct(10, this.currentStation, 'Không dừng khẩn cấp / không bật đèn Hazard (H) kịp thời', 'Failed emergency stop / hazard lights within 5s')
+        this.deduct(10, this.currentStation, 'Không dừng khẩn cấp / không bật đèn Hazard (H) kịp thời', 'Failed emergency stop / hazard lights in time')
       }
     } else if (this.emergencyPhase === 'holding') {
       this.emergencyTimer += dt
@@ -543,21 +546,39 @@ export class ExamScoring {
       } else if (this.emergencyTimer >= 10.0) {
         this.emergencyPhase = 'cleared'
         this.emergencyTimer = 0
-        this.lastEventVi = 'TÚT! Hết khẩn cấp — Tắt đèn Hazard (H) trong 5 giây rồi đi tiếp!'
-        this.lastEventEn = 'CLEAR BEEP! Turn OFF Hazards (H) within 5s and proceed!'
+        this.lastEventVi = 'TÚT! Hết khẩn cấp — Tắt đèn Hazard (H) rồi đi tiếp!'
+        this.lastEventEn = 'CLEAR BEEP! Turn OFF Hazards (H) and proceed!'
         this.voice?.playEmergencyClearBeep?.()
       }
     } else if (this.emergencyPhase === 'cleared') {
       this.emergencyTimer += dt
       if (!state.hazardLights) {
         this.emergencyPhase = 'done'
-        this.lastEventVi = `Hoàn thành Dừng khẩn cấp (${this.activeEmergencySpotId})! Tiếp tục bài thi`
-        this.lastEventEn = `Emergency Stop (${this.activeEmergencySpotId}) passed! Continue course`
+        this.lastEventVi = `Hoàn thành Dừng khẩn cấp! Tiếp tục bài thi`
+        this.lastEventEn = `Emergency Stop passed! Continue course`
         this.voice?.playPassChime()
       } else if (this.emergencyTimer >= 5.0) {
         this.emergencyPhase = 'done'
-        this.deduct(10, this.currentStation, 'Không tắt đèn khẩn cấp (H) trong 5 giây sau tiếng Tút', 'Did not turn off Hazards within 5s after clear beep')
+        this.deduct(10, this.currentStation, 'Phản ứng chậm — chưa tắt đèn Hazard (H) sau tiếng Tút', 'Slow reaction — did not turn off Hazards after clear beep')
       }
+    }
+
+    // 0b. QCVN Overspeed Rule (> 24 km/h outside Bài 9 Speed Change):
+    // Every 3.0s continuously above 24 km/h deducts 1 point; brief 1–2s dips back <= 24 km/h reset timer with 0 penalty;
+    // falling below 80/100 (e.g. >1 min overspeed = -21 pts) triggers automatic FAIL & stop exam!
+    if (!isInSpeedChangeZone(x, z) && speedKmh > 24.0) {
+      this.overspeedSec += activeDt
+      while (this.overspeedSec >= 3.0 && this.status === 'running') {
+        this.overspeedSec -= 3.0
+        this.deduct(1, this.currentStation, 'Chạy quá tốc độ 24 km/h (mỗi 3 giây -1đ)', 'Exceeded 24 km/h speed limit (-1 pt per 3s)')
+      }
+      if (this.status !== 'running') {
+        this.prevX = x
+        this.prevZ = z
+        return
+      }
+    } else {
+      this.overspeedSec = 0
     }
 
     // 1. Bài 1 — Xuất phát (East straight x ∈ [53.5, 63.5], heading -Z across z = +36.0)
@@ -678,8 +699,9 @@ export class ExamScoring {
       }
       if (z > -32.0 && z < -24.5 && x > 23.0 && x < 29.0 && !this.wheelTrackPenalized) {
         // Heading +Z (yaw ≈ 0): local (-0.74, 0, 0) rotated by yaw -> wx = x - 0.74 * cos(yaw)
+        // Widened Đôi đũa rails at x = 23.74 & 24.36 (0.62m wide -> generous 23.56..24.54 tolerance!)
         const rightWheelX = x - CAR_HALF_TRACK * Math.cos(yaw)
-        if (rightWheelX < 23.62 || rightWheelX > 24.48) {
+        if (rightWheelX < 23.56 || rightWheelX > 24.54) {
           this.wheelTrackPenalized = true
           this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track rails')
         }

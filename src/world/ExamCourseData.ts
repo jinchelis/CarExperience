@@ -181,7 +181,7 @@ export function smoothHillY(z: number): number {
  * - East exit straight stem: (-27.5, -34.6) -> (-8.5, -34.6) heading East (+X) -> turns RIGHT onto x = -2.2 to Bài 5!
  */
 export const S_CURVE_BLOCK = { minX: -43.0, maxX: -8.5, minZ: -38.5, maxZ: -7.5 } as const
-export const S_CURVE_HALF_WIDTH = 2.30
+export const S_CURVE_HALF_WIDTH = 2.55
 
 export const sCurveControlPoints: readonly [number, number][] = (() => {
   const pts: [number, number][] = []
@@ -357,8 +357,8 @@ export const examParkingBays: readonly ParkingBayZone[] = [
   // Two flipped staggered vertical parking courts opening SOUTH toward the wide South road (z = 38.6):
   // Entering Northbound (yaw = PI), both bays sit on the WEST (-X, driver's left!) opening EAST (+X, yaw = +PI/2)
   // so exiting ALWAYS turns RIGHT (South out court -> RIGHT West along South road -> RIGHT North up inner West lane)!
-  { id: 'vertical-1', kind: 'vertical', cx: -40.775, cz: 26.0, width: 2.35, depth: 5.55, yaw: Math.PI / 2 },
-  { id: 'vertical-2', kind: 'vertical', cx: -21.275, cz: 29.6, width: 2.35, depth: 5.55, yaw: Math.PI / 2 },
+  { id: 'vertical-1', kind: 'vertical', cx: -40.775, cz: 26.0, width: 2.65, depth: 5.55, yaw: Math.PI / 2 },
+  { id: 'vertical-2', kind: 'vertical', cx: -21.275, cz: 29.6, width: 2.65, depth: 5.55, yaw: Math.PI / 2 },
   { id: 'parallel-1', kind: 'parallel', side: 'right', cx: 16.0, cz: 32.0, width: 2.25, depth: 6.45, yaw: Math.PI },
   { id: 'parallel-2', kind: 'parallel', side: 'right', cx: 16.0, cz: 22.0, width: 2.25, depth: 6.45, yaw: Math.PI },
   { id: 'practice-parallel', kind: 'parallel', side: 'right', practiceOnly: true, cx: 21.8, cz: 22.0, width: 2.25, depth: 6.45, yaw: 0 },
@@ -436,11 +436,11 @@ export interface AabbTriggerZone {
  * Shared by ExamGrounds (3D curbs + landscaping) and ExamScoring (lightweight 2D curb-mount detection).
  */
 export const examGrassIslands: readonly GrassIslandSpec[] = [
-  // 1. Top-Right islands framing Bài 4B crisp 4.2m Chữ Z (90° Left -> short leg -> 90° Right) & Crossroads 5 NE corner
+  // 1. Top-Right islands framing widened Bài 4B 4.6m Đôi đũa & Chữ Z (90° Left -> short leg -> 90° Right) & Crossroads 5 NE corner
   { cx: 14.1, cz: -21.3, w: 18.2, d: 35.4 },
-  { cx: 40.25, cz: -30.05, w: 25.5, d: 17.9 },
-  { cx: 28.65, cz: -10.05, w: 10.3, d: 12.9 },
-  { cx: 45.7, cz: -4.15, w: 14.6, d: 33.5 },
+  { cx: 40.4, cz: -30.05, w: 25.2, d: 17.9 },
+  { cx: 28.5, cz: -10.05, w: 10.6, d: 12.9 },
+  { cx: 45.7, cz: -4.25, w: 14.6, d: 33.7 },
   { cx: 35.0, cz: 8.4, w: 6.4, d: 8.4 },
   // 2. Top-Left Bài 6B (true letter "S") uses two seamless extruded grass polygons hugging S_CURVE_BLOCK (no boxy islands!)
   // 3. Compact Bottom-Left islands framing the 2 flipped South-opening vertical courts
@@ -530,20 +530,20 @@ export function isWheelOnGrassIsland2D(wx: number, wz: number, inset = 0.28): bo
 
 export type Segment2D = readonly [number, number, number, number]
 
-/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 4B Đường hẹp vuông góc (Chữ Z). */
+/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for widened Bài 4B Đường hẹp vuông góc (Chữ Z, 4.6m curb-to-curb -> 4.24m clear). */
 export const zTurnSensorSegments2D: readonly Segment2D[] = [
-  // Inner/outer 90° Z-alley pipes (inset 0.18m from red-white curbs -> 3.84m clear width)
-  [27.22, -22.2, 27.22, -20.72],
-  [27.22, -20.72, 38.02, -20.72],
-  [38.02, -20.72, 38.02, -6.0],
-  [23.58, -22.2, 23.58, -16.88],
-  [23.58, -16.88, 34.18, -16.88],
-  [34.18, -16.88, 34.18, -6.0],
+  // Inner/outer 90° Z-alley pipes (inset 0.18m from red-white curbs -> 4.24m clear width)
+  [27.62, -22.2, 27.62, -20.92],
+  [27.62, -20.92, 38.22, -20.92],
+  [38.22, -20.92, 38.22, -6.0],
+  [23.38, -22.2, 23.38, -16.68],
+  [23.38, -16.68, 33.98, -16.68],
+  [33.98, -16.68, 33.98, -6.0],
 ]
 
-/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for Bài 6B widened true letter "S" (±2.08m inner pipes). */
+/** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for widened Bài 6B true letter "S" (±2.32m inner pipes -> 4.64m clear!). */
 export const sCurveSensorSegments2D: readonly Segment2D[] = (() => {
-  const { left, right } = buildSCurveEdges(2.08)
+  const { left, right } = buildSCurveEdges(2.32)
   const segs: Segment2D[] = []
   for (let i = 0; i < left.length - 1; i++) {
     const l0 = left[i]!, l1 = left[i + 1]!
@@ -623,10 +623,10 @@ export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperRe
 
   // Authentic QCVN bay acceptance:
   // - Vertical bay: all 4 corners inside inner yellow/black bounds + rear wheels past twin yellow acceptance lines (<= 8°).
-  // - Parallel bay: MUST cross inside the yellow side & rear acceptance lines (rear wheels past yellow rear sensor bar: backCm <= 132,
-  //   both sides comfortably inside the bay >= 5cm, front >= 5cm, straight <= 7° — never accepts hanging halfway out!).
+  // - Parallel bay: MUST back deep past the lowered rear yellow acceptance lines (backCm ∈ [5, 65] cm so learner must
+  //   straighten in the bay AND reverse a clear distance to trigger "Bính boong!", both sides >= 5cm, angle <= 7°!).
   const fullyInside = bestBay.kind === 'parallel'
-    ? leftCm >= 5 && rightCm >= 5 && backCm >= 5 && backCm <= 132 && frontCm >= 5 && angleErrorDeg <= 7
+    ? leftCm >= 5 && rightCm >= 5 && backCm >= 5 && backCm <= 65 && frontCm >= 5 && angleErrorDeg <= 7
     : leftCm >= 0 && rightCm >= 0 && backCm >= 0 && frontCm >= 0 && angleErrorDeg <= 8
   return {
     bayId: bestBay.id,

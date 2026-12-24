@@ -73,15 +73,21 @@ const turnCreepKmh = state.speed * 3.6
 assert.ok(turnCreepKmh >= 2.8 && turnCreepKmh <= 3.9, `expected calm turning B1 creep ~3.1-3.7 km/h, got ${turnCreepKmh.toFixed(2)} km/h`)
 state.steeringInput = 0
 
-state.driveDemand = 1
-for (let i = 0; i < 360; i++) physics.update(1 / 60, state)
-const cappedKmh = state.speed * 3.6
-assert.ok(cappedKmh > 12.0 && cappedKmh < 16.5, `expected normal exam cap ~15 km/h, got ${cappedKmh.toFixed(2)} km/h`)
-
 state.speedLimitKmh = 32
-for (let i = 0; i < 300; i++) physics.update(1 / 60, state)
-const speedZoneKmh = state.speed * 3.6
-assert.ok(speedZoneKmh > 22, `expected Bài 9 throttle to exceed 20 km/h, got ${speedZoneKmh.toFixed(2)} km/h`)
+state.driveDemand = 0.28 // Natural center pedal tap (~28%) -> 12-15 km/h cruising!
+for (let i = 0; i < 360; i++) physics.update(1 / 60, state)
+const midGasKmh = state.speed * 3.6
+assert.ok(midGasKmh >= 12.0 && midGasKmh <= 15.0, `expected 28% middle pedal to cruise 12-15 km/h, got ${midGasKmh.toFixed(2)} km/h`)
+
+state.driveDemand = 0.72 // Speed-change press (~72%) -> 22-24 km/h!
+for (let i = 0; i < 360; i++) physics.update(1 / 60, state)
+const highGasKmh = state.speed * 3.6
+assert.ok(highGasKmh >= 21.8 && highGasKmh <= 24.2, `expected 72% pedal to reach ~22-23.5 km/h, got ${highGasKmh.toFixed(2)} km/h`)
+
+state.driveDemand = 1.0 // Full throttle -> >25 km/h (exceeds 24 km/h limit if held outside Bài 9!)
+for (let i = 0; i < 360; i++) physics.update(1 / 60, state)
+const fullGasKmh = state.speed * 3.6
+assert.ok(fullGasKmh > 25.5 && fullGasKmh < 32.5, `expected full throttle to reach ~28-30 km/h, got ${fullGasKmh.toFixed(2)} km/h`)
 state.driveDemand = 0
 
 physics.reset(state)
@@ -282,21 +288,21 @@ const addIslandBox = (cx, cz, w, d) => {
   addCurbCollider(cx + w / 2, cz + d / 2, cx - w / 2, cz + d / 2)
   addCurbCollider(cx - w / 2, cz + d / 2, cx - w / 2, cz - d / 2)
 }
-// Flipped Court 1 dead-end walls + recessed Bay 1 curbs (opens SOUTH z=38.6, Bay 1 on WEST wall at cz=26.0!)
+// Flipped Court 1 dead-end walls + widened 2.65m recessed Bay 1 curbs (opens SOUTH z=38.6, Bay 1 on WEST wall at cz=26.0!)
 addCurbCollider(-31.2, 19.8, -31.2, 38.6)
 addCurbCollider(-38.0, 19.8, -31.2, 19.8)
-addCurbCollider(-38.0, 19.8, -38.0, 24.525)
-addCurbCollider(-38.0, 27.475, -38.0, 38.6)
-addCurbCollider(-38.0, 24.525, -43.85, 24.525)
-addCurbCollider(-43.85, 24.525, -43.85, 27.475)
-addCurbCollider(-43.85, 27.475, -38.0, 27.475)
-// Bài 4B crisp 4.2m Chữ Z curbs + Bài 6B true Letter "S" curved curbs + compact Bài 7B grass islands!
-addCurbCollider(23.4, -39.5, 23.4, -16.7)
-addCurbCollider(27.4, -39.5, 27.4, -20.9)
-addCurbCollider(27.4, -20.9, 38.2, -20.9)
-addCurbCollider(23.4, -16.7, 34.0, -16.7)
-addCurbCollider(38.2, -20.9, 38.2, 2.8)
-addCurbCollider(34.0, -16.7, 34.0, -2.4)
+addCurbCollider(-38.0, 19.8, -38.0, 24.375)
+addCurbCollider(-38.0, 27.625, -38.0, 38.6)
+addCurbCollider(-38.0, 24.375, -43.85, 24.375)
+addCurbCollider(-43.85, 24.375, -43.85, 27.625)
+addCurbCollider(-43.85, 27.625, -38.0, 27.625)
+// Widened Bài 4B 4.6m Đôi đũa & Chữ Z curbs + widened 5.1m Bài 6B true Letter "S" curved curbs + Bài 7B grass islands!
+addCurbCollider(23.2, -39.5, 23.2, -16.5)
+addCurbCollider(27.8, -39.5, 27.8, -21.1)
+addCurbCollider(27.8, -21.1, 38.4, -21.1)
+addCurbCollider(23.2, -16.5, 33.8, -16.5)
+addCurbCollider(38.4, -21.1, 38.4, 2.8)
+addCurbCollider(33.8, -16.5, 33.8, -2.4)
 const sEdges = buildSCurveEdges(S_CURVE_HALF_WIDTH)
 for (let i = 0; i < sEdges.left.length - 1; i++) {
   addCurbCollider(sEdges.left[i][0], sEdges.left[i][1], sEdges.left[i + 1][0], sEdges.left[i + 1][1])
@@ -342,7 +348,7 @@ for (let step = 0; step < 60 * 500; step++) {
   quat.set(r.x, r.y, r.z, r.w)
   euler.setFromQuaternion(quat, 'YXZ')
   const bay = evaluateNearestBay(pos, euler.y)
-  demoCar.speedLimitKmh = isInSpeedChangeZone(pos.x, pos.z) ? 32 : 24
+  demoCar.speedLimitKmh = isInSpeedChangeZone(pos.x, pos.z) ? 32 : 22.5
   demoPhysics.update(1 / 60, demoCar, dt => demoDriver.step(dt, pos, euler.y, demoCar, signalPhase, bay, demoScorer.emergencyPhase))
   demoScorer.update(1 / 60, pos, euler.y, demoCar, signalPhase, bay)
   const inParkingZone = (pos.x < -10 && pos.z > 18) || (pos.x > 9 && pos.x < 19 && pos.z > 18 && pos.z < 38)
@@ -465,8 +471,8 @@ demoPhysics.dispose()
   pipeTest.startExam()
   pipeTest.completed.add('start')
   pipeTest.completed.add('s-curve')
-  // Flipped Bay 1 side wall is at z = 27.175 (cx=-40.775, cz=26.0, width=2.35): car centered at z=26.42 puts right wheels right on z=27.16 (within 0.08m!)
-  const pipePos = new Vector3(-40.775, 0.05, 26.42)
+  // Widened Bay 1 side wall is at z = 27.325 (cx=-40.775, cz=26.0, width=2.65): car centered at z=26.57 puts right wheels right on z=27.31 (within 0.08m!)
+  const pipePos = new Vector3(-40.775, 0.05, 26.57)
   const pipeBay = evaluateNearestBay(pipePos, Math.PI / 2)
   pipeTest.update(0.1, pipePos, Math.PI / 2, idleCar, 'G', pipeBay)
   assert.equal(pipeTest.score, 95, '2D wheel-vs-segment sensor pipe touch inside bay must deduct 5 points')
@@ -693,12 +699,13 @@ demoPhysics.dispose()
   sigCancel.update(sigCar)
   assert.equal(sigCar.leftIndicator, false, 'Left signal must auto-cancel when turning >=110° right (opposite)')
 
-  // Parallel bay rear yellow acceptance line check: centered passes, parked too far forward fails!
+  // Parallel bay lowered rear yellow acceptance line check:
+  // Dead center (z = 32.0, backCm = 105cm) MUST NOT pass yet; backing deeper past the yellow line (z = 32.65, backCm = 40cm) MUST pass!
   const pBay = examParkingBays.find(b => b.id === 'parallel-1')
-  const pCentered = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz), pBay.yaw)
-  assert.ok(pCentered && pCentered.fullyInside, `Centered car inside parallel-1 must pass: ${JSON.stringify(pCentered)}`)
-  const pTooForward = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz - 0.55), pBay.yaw)
-  assert.ok(pTooForward && !pTooForward.fullyInside, `Car parked too far forward before parallel rear yellow line must NOT pass: ${JSON.stringify(pTooForward)}`)
+  const pShallow = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz), pBay.yaw)
+  assert.ok(pShallow && !pShallow.fullyInside, `Car at shallow center of parallel-1 before lowered rear yellow line must NOT pass yet: ${JSON.stringify(pShallow)}`)
+  const pDeep = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz + 0.65), pBay.yaw)
+  assert.ok(pDeep && pDeep.fullyInside, `Car backed deep past lowered rear yellow line inside parallel-1 must pass: ${JSON.stringify(pDeep)}`)
 
   // Single-station scored practice via startFromStation -> immediately 100/100 running!
   const singleScorer = new ExamScoring(mockVoice)
@@ -706,6 +713,28 @@ demoPhysics.dispose()
   assert.equal(singleScorer.status, 'running')
   assert.equal(singleScorer.score, 100)
   assert.equal(singleScorer.currentStation, 'parallel-parking')
+
+  // 16. QCVN >24 km/h Overspeed Law (3s = -1pt, 1-2s brief dip = 0pt, >1 min / <80pts = FAIL, Bài 9 exempt!)
+  const spdScorer = new ExamScoring(mockVoice)
+  spdScorer.startFromStation('pedestrian')
+  const spdCar = new CarState()
+  // 1-2s brief burst over 24 km/h then slowing down -> 0 deduction!
+  spdCar.speed = 26 / 3.6
+  for (let i = 0; i < 20; i++) spdScorer.update(0.1, new Vector3(59.8, 0, 28.0), Math.PI, spdCar, 'G')
+  spdCar.speed = 20 / 3.6
+  spdScorer.update(0.1, new Vector3(59.8, 0, 27.5), Math.PI, spdCar, 'G')
+  assert.equal(spdScorer.score, 100, 'Brief 2s burst >24 km/h then slowing <=24 km/h must deduct 0 pts')
+  // Inside Bài 9 Speed Change: 28 km/h for 10s -> 0 deduction (exempt!)
+  spdScorer.completed.add('rail-crossing')
+  spdCar.speed = 28 / 3.6
+  for (let i = 0; i < 100; i++) spdScorer.update(0.1, new Vector3(-72.5, 0, 0.0), 0, spdCar, 'G')
+  assert.equal(spdScorer.score, 100, 'Exceeding 24 km/h inside Bài 9 Speed Change must deduct 0 pts')
+  // Outside Bài 9: 3.1s above 24 km/h -> -1pt; continuing for 63s (>1 min, 21 pts total) -> 79/100 FAIL!
+  for (let i = 0; i < 31; i++) spdScorer.update(0.1, new Vector3(59.8, 0, 27.0), Math.PI, spdCar, 'G')
+  assert.equal(spdScorer.score, 99, '3s continuously >24 km/h outside Bài 9 must deduct 1 pt')
+  for (let i = 0; i < 620; i++) spdScorer.update(0.1, new Vector3(59.8, 0, 27.0), Math.PI, spdCar, 'G')
+  assert.equal(spdScorer.status, 'failed', 'Exceeding 24 km/h continuously >1 min (<80 pts) must fail exam')
+  assert.ok(spdScorer.score < 80, `Expected <80 pts after >1 min overspeed, got ${spdScorer.score}`)
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

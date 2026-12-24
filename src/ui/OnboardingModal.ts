@@ -18,7 +18,7 @@ const copy = {
     welcomeTitle: 'Chào mừng đến với Car Experience',
     welcomeLead: 'Hệ thống mô phỏng 11 bài thi sa hình hạng B (Số tự động / Số sàn) chuẩn QCVN dành cho học viên và giáo viên hướng dẫn — hoạt động trực tiếp trên trình duyệt, không cần cài đặt.',
     welcomeSpecs: [
-      { label: 'Sa hình chuẩn QCVN (20 phút)', value: 'Đủ 11 bài liên hoàn, chấm điểm tự động 100/100. Tổng thời gian trên mô phỏng được nới lên 20 phút (so với 18 phút thực tế) để phù hợp thao tác máy tính/điện thoại.' },
+      { label: 'Sa hình chuẩn QCVN (18 phút)', value: 'Đủ 11 bài liên hoàn, chấm điểm tự động 100/100 và giới hạn 18 phút chuẩn sát hạch.' },
       { label: 'Gương & Điểm canh thật', value: 'Gương chiếu hậu trực tiếp, chức năng cụp gương lùi, liếc cột B và chỉnh vị trí ghế.' },
       { label: 'Tương thích máy trường lái', value: 'Tự nhận diện cấu hình yếu, giữ nguyên gương và vạch canh kể cả ở mức đồ họa Cực thấp.' },
     ],
@@ -49,8 +49,8 @@ const copy = {
     policyTitle: 'Chính sách sử dụng & Bản quyền',
     policyBlocks: [
       {
-        heading: 'Mục đích ôn luyện & Thời gian bài mô phỏng',
-        body: 'Car Experience là công cụ mô phỏng hỗ trợ luyện tập kỹ năng sa hình hạng B. Tổng thời gian hoàn thành 11 bài trên hệ thống được điều chỉnh thành 20 phút (thay vì 18 phút thi thực tế) để phù hợp với thao tác bàn phím, chuột, cảm ứng và giúp học viên tập canh điểm thoải mái hơn. Điểm số chỉ phục vụ mục đích thực hành, không thay thế kỳ thi sát hạch chính thức.',
+        heading: 'Mục đích ôn luyện',
+        body: 'Car Experience là công cụ mô phỏng hỗ trợ luyện tập kỹ năng sa hình hạng B (11 bài liên hoàn, 18 phút, 100 điểm chuẩn QCVN). Điểm số chỉ phục vụ mục đích thực hành, không thay thế kỳ thi sát hạch chính thức.',
       },
       {
         heading: 'Bản quyền & Quyền sở hữu',
@@ -76,7 +76,7 @@ const copy = {
     welcomeTitle: 'Welcome to Car Experience',
     welcomeLead: 'A browser-based simulator for all 11 official Vietnam Class B driving exam stations with live wing mirrors, 100-point automated scoring, and autonomous demonstration runs.',
     welcomeSpecs: [
-      { label: 'Official 11-Station Rules (20 min)', value: 'Full QCVN 100-point scoring with a comfortable 20-minute simulator timer (vs 18 min in real exams) suited for keyboard, mouse, and touch controls.' },
+      { label: 'Official 11-Station Rules (18 min)', value: 'Full QCVN 100-point scoring and official 18-minute exam timer.' },
       { label: 'Live Mirrors & Sightlines', value: 'Real cockpit wing mirrors, parking dip toggle, 90° B-pillar glance, and adjustable seating.' },
       { label: 'Low-Spec Ready', value: 'Auto-detects integrated school PCs while keeping mirrors and bay markings intact.' },
     ],
@@ -107,8 +107,8 @@ const copy = {
     policyTitle: 'Usage Policy & Copyright',
     policyBlocks: [
       {
-        heading: 'Educational Purpose & 20-Minute Simulator Timer',
-        body: 'Car Experience is a practice simulator for Class B driving skills. Total course time is extended to 20 minutes (compared to 18 minutes on real exam grounds) to comfortably accommodate keyboard, mouse, and touch input. Simulated results are for training only and do not replace official licensing exams.',
+        heading: 'Educational Purpose',
+        body: 'Car Experience is a practice simulator for Class B driving skills (11 stations, 18 minutes, 100-point QCVN rules). Simulated results are for training only and do not replace official licensing exams.',
       },
       {
         heading: 'Ownership & Copyright',

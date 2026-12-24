@@ -51,7 +51,7 @@ export interface ExamSnapshot {
 }
 
 const PASS_THRESHOLD = 80
-const MAX_EXAM_SECONDS = 20 * 60
+const MAX_EXAM_SECONDS = 18 * 60
 // Exact Corolla E180 upright exam driver shoulder/eye center (aligned with cockpitEye z=+0.10 & B-pillar z=-0.10 -> 0.00!)
 const CAR_BPILLAR_OFFSET = 0.00
 const CAR_HALF_TRACK = 0.74
@@ -464,10 +464,10 @@ export class ExamScoring {
     }
     if (this.elapsedSec >= this.maxSec) {
       this.status = 'failed'
-      this.failReasonVi = 'Hết thời gian 20 phút'
-      this.failReasonEn = '20-minute time limit exceeded'
-      this.lastEventVi = 'Hết thời gian 20 phút — Thi trượt'
-      this.lastEventEn = '20-minute time limit exceeded — Failed'
+      this.failReasonVi = 'Hết thời gian 18 phút'
+      this.failReasonEn = '18-minute time limit exceeded'
+      this.lastEventVi = 'Hết thời gian 18 phút — Thi trượt'
+      this.lastEventEn = '18-minute time limit exceeded — Failed'
       this.voice?.announceResult(false, this.score)
       return
     }

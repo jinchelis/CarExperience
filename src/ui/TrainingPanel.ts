@@ -241,7 +241,7 @@ export class TrainingPanel {
               <span class="exam-d-flag" hidden title="Đèn báo Tình huống khẩn cấp (ECOTEK D)">D</span>
               <span class="exam-score-badge"></span>
             </div>
-            <span class="exam-score-timer">00:00 / 20:00</span>
+            <span class="exam-score-timer">00:00 / 18:00</span>
           </div>
         </div>
         <div class="exam-score-event"></div>

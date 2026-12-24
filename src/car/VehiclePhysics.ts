@@ -27,6 +27,7 @@ export class VehiclePhysics {
   private previousWheels: { length: number; steer: number; rotation: number; contact: boolean }[]
   private driveWasActive = false
   private stallHold = 0
+  private prevClutch = 0
   poseRevision = 0
   steering = 0
 
@@ -179,25 +180,27 @@ export class VehiclePhysics {
       this.stallHold = 0
     }
 
-    // Authentic Manual (Hạng B) Engine Stall ("Chết máy -5đ"):
-    // 1. Braking to a stop in gear without depressing the clutch (clutch < 30%) -> STALL!
-    // 2. Dumping clutch straight to 0% (< 22%) from a dead stop on the 12% Đề-pa hill without gas (instead of holding Nửa côn 46%) -> STALL!
+    // Authentic Manual (Hạng B) Engine Stall ("Chết máy -5đ") with human-friendly grace delay:
+    // - Braking/stopping without clutch: 1.35s grace window (pauses automatically while Ctrl/Shift is ramping clutch up!)
+    // - Dumping clutch straight to 0% on the 12% hill without gas: 0.95s grace window so you can still catch it with Ctrl!
     let boggingOnHill = false
+    const clutchRising = s.clutch > this.prevClutch + 0.0005
+    this.prevClutch = s.clutch
     if (s.transmission === 'B2' && s.engineRunning && inDrive) {
       const pos = this.body.translation()
       const onHillClimb = pos.x > 53.5 && pos.x < 62.5 && pos.z >= -6.0 && pos.z <= 10.5
       const brakedWithoutClutch = s.brake > 0.25 && Math.abs(s.speed) < 0.18 && s.clutch < 0.30
       const handbrakeStopNoClutch = this.driveWasActive && s.handbrake && Math.abs(s.speed) < 0.15 && s.clutch < 0.30
-      const dumpedClutchOnHill = onHillClimb && !s.handbrake && s.brake < 0.10 && Math.abs(s.speed) < 0.35 && s.clutch < 0.22 && s.driveDemand < 0.18
+      const dumpedClutchOnHill = onHillClimb && !s.handbrake && s.brake < 0.10 && (s.speed * dirSign) < 0.35 && s.clutch < 0.22 && s.driveDemand < 0.18
       boggingOnHill = dumpedClutchOnHill
-      if (brakedWithoutClutch || handbrakeStopNoClutch || dumpedClutchOnHill) {
+      if ((brakedWithoutClutch || handbrakeStopNoClutch || dumpedClutchOnHill) && !clutchRising) {
         this.stallHold += dt
-        if (this.stallHold >= (dumpedClutchOnHill ? 0.18 : 0.40)) {
+        if (this.stallHold >= (dumpedClutchOnHill ? 0.95 : 1.35)) {
           this.stallHold = 0
           s.stallEngine()
         }
       } else {
-        this.stallHold = 0
+        this.stallHold = Math.max(0, this.stallHold - dt * 1.5)
       }
     } else {
       this.stallHold = 0

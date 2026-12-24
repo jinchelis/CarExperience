@@ -970,7 +970,7 @@ demoPhysics.dispose()
   hillB2Car.handbrake = false; hillB2Car.clutch = 0; hillB2Car.driveDemand = 0
   const stallScorer = new ExamScoring(mockVoice)
   stallScorer.startFromStation('hill-start')
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 75; i++) {
     hillB2Phys.update(1 / 60, hillB2Car)
     stallScorer.update(1 / 60, new Vector3(59.8, smoothHillY(1.5), 1.5), Math.PI, hillB2Car, 'G')
   }

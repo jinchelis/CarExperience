@@ -82,6 +82,7 @@ export class PreStartDirector {
   private flyinTime = 0
   private readonly flyinDuration = 2.2
   private readonly reducedMotion: boolean
+  private skipFlyin = false
 
   private readonly galleryAnchor = new Vector3()
   private readonly galleryLookAt = new Vector3()
@@ -372,10 +373,14 @@ export class PreStartDirector {
     this.elapsed = 0
   }
 
+  setSkipFlyin(skip: boolean) {
+    this.skipFlyin = skip
+  }
+
   beginFlyin() {
     if (this.phase !== 'gallery') return
     this.callbacks.onStart()
-    if (this.reducedMotion) {
+    if (this.reducedMotion || this.skipFlyin) {
       this.completeImmediately()
       return
     }

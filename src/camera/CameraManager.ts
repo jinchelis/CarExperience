@@ -43,6 +43,7 @@ export class CameraManager {
   private fadeOpacity = 0
   private language: Language = detectLanguage()
   private hudVisible = false
+  instantSwitch = false
   inputBlocked = () => false
 
   constructor(container: HTMLElement, canvas: HTMLCanvasElement, orbit: PerspectiveCamera, controls: OrbitControls, assembly: SteeringAssembly | { source: Object3D; eye: Vector3 }, vehicle: Object3D, miniature = new MiniatureCamera()) {
@@ -94,12 +95,14 @@ export class CameraManager {
   switchMode() {
     if (this.pendingMode) { this.pendingMode = undefined; return }
     this.releaseLook()
-    this.pendingMode = this.playerMode === 'chase' ? 'cockpit' : this.playerMode === 'cockpit' ? 'miniature' : 'chase'
+    const next: PlayerCameraMode = this.playerMode === 'chase' ? 'cockpit' : this.playerMode === 'cockpit' ? 'miniature' : 'chase'
+    if (this.instantSwitch) { this.setMode(next); return }
+    this.pendingMode = next
   }
   setPlayerMode(mode: PlayerCameraMode, immediate = false) {
     if (this.mode === mode && !this.pendingMode) return
     this.releaseLook()
-    if (immediate) {
+    if (immediate || this.instantSwitch) {
       this.pendingMode = undefined
       this.setMode(mode)
       return

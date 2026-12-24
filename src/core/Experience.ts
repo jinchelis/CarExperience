@@ -221,6 +221,8 @@ export class Experience {
     this.controls.dampingFactor = 0.07
     this.controls.maxPolarAngle = Math.PI / 2 - 0.02
     window.addEventListener('resize', this.resize)
+    this.preStart.setSkipFlyin(this.graphics.preset !== 'default')
+    if (this.cameras) this.cameras.instantSwitch = this.graphics.preset === 'ultra-low'
     this.resize()
   }
 
@@ -593,6 +595,8 @@ export class Experience {
         this.trainingPanel?.setTrafficEnabled(false)
       }
     }
+    this.preStart.setSkipFlyin(this.graphics.preset !== 'default')
+    if (this.cameras) this.cameras.instantSwitch = this.graphics.preset === 'ultra-low'
     this.resize()
   }
 

@@ -29,8 +29,8 @@ const slsSilhouetteSvg = `
 
 const modeCopy = {
   en: {
-    examTab: 'VN Driving Exam · Corolla',
-    scenicTab: 'Sakura Canal · SLS AMG',
+    examTab: 'VN Driving Exam',
+    scenicTab: 'Sakura Canal',
     examPlate: 'VIETNAM CLASS B · 11-STATION EXAM GROUNDS',
     examEyebrow: '2014 TOYOTA COROLLA E180 · B-CLASS TRAINER',
     examBrand: 'Vietnam Driving',
@@ -40,8 +40,8 @@ const modeCopy = {
     examLoading: 'Preparing Practice Sedan & Exam Grounds…',
   },
   vi: {
-    examTab: 'Sân Sát Hạch VN · Corolla',
-    scenicTab: 'Kênh Sakura · SLS AMG',
+    examTab: 'Sân Sát Hạch VN',
+    scenicTab: 'Kênh Sakura',
     examPlate: 'SÁT HẠCH LÁI XE HẠNG B · VIỆT NAM',
     examEyebrow: 'TOYOTA COROLLA E180 · ĐIỂM CANH CHUẨN VIOS',
     examBrand: 'Sân Sát Hạch',
@@ -111,7 +111,7 @@ export class PreStartDirector {
         <div class="prestart-top-actions">
           <div class="prestart-modes" role="group" aria-label="Experience mode">
             <button type="button" data-mode="exam" aria-pressed="${mode === 'exam'}"></button>
-            <button type="button" data-mode="scenic" aria-pressed="${mode === 'scenic'}"></button>
+            <button type="button" data-mode="scenic" aria-pressed="${mode === 'scenic'}" hidden></button>
           </div>
           <button type="button" class="prestart-lang prestart-guide-btn" aria-label="Guide and policy">ℹ</button>
           <button type="button" class="prestart-lang prestart-settings" aria-label="Graphics settings">⚙</button>
@@ -294,12 +294,12 @@ export class PreStartDirector {
     const xbHead = this.root.querySelector<HTMLElement>('.prestart-xbox-head-title')
     const xbFull = this.root.querySelector<HTMLElement>('.prestart-xbox-full')
     const xbNote = this.root.querySelector<HTMLElement>('.prestart-xbox-note')
-    if (xbLabel) xbLabel.textContent = vi ? 'Tay cầm Xbox (G5)' : 'Xbox Gamepad (G5)'
-    if (xbHead) xbHead.textContent = vi ? 'Phím Tay Cầm Xbox · Machenike G5' : 'Xbox Controller · Machenike G5'
+    if (xbLabel) xbLabel.textContent = vi ? 'Tay cầm' : 'Gamepad'
+    if (xbHead) xbHead.textContent = vi ? 'Phím Tay Cầm' : 'Gamepad Controls'
     if (xbFull) xbFull.textContent = vi ? 'Bảng đầy đủ →' : 'Full guide →'
     if (xbNote) xbNote.textContent = vi
-      ? 'Gạt Machenike G5 sang chế độ PC / XInput (Xbox) · cũng hỗ trợ Vô lăng + 3 bàn đạp USB'
-      : 'Set Machenike G5 to PC / XInput (Xbox) · also supports USB Racing Wheels & 3-Pedal rigs'
+      ? 'Hỗ trợ Tay cầm PC / XInput · cũng hỗ trợ Vô lăng + 3 bàn đạp USB'
+      : 'Supports PC / XInput Gamepads · also supports USB Racing Wheels & 3-Pedal rigs'
     for (const el of this.root.querySelectorAll<HTMLElement>('[data-px-vi]')) {
       const txt = vi ? el.dataset.pxVi : el.dataset.pxEn
       if (txt) el.textContent = txt

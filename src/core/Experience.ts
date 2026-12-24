@@ -409,6 +409,16 @@ export class Experience {
       },
       toggleTrafficCars: () => {
         if (!this.examTraffic) return false
+        if (this.graphics.preset === 'ultra-low') {
+          this.examTraffic.setEnabled(false)
+          this.trainingPanel?.setTrafficEnabled(false)
+          this.overlay.showToast(
+            this.language === 'vi'
+              ? 'Cấu hình Cực thấp tự động khóa tắt Xe khác để tối ưu máy iGPU (chọn Thấp hoặc Mặc định để bật)'
+              : 'AI traffic is locked OFF on Ultra-Low for iGPU performance (switch to Low or Default to enable)',
+          )
+          return false
+        }
         const next = !this.examTraffic.isEnabled
         this.examTraffic.setEnabled(next)
         this.overlay.showToast(
@@ -437,12 +447,14 @@ export class Experience {
       switchExperienceMode: () => this.navigateToMode('scenic'),
     })
 
-    // On Ultra-Low (driving-school iGPU PCs): automatically disable the 3 heavy NPC cars on startup
+    // On Ultra-Low (driving-school iGPU PCs): automatically disable & lock OFF the 3 heavy NPC cars
     // to free ~60% GPU vertex load while preserving 100% of mirrors, bay lines, poles & signs!
-    if (this.graphics.preset === 'ultra-low') {
+    const isUltraLow = this.graphics.preset === 'ultra-low'
+    if (isUltraLow) {
       this.examTraffic.setEnabled(false)
       this.trainingPanel.setTrafficEnabled(false)
     }
+    this.trainingPanel.setTrafficLocked(isUltraLow)
 
     this.overlay.ready(size, summary.nodeCount, summary.meshCount)
     console.info('Corolla E180 Exam Mode ready (X/Y/Z):', size.toArray())
@@ -592,10 +604,12 @@ export class Experience {
     this.practiceRig?.applyGraphicsProfile(this.graphics)
     if (this.examTraffic) {
       this.examTraffic.setShadowsEnabled(this.graphics.shadows)
-      if (this.graphics.preset === 'ultra-low') {
+      const isUltraLow = this.graphics.preset === 'ultra-low'
+      if (isUltraLow) {
         this.examTraffic.setEnabled(false)
         this.trainingPanel?.setTrafficEnabled(false)
       }
+      this.trainingPanel?.setTrafficLocked(isUltraLow)
     }
     this.preStart.setSkipFlyin(this.graphics.preset === 'ultra-low')
     if (this.cameras) this.cameras.instantSwitch = this.graphics.preset === 'ultra-low'

@@ -308,7 +308,7 @@ export class Overlay {
             <button type="button" class="veh-recover-btn" data-action="veh-recover"><span class="btn-icon">${icons.recover}</span><span data-i18n="recover"></span><kbd>T</kbd></button>
             <details class="veh-xbox-dd">
               <summary class="veh-xbox-summary">
-                <span class="veh-xbox-title">Tay cầm Xbox (Machenike G5)</span>
+                <span class="veh-xbox-title">Tay cầm</span>
                 <span class="veh-xbox-chev" aria-hidden="true">▾</span>
               </summary>
               <div class="veh-xbox-body">
@@ -485,10 +485,10 @@ export class Overlay {
               </ul>
             </div>
             <div class="help-col">
-              <h3 data-x-vi="Camera &amp; Machenike G5" data-x-en="Camera &amp; Machenike G5">Camera &amp; Machenike G5</h3>
+              <h3 data-x-vi="Camera &amp; Tay cầm" data-x-en="Camera &amp; Gamepad">Camera &amp; Tay cầm</h3>
               <ul>
                 <li><kbd class="kbd-xbox">View</kbd><span data-x-vi="Đổi góc Sau xe / Khoang lái / Toàn cảnh" data-x-en="Switch Follow / Cockpit / Overview">Đổi góc Sau xe / Khoang lái / Toàn cảnh</span></li>
-                <li><kbd class="kbd-xbox">PC / XInput</kbd><span data-x-vi="Gạt G5 sang chế độ Xbox/PC là tự nhận" data-x-en="Switch G5 to PC/XInput for plug-and-play">Gạt G5 sang chế độ Xbox/PC là tự nhận</span></li>
+                <li><kbd class="kbd-xbox">PC / XInput</kbd><span data-x-vi="Cắm tay cầm chế độ PC/XInput là tự nhận" data-x-en="Plug in PC/XInput gamepad for plug-and-play">Cắm tay cầm chế độ PC/XInput là tự nhận</span></li>
                 <li><kbd class="kbd-xbox">Auto</kbd><span data-x-vi="Động cần/cò ga tự thoát Mô Phỏng" data-x-en="Stick/trigger overrides Auto-Demo">Động cần/cò ga tự thoát Mô Phỏng</span></li>
               </ul>
             </div>
@@ -821,8 +821,9 @@ export class Overlay {
     if (eyebrow) eyebrow.textContent = mode === 'exam' ? 'TOYOTA COROLLA E180 · HẠNG B' : 'MERCEDES-BENZ SLS AMG'
     const modeBtn = this.helpBackdrop.querySelector<HTMLElement>('.help-mode-btn')
     if (modeBtn) {
+      modeBtn.hidden = mode === 'exam'
       modeBtn.textContent = mode === 'exam'
-        ? (this.language === 'vi' ? 'Sang Phố Nhật SLS' : 'Switch to Sakura SLS')
+        ? (this.language === 'vi' ? 'Sân Sát Hạch VN' : 'VN Exam Grounds')
         : (this.language === 'vi' ? 'Sang Sân Sát Hạch VN' : 'Switch to VN Exam Grounds')
     }
   }
@@ -861,11 +862,11 @@ export class Overlay {
     const opts = this.helpDeviceSelect.options
     if (opts.length >= 3) {
       opts[0].textContent = vi ? 'Bàn phím & Chuột' : 'Keyboard & Mouse'
-      opts[1].textContent = vi ? 'Tay cầm Xbox (Machenike G5)' : 'Xbox Gamepad (Machenike G5)'
+      opts[1].textContent = vi ? 'Tay cầm' : 'Gamepad'
       opts[2].textContent = vi ? 'Vô lăng & Bàn đạp USB' : 'Racing Wheel & Pedals'
     }
     const vehXboxTitle = this.hudRoot.querySelector<HTMLElement>('.veh-xbox-title')
-    if (vehXboxTitle) vehXboxTitle.textContent = vi ? 'Tay cầm Xbox (Machenike G5)' : 'Xbox Gamepad (Machenike G5)'
+    if (vehXboxTitle) vehXboxTitle.textContent = vi ? 'Tay cầm' : 'Gamepad'
     for (const el of [
       ...this.hudRoot.querySelectorAll<HTMLElement>('[data-x-vi]'),
       ...this.helpBackdrop.querySelectorAll<HTMLElement>('[data-x-vi]'),

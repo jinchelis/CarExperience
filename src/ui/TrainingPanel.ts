@@ -763,6 +763,19 @@ export class TrainingPanel {
     this.trafficBtn.setAttribute('aria-pressed', String(enabled))
   }
 
+  setTrafficLocked(locked: boolean) {
+    this.trafficBtn.disabled = locked
+    this.trafficBtn.style.opacity = locked ? '0.42' : ''
+    this.trafficBtn.style.cursor = locked ? 'not-allowed' : ''
+    this.trafficBtn.title = locked
+      ? (this.language === 'vi' ? 'Đã khóa tắt ở cấu hình Cực thấp để tối ưu iGPU' : 'Locked OFF on Ultra-Low for iGPU performance')
+      : ''
+    if (locked) {
+      this.trafficEnabled = false
+      this.trafficBtn.setAttribute('aria-pressed', 'false')
+    }
+  }
+
   setVisible(visible: boolean) {
     const wasVisible = this.hudVisible
     this.hudVisible = visible

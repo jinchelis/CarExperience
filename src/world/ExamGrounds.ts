@@ -668,9 +668,9 @@ export class ExamGrounds {
 
     // 5. Perimeter shade trees outside the outer yellow-black fence for authentic Vietnamese exam-center atmosphere!
     for (const [tx, tz] of [
-      [-79.5, -44], [-79.5, -18], [-79.5, 12], [-79.5, 38],
+      [-77.0, -44], [-77.0, -18], [-77.0, 12], [-77.0, 38],
       [73, -42], [73, -10], [73, 22], [73, 44],
-      [-68, -55], [-36, -55], [-4, -55], [28, -55], [54, -55],
+      [-68, -53], [-36, -53], [-4, -53], [28, -53], [54, -53],
       [-66, 57], [-34, 57], [56, 57],
     ] as const) {
       addTree(tx, tz, 1.25)
@@ -690,11 +690,11 @@ export class ExamGrounds {
   }
 
   private buildTwoLaneMarkings() {
-    // Outer solid yellow boundary around the perimeter ring (North -46.2 single lane, West -70.1 & South +49.0!)
-    this.addLine(-70.1, -46.2, 62.5, -46.2, 0.16, this.materials.yellow)
-    this.addLine(62.5, -46.2, 62.5, 49.0, 0.16, this.materials.yellow)
-    this.addLine(62.5, 49.0, -70.1, 49.0, 0.16, this.materials.yellow)
-    this.addLine(-70.1, 49.0, -70.1, -46.2, 0.16, this.materials.yellow)
+    // Outer solid yellow boundary around the perimeter ring (North -44.6 & West -68.8 crisp 4.5m single lanes, South +49.0!)
+    this.addLine(-68.8, -44.6, 62.5, -44.6, 0.16, this.materials.yellow)
+    this.addLine(62.5, -44.6, 62.5, 49.0, 0.16, this.materials.yellow)
+    this.addLine(62.5, 49.0, -68.8, 49.0, 0.16, this.materials.yellow)
+    this.addLine(-68.8, 49.0, -68.8, -44.6, 0.16, this.materials.yellow)
 
     // East 2-lane straight (x = +58: Bài 1 -> Bài 2 -> Bài 3 Taller 2.15m Hill -> Corner)
     this.addDashedLaneDivider(58, 42, 58, 10)
@@ -866,7 +866,7 @@ export class ExamGrounds {
     this.addRedWhiteCurb(38.4, 2.8, 22.0, 2.8)
 
     // Exact Rapier-calibrated 1-shot WHITE shoulder turn-in line at x = 27.50 + crisp red-white reference pole:
-    this.addLine(27.50, -46.0, 27.50, -40.1, 0.24, this.materials.white, 0.020)
+    this.addLine(27.50, -44.4, 27.50, -40.1, 0.24, this.materials.white, 0.020)
     this.addPole(27.50, 0, -39.7, 1.45, true)
     this.addBox([27.50, 0.09, -39.9], [0.36, 0.18, 0.36], this.materials.curbBlack)
 
@@ -1191,22 +1191,22 @@ export class ExamGrounds {
    * St. Andrew's X red-white signs (W.211a), alternating flashing red warning lights & raised open barrier arms!
    */
   private buildRailwayCrossing() {
-    // Crushed gray stone ballast bed cleanly fitted to the narrowed 6.1m North single lane (z ∈ [-50.2, -38.8], center -44.5)
-    this.addBox([-24.5, 0.006, -44.5], [4.6, 0.014, 11.4], this.materials.concretePad)
-    this.addBox([-24.5, 0.008, -44.5], [3.6, 0.016, 11.2], this.materials.concreteWall)
+    // Crushed gray stone ballast bed cleanly fitted to the crisp 4.5m North single lane (z ∈ [-48.2, -38.8], center -43.5)
+    this.addBox([-24.5, 0.006, -43.5], [4.6, 0.014, 9.4], this.materials.concretePad)
+    this.addBox([-24.5, 0.008, -43.5], [3.6, 0.016, 9.2], this.materials.concreteWall)
 
     // Timber railway sleepers (tà-vẹt) spaced every 0.60m across the narrowed track span
-    for (let z = -50.0; z <= -39.0; z += 0.60) {
+    for (let z = -48.0; z <= -39.0; z += 0.60) {
       this.addBox([-24.5, 0.022, z], [2.85, 0.036, 0.22], this.materials.wood, 0, true)
     }
 
     // Twin raised metallic steel I-rails (x = -23.78 & -25.22) + inner timber/asphalt road crossing deck planks
-    this.addBox([-23.78, 0.056, -44.5], [0.11, 0.075, 11.4], this.materials.metal, 0, true)
-    this.addBox([-25.22, 0.056, -44.5], [0.11, 0.075, 11.4], this.materials.metal, 0, true)
-    this.addBox([-24.5, 0.036, -43.2], [1.26, 0.04, 6.6], this.materials.road)
+    this.addBox([-23.78, 0.056, -43.5], [0.11, 0.075, 9.4], this.materials.metal, 0, true)
+    this.addBox([-25.22, 0.056, -43.5], [0.11, 0.075, 9.4], this.materials.metal, 0, true)
+    this.addBox([-24.5, 0.036, -42.35], [1.26, 0.04, 5.0], this.materials.road)
     // Yellow-black hazard border stripes framing the railway deck edges
-    this.addLine(-23.2, -46.4, -23.2, -39.8, 0.16, this.materials.yellow, 0.024)
-    this.addLine(-25.8, -46.4, -25.8, -39.8, 0.16, this.materials.yellow, 0.024)
+    this.addLine(-23.2, -44.8, -23.2, -39.8, 0.16, this.materials.yellow, 0.024)
+    this.addLine(-25.8, -44.8, -25.8, -39.8, 0.16, this.materials.yellow, 0.024)
 
     // Alternating flashing red railway warning lamps
     this.railLampLeft = new MeshStandardMaterial({ color: 0x451212, emissive: 0xff2218, emissiveIntensity: 2.5 })
@@ -1217,7 +1217,7 @@ export class ExamGrounds {
     this.ownedGeometries.push(lampGeo)
 
     // St. Andrew's Cross (Biển chữ thập X đỏ-trắng W.211a) + Flashing Signals + Open Barrier Arms on BOTH roadsides!
-    for (const sideZ of [-47.2, -39.0]) {
+    for (const sideZ of [-45.6, -39.0]) {
       const mx = -22.2
       // Red-white striped railway mast
       for (let k = 0; k < 4; k++) {
@@ -1242,7 +1242,7 @@ export class ExamGrounds {
       // Open red-white crossing barrier arm tilted cleanly up (~72°) beside the track!
       const armGroup = new Group()
       armGroup.position.set(mx, 1.05, sideZ)
-      armGroup.rotation.x = sideZ < -43 ? 0.32 : -0.32
+      armGroup.rotation.x = sideZ < -42 ? 0.32 : -0.32
       for (let s = 0; s < 5; s++) {
         const segGeo = new BoxGeometry(0.08, 0.72, 0.08)
         this.ownedGeometries.push(segGeo)
@@ -1256,13 +1256,13 @@ export class ExamGrounds {
     // Yellow B-pillar stop line (x = -16.0) + LEFT-SIDE B-pillar sightline pole & black-white curb band (z = -39.4, directly visible via 90° Z-glance!) + white bumper line (-18.45)!
     const yellowX = -16.0
     const whiteX = yellowX - B_PILLAR_STOP_LEAD
-    this.addBox([whiteX, 0.015, -43.2], [6.0, 0.014, 0.28], this.materials.white, -Math.PI / 2)
+    this.addBox([whiteX, 0.015, -42.35], [4.4, 0.014, 0.28], this.materials.white, -Math.PI / 2)
     this.addPole(yellowX, 0, -39.2, 1.45, true)
     this.addBox([yellowX, 0.09, -39.4], [0.42, 0.18, 0.35], this.materials.curbBlack)
     this.addBox([yellowX + 0.42, 0.09, -39.4], [0.36, 0.18, 0.35], this.materials.white)
-    this.addPole(yellowX, 0, -46.8, 1.45, true)
+    this.addPole(yellowX, 0, -45.2, 1.45, true)
     // Authentic QCVN Bài 8 Railway stacked post: W.211a Steam Train Warning + R.122 Red Octagon STOP!
-    this.addQcvnSignPost(yellowX, 0, -47.6, Math.PI / 2, [{ kind: 'train' }, { kind: 'stop' }])
+    this.addQcvnSignPost(yellowX, 0, -46.0, Math.PI / 2, [{ kind: 'train' }, { kind: 'stop' }])
   }
 
   /**
@@ -1530,18 +1530,18 @@ export class ExamGrounds {
     }
 
     // 1. Start sign: Blue rectangular "BẮT ĐẦU TĂNG SỐ / TĂNG TỐC ĐỘ" + yellow transverse start line + white straight arrow
-    addStripedPole(-71.0, -18.0, 5)
-    this.makeSignBoard('BẮT ĐẦU TĂNG SỐ', 'TĂNG TỐC ĐỘ', '#1658b8', '#ffffff', 1.85, 0.92, [-71.0, 2.72, -18.0], Math.PI)
-    this.addLine(-70.0, -18.0, -64.4, -18.0, 0.22, this.materials.yellow, 0.019)
-    this.addGroundLetter('↑', -67.2, -23.0, 3.0, Math.PI)
+    addStripedPole(-69.6, -18.0, 5)
+    this.makeSignBoard('BẮT ĐẦU TĂNG SỐ', 'TĂNG TỐC ĐỘ', '#1658b8', '#ffffff', 1.85, 0.92, [-69.6, 2.72, -18.0], Math.PI)
+    this.addLine(-68.7, -18.0, -64.4, -18.0, 0.22, this.materials.yellow, 0.019)
+    this.addGroundLetter('↑', -66.55, -23.0, 2.8, Math.PI)
 
     // 2. Middle sign: Authentic round BLUE "20" minimum-speed sign + yellow transverse line
-    addRoundSpeedSign(-71.0, 8.0, 'min20')
-    this.addLine(-70.0, 8.0, -64.4, 8.0, 0.22, this.materials.yellow, 0.019)
+    addRoundSpeedSign(-69.6, 8.0, 'min20')
+    this.addLine(-68.7, 8.0, -64.4, 8.0, 0.22, this.materials.yellow, 0.019)
 
     // 3. End sign: Authentic round RED-BORDERED "20" maximum-speed limit sign + yellow transverse finish line
-    addRoundSpeedSign(-71.0, 26.0, 'max20')
-    this.addLine(-70.0, 26.0, -64.4, 26.0, 0.22, this.materials.yellow, 0.019)
+    addRoundSpeedSign(-69.6, 26.0, 'max20')
+    this.addLine(-68.7, 26.0, -64.4, 26.0, 0.22, this.materials.yellow, 0.019)
   }
 
   /** Perimeter fences, CỘT CỜ & NHÀ ĐIỀU HÀNH (Admin Hall) with PA horn loudspeakers at Start & Finish! */
@@ -1560,10 +1560,10 @@ export class ExamGrounds {
       this.colliders.push({ half: [0.25, 0.8, len / 2], pos: [(x1 + x2) / 2, 0.7, (z1 + z2) / 2], yaw })
     }
 
-    buildBarrier(-75, -50.5, 69, -50.5)
-    buildBarrier(69, -50.5, 69, 52)
-    buildBarrier(-75, 52, -75, -50.5)
-    buildBarrier(-75, 52, -10, 52)
+    buildBarrier(-72.5, -48.5, 69, -48.5)
+    buildBarrier(69, -48.5, 69, 52)
+    buildBarrier(-72.5, 52, -72.5, -48.5)
+    buildBarrier(-72.5, 52, -10, 52)
 
     // CỘT CỜ (Vietnamese Driving Center Flagpole at South edge x = -6, z = +52!)
     this.addBox([-6, 0.25, 52], [1.6, 0.5, 1.6], this.materials.concreteWall, 0, true)

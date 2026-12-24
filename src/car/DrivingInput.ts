@@ -74,6 +74,7 @@ export class DrivingInput {
   seatAdjustMode = false
   onSeatAdjust?: (axis: 'forward' | 'height', delta: -1 | 1) => void
   onExitSeatAdjust?: () => void
+  onShiftBlocked?: () => void
 
   constructor(state: CarState, recover?: () => void, cruise?: Pick<AutoCruise, 'toggle' | 'stop'>) {
     this.state = state
@@ -128,12 +129,29 @@ export class DrivingInput {
     this.state.steeringInput = this.trainingSteering.target
   }
 
+  /**
+   * User-initiated gear change:
+   * In manual Hạng B (B2) mode, requires clutch depressed (>= 35%, e.g. pressing Ctrl / Nửa côn or slider) before shifting!
+   */
+  requestGear(next: GearPosition): boolean {
+    if (next === this.state.gear) return true
+    if (this.state.trainingMode && this.state.transmission === 'B2') {
+      const clutchPressed = this.state.clutch >= 0.35 || (this.virtualClutch ?? 0) >= 0.35
+      if (!clutchPressed) {
+        this.onShiftBlocked?.()
+        return false
+      }
+    }
+    this.state.setGear(next)
+    return true
+  }
+
   shiftGear(delta: -1 | 1) {
     const order = this.state.transmission === 'B2' ? b2GearOrder : b1GearOrder
     const idx = order.indexOf(this.state.gear)
     const safeIdx = idx >= 0 ? idx : order.length - 1
     const next = order[Math.max(0, Math.min(order.length - 1, safeIdx + delta))]!
-    this.state.setGear(next)
+    this.requestGear(next)
   }
 
   toggleHalfClutch() {
@@ -147,12 +165,15 @@ export class DrivingInput {
 
   private down = (e: KeyboardEvent) => {
     if (isEditingTarget(e.target) || e.metaKey || e.altKey) return
-    // Ctrl (Left or Right) toggles 46% Half-Clutch ("Nửa côn") in manual Hạng B mode (works cleanly with mouse/touchpad!)
+    // Ctrl (Left or Right) toggles 50% Half-Clutch ("Nửa côn") in manual Hạng B mode (works cleanly with mouse/touchpad!)
     if (this.state.trainingMode && this.state.transmission === 'B2' && (e.code === 'ControlLeft' || e.code === 'ControlRight')) {
       if (!e.repeat) this.toggleHalfClutch()
       return
     }
-    if (e.ctrlKey) return
+    // Allow holding Ctrl + ArrowUp/Down or 1/2 to shift gears cleanly in manual Hạng B mode!
+    const manualShiftCombo = e.ctrlKey && this.state.trainingMode && this.state.transmission === 'B2'
+      && (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Digit1' || e.code === 'Digit2')
+    if (e.ctrlKey && !manualShiftCombo) return
     if (this.seatAdjustMode) {
       if (e.code === 'Escape') {
         e.preventDefault()
@@ -200,7 +221,7 @@ export class DrivingInput {
       }
       if (this.state.transmission === 'B2' && !e.repeat && (e.code === 'Digit1' || e.code === 'Digit2')) {
         e.preventDefault()
-        this.state.setGear(e.code === 'Digit1' ? '1' : '2')
+        this.requestGear(e.code === 'Digit1' ? '1' : '2')
         return
       }
       if (e.shiftKey && !e.repeat && (e.code === 'KeyA' || e.code === 'ArrowLeft')) {

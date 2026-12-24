@@ -115,15 +115,15 @@ export const examEmergencySpots: readonly EmergencySpotSpec[] = [
   {
     id: 'D3',
     x: -44.0,
-    z: -43.2,
+    z: -42.35,
     yaw: -Math.PI / 2,
     minX: -50.0,
     maxX: -38.0,
-    minZ: -46.2,
-    maxZ: -40.2,
+    minZ: -44.6,
+    maxZ: -40.1,
     requires: 'rail-crossing',
     postX: -44.0,
-    postZ: -47.0,
+    postZ: -45.4,
     labelVi: 'Điểm D3 (trước bài Tăng tốc đường bằng)',
     labelEn: 'Point D3 (before Straight Speed Change)',
   },
@@ -275,7 +275,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '4. Wheel Track & Z-Turn',
     tipVi: 'Bò chậm trên đường Bắc tới vai trái (giữ Z) ngang vạch trắng & cọc đỏ-trắng → đánh HẾT LÁI TRÁI (A) bò chậm là vừa y thẳng tâm đôi đũa (không cần chỉnh qua phải)!',
     tipEn: 'Creep West until left shoulder (Z) meets the white line & left pole → hold FULL LEFT (A) at creep speed to slot dead-straight into the 7.5m wheel track!',
-    spawn: { x: 35.0, y: 0.05, z: -43.2, yaw: -Math.PI / 2 },
+    spawn: { x: 35.0, y: 0.05, z: -42.35, yaw: -Math.PI / 2 },
     featured: true,
   },
   {
@@ -314,7 +314,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '8. Railway Crossing',
     tipVi: 'Chuẩn QCVN: Giữ Z (90° trái) canh cột B & vai NGANG CỌC TRÁI & VẠCH ĐEN-TRẮNG / VẠCH VÀNG (gương trái trùng vạch trắng) → cản trước dừng cách ray > 5m!',
     tipEn: 'Hold Z (exact 90° left) to align B-pillar directly with the LEFT pole & yellow line — front bumper stops > 5m clear of rails!',
-    spawn: { x: -6.0, y: 0.05, z: -43.2, yaw: -Math.PI / 2 },
+    spawn: { x: -6.0, y: 0.05, z: -42.35, yaw: -Math.PI / 2 },
   },
   {
     id: 'speed-change',
@@ -323,7 +323,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '9. Straight Speed Change',
     tipVi: 'Nhìn 3 biển báo bên lề phải! Qua vạch vàng & biển BẮT ĐẦU TĂNG SỐ đạp ga (W) vượt > 20 km/h (mở giới hạn 32 km/h) qua biển 20 xanh, rồi phanh giảm dưới 20 km/h trước biển 20 đỏ!',
     tipEn: 'Watch the 3 roadside signs on the right shoulder! Cross the yellow line at START & accelerate > 20 km/h past blue 20, then slow < 20 before the red-bordered 20 sign!',
-    spawn: { x: -67.2, y: 0.05, z: -32.0, yaw: 0 },
+    spawn: { x: -66.55, y: 0.05, z: -32.0, yaw: 0 },
   },
   {
     id: 'parallel-parking',
@@ -378,15 +378,15 @@ export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-int-w', station: 'intersection', x: -5.8, y: 0, z: 2.0, width: 7.0, yaw: Math.PI / 2, poleOffsetBack: 0 },
   // Bài 10B exit traffic light (aligned with rightward-shifted driving lane x = +12.2!)
   { id: 'stop-parallel-exit', station: 'parallel-parking', x: 12.2, y: 0, z: 9.8, width: 7.0, yaw: Math.PI, poleOffsetBack: 0 },
-  // Bài 8 Railway crossing (narrowed single-lane North straight z ∈ [-46.2, -40.1], heading -X): yellow B-pillar line x = -16.0
-  { id: 'stop-rail', station: 'rail-crossing', x: -16.0, y: 0, z: -43.2, width: 6.0, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  // Bài 8 Railway crossing (crisp 4.5m single-lane North straight z ∈ [-44.6, -40.1], heading -X): yellow B-pillar line x = -16.0
+  { id: 'stop-rail', station: 'rail-crossing', x: -16.0, y: 0, z: -42.35, width: 4.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
   // Bài 11 Extended Finish straight (shifted rightward to x = +28.5 and extended South to z = +35.0!)
   { id: 'stop-finish', station: 'finish', x: 28.5, y: 0, z: 35.0, width: 7.4, yaw: 0, poleOffsetBack: 0 },
 ]
 
-/** Returns true when car is inside Bài 9 Speed-Change straight on the outer West edge (x ∈ [-71.0, -64.2], z ∈ [-36, +34]). */
+/** Returns true when car is inside Bài 9 Speed-Change straight on the crisp 4.5m outer West edge (x ∈ [-69.4, -64.2], z ∈ [-36, +34]). */
 export function isInSpeedChangeZone(x: number, z: number): boolean {
-  return x < -64.2 && x > -71.0 && z > -36 && z < 34
+  return x < -64.2 && x > -69.4 && z > -36 && z < 34
 }
 
 export function getStationPose(id: ExamStationId): { position: Vector3; rotation: Quaternion } {
@@ -462,8 +462,8 @@ export const examSequenceTriggerZones: readonly AabbTriggerZone[] = [
   { station: 'intersection', requires: 'wheel-track-z', minX: -4.2, maxX: 4.2, minZ: -2.2, maxZ: 6.2, labelVi: 'Bài 5 (Ngã tư)', labelEn: 'Station 5 (Junction)', reqVi: 'Bài 4 (Đôi đũa & Chữ Z)', reqEn: 'Station 4 (Wheel Track & Z)' },
   { station: 's-curve', requires: 'intersection', minX: -41.5, maxX: -10.5, minZ: -37.0, maxZ: -9.5, labelVi: 'Bài 6 (Chữ S)', labelEn: 'Station 6 (S-Curve)', reqVi: 'Bài 5 (Ngã tư)', reqEn: 'Station 5 (Junction)' },
   { station: 'vertical-parking', requires: 's-curve', minX: -44.0, maxX: -11.5, minZ: 19.8, maxZ: 38.6, labelVi: 'Bài 7 (Ghép dọc)', labelEn: 'Station 7 (Vertical Bay)', reqVi: 'Bài 6 (Chữ S)', reqEn: 'Station 6 (S-Curve)' },
-  { station: 'rail-crossing', requires: 'vertical-parking', minX: -26.0, maxX: -12.0, minZ: -48.5, maxZ: -40.5, labelVi: 'Bài 8 (Đường sắt)', labelEn: 'Station 8 (Railway)', reqVi: 'Bài 7 (Ghép dọc)', reqEn: 'Station 7 (Vertical Bay)' },
-  { station: 'speed-change', requires: 'rail-crossing', minX: -70.6, maxX: -64.4, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
+  { station: 'rail-crossing', requires: 'vertical-parking', minX: -26.0, maxX: -12.0, minZ: -45.0, maxZ: -40.2, labelVi: 'Bài 8 (Đường sắt)', labelEn: 'Station 8 (Railway)', reqVi: 'Bài 7 (Ghép dọc)', reqEn: 'Station 7 (Vertical Bay)' },
+  { station: 'speed-change', requires: 'rail-crossing', minX: -69.2, maxX: -64.4, minZ: -26.0, maxZ: 20.0, labelVi: 'Bài 9 (Tăng tốc)', labelEn: 'Station 9 (Speed Change)', reqVi: 'Bài 8 (Đường sắt)', reqEn: 'Station 8 (Railway)' },
   { station: 'parallel-parking', requires: 'speed-change', minX: 9.5, maxX: 17.5, minZ: 19.0, maxZ: 37.5, labelVi: 'Bài 10 (Ghép ngang)', labelEn: 'Station 10 (Parallel Bay)', reqVi: 'Bài 9 (Tăng tốc)', reqEn: 'Station 9 (Speed Change)' },
   { station: 'finish', requires: 'parallel-parking', minX: 24.5, maxX: 32.5, minZ: 35.0, maxZ: 40.5, labelVi: 'Bài 11 (Kết thúc)', labelEn: 'Station 11 (Finish)', reqVi: 'Bài 10 (Ghép ngang)', reqEn: 'Station 10 (Parallel Bay)' },
 ]
@@ -561,11 +561,11 @@ export const solidYellowDividerSegments2D: readonly Segment2D[] = [
   // Continuous solid yellow centerline along Central North-South axis (x = 0) North & South of Crossroads 5!
   [0.0, -39.5, 0.0, -3.8],
   [0.0, 7.8, 0.0, 38.6],
-  // Outer compound solid yellow perimeter boundary lines (North -46.2, West -70.1 & South +49.0 crisp single-lane widths!)
-  [-70.1, -46.2, 62.5, -46.2],
-  [62.5, -46.2, 62.5, 49.0],
-  [62.5, 49.0, -70.1, 49.0],
-  [-70.1, 49.0, -70.1, -46.2],
+  // Outer compound solid yellow perimeter boundary lines (North -44.6 & West -68.8 crisp 4.5m single lanes, South +49.0!)
+  [-68.8, -44.6, 62.5, -44.6],
+  [62.5, -44.6, 62.5, 49.0],
+  [62.5, 49.0, -68.8, 49.0],
+  [-68.8, 49.0, -68.8, -44.6],
 ]
 
 /** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for widened Bài 4B Đường hẹp vuông góc (Chữ Z, 4.6m curb-to-curb -> 4.24m clear). */

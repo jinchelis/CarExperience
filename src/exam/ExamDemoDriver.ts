@@ -66,10 +66,10 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
-    // North-East corner -> Bài 4B (Creep West on narrowed single-lane z = -43.8 -> FULL STOP cleanly at x = 28.15 + crank FULL LEFT +1.0 -> dead-center into Đôi đũa with ZERO reversing!)
-    { x: 56.5, z: -43.6, speedKmh: 9.5, radius: 1.8 },
-    { x: 35.0, z: -43.8, speedKmh: 12.0, radius: 1.8 },
-    { x: 28.15, z: -43.8, speedKmh: 4.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
+    // North-East corner -> Bài 4B (Creep West on crisp 4.5m single-lane z = -42.5 -> FULL STOP cleanly at x = 28.15 + crank FULL LEFT +1.0 -> dead-center into Đôi đũa with ZERO reversing!)
+    { x: 56.5, z: -42.4, speedKmh: 9.5, radius: 1.8 },
+    { x: 35.0, z: -42.5, speedKmh: 12.0, radius: 1.8 },
+    { x: 28.15, z: -42.5, speedKmh: 4.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
     { x: 24.79, z: -37.2, speedKmh: 5.2, radius: 0.9 },
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 5.0m đôi đũa (z ∈ [-31.0, -26.0])!
     { x: 24.79, z: -31.2, speedKmh: 5.8, radius: 0.85 },
@@ -126,17 +126,17 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 2.2, z: -1.5, speedKmh: 11.5, signal: 'left', radius: 1.8 },
     { x: 2.2, z: -40.5, speedKmh: 22.0, signal: 'left', radius: 2.2 },
 
-    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto narrowed 6.1m North single-lane straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
-    { x: -3.0, z: -43.2, speedKmh: 10.0, signal: 'none', radius: 1.6 },
-    { x: -15.95, z: -43.2, speedKmh: 7.5, holdSec: 0.65, radius: 0.35, stationEntry: 'rail-crossing' },
-    { x: -62.5, z: -43.2, speedKmh: 20.0, radius: 2.2 },
+    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto crisp 4.5m North single-lane straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
+    { x: -3.0, z: -42.35, speedKmh: 10.0, signal: 'none', radius: 1.6 },
+    { x: -15.95, z: -42.35, speedKmh: 7.5, holdSec: 0.65, radius: 0.35, stationEntry: 'rail-crossing' },
+    { x: -62.5, z: -42.35, speedKmh: 18.0, radius: 2.2 },
 
-    // 9. Bài 9 — Tăng tốc đường bằng on crisp 5.8m OUTER WEST single lane (x = -67.2, left of double yellow divider x = -64.3, heading +Z South!)
-    { x: -67.2, z: -40.5, speedKmh: 10.5, radius: 1.8 },
-    { x: -67.2, z: -22.0, speedKmh: 22.0, radius: 2.2, stationEntry: 'speed-change' },
-    { x: -67.2, z: 8.0, speedKmh: 28.0, radius: 2.5 },
-    { x: -67.2, z: 22.0, speedKmh: 14.0, radius: 2.0 },
-    { x: -67.2, z: 42.0, speedKmh: 14.0, radius: 2.0 },
+    // 9. Bài 9 — Tăng tốc đường bằng on crisp 4.5m OUTER WEST single lane (x = -66.55, left of yellow divider x = -64.3, heading +Z South!)
+    { x: -66.55, z: -38.5, speedKmh: 10.5, radius: 1.8 },
+    { x: -66.55, z: -22.0, speedKmh: 22.0, radius: 2.2, stationEntry: 'speed-change' },
+    { x: -66.55, z: 8.0, speedKmh: 28.0, radius: 2.5 },
+    { x: -66.55, z: 22.0, speedKmh: 14.0, radius: 2.0 },
+    { x: -66.55, z: 42.0, speedKmh: 14.0, radius: 2.0 },
 
     // South straight (below double yellow divider z = 43.8 -> Eastbound lane z = 46.4!)
     // Stop right at the white centerline sightline of Bài 10B (x = 8.4, z = 46.4), crank FULL LEFT (+1.0) -> dead-straight into x = 13.55!

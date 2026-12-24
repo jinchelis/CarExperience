@@ -334,6 +334,13 @@ export class Experience {
     this.drivingInput.onQuickLook = preset => this.cameras?.setCockpitLook(preset)
     this.drivingInput.onSeatAdjust = (axis, delta) => this.adjustExamSeat(axis, delta)
     this.drivingInput.onExitSeatAdjust = () => this.setExamSeatAdjustMode(false)
+    this.drivingInput.onShiftBlocked = () => {
+      this.overlay.showToast(
+        this.language === 'vi'
+          ? 'Đạp côn (Ctrl) trước khi lên/xuống số!'
+          : 'Press Clutch (Ctrl) before shifting gears!',
+      )
+    }
     this.gamepadInput = new GamepadInput(this.carState, {
       onConnect: (kind, name) => {
         const short = name.split('(')[0]?.trim() || name
@@ -433,7 +440,10 @@ export class Experience {
         this.carState.setTransmission(mode)
         this.overlay.showToast(mode === 'B1' ? 'Hạng B Tự động (P/R/N/D)' : 'Hạng B Số sàn (R/N/1/2 + Đỡ côn)')
       },
-      setGear: gear => { this.carState.setGear(gear) },
+      setGear: gear => {
+        if (this.drivingInput) this.drivingInput.requestGear(gear)
+        else this.carState.setGear(gear)
+      },
       toggleHandbrake: () => { this.carState.toggleHandbrake() },
       setClutch: value => { this.drivingInput?.setVirtualClutch(value) },
       setHoldSteering: enabled => { this.carState.steeringHoldMode = enabled },

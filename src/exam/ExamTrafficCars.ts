@@ -212,8 +212,8 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     { x: 59.8, z: -14.0, speedKmh: 13, zone: 'hill-start' },
     { x: 59.8, z: -38.5, speedKmh: 16 },
     // Bài 4B Đôi đũa & Chữ Z (4.2m crisp Z-turn -> exit straight West onto z = +0.2 into Crossroads 5!)
-    { x: 55.5, z: -43.2, speedKmh: 10 },
-    { x: 27.6, z: -43.2, speedKmh: 12 },
+    { x: 55.5, z: -42.35, speedKmh: 10 },
+    { x: 27.6, z: -42.35, speedKmh: 12 },
     { x: 24.8, z: -36.5, speedKmh: 8, zone: 'wheel-track-z' },
     { x: 24.8, z: -18.8, speedKmh: 7.5, zone: 'wheel-track-z' },
     { x: 36.1, z: -18.8, speedKmh: 7.5, zone: 'wheel-track-z' },
@@ -243,13 +243,13 @@ function buildFullExamCircuit(): TrafficWaypoint[] {
     { x: -1.5, z: 4.2, speedKmh: 9, signal: 'left' },
     { x: 2.2, z: -2.0, speedKmh: 11, signal: 'left' },
     { x: 2.2, z: -41.5, speedKmh: 16, signal: 'left' },
-    { x: -4.0, z: -43.2, speedKmh: 10, signal: 'none' },
-    { x: -16.0, z: -43.2, speedKmh: 8, zone: 'rail-crossing', holdSec: 1.5 },
-    { x: -62.5, z: -43.2, speedKmh: 16 },
-    // Bài 9 Speed change straight on crisp 5.8m OUTER WEST single lane (x = -67.2, left of double yellow divider!)
-    { x: -67.2, z: -38.0, speedKmh: 12 },
-    { x: -67.2, z: 8.0, speedKmh: 22 },
-    { x: -67.2, z: 42.0, speedKmh: 14 },
+    { x: -4.0, z: -42.35, speedKmh: 10, signal: 'none' },
+    { x: -16.0, z: -42.35, speedKmh: 8, zone: 'rail-crossing', holdSec: 1.5 },
+    { x: -62.5, z: -42.35, speedKmh: 15 },
+    // Bài 9 Speed change straight on crisp 4.5m OUTER WEST single lane (x = -66.55, left of yellow divider!)
+    { x: -66.55, z: -38.0, speedKmh: 12 },
+    { x: -66.55, z: 8.0, speedKmh: 22 },
+    { x: -66.55, z: 42.0, speedKmh: 14 },
     // Bài 10B Parallel parking station (Eastbound below double yellow divider z = 46.4!)
     { x: -61.5, z: 46.4, speedKmh: 11 },
     { x: 9.5, z: 46.4, speedKmh: 16 },

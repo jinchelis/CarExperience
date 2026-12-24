@@ -134,14 +134,14 @@ assert.ok(!examParkingBays.some(b => b.id === 'parallel-left'), 'obstructive lef
 assert.ok(examParkingBays.some(b => b.id === 'practice-parallel' && b.practiceOnly), 'free-practice right-side parallel bay near Finish must exist')
 assert.equal(B_PILLAR_STOP_LEAD, 2.45)
 assert.ok(sCurveControlPoints.length >= 6, 'clean 2-bend S-curve spline points should be defined')
-assert.ok(examStopLines.every(sl => sl.width >= 6.0), 'all exam stop lines must span full road width')
+assert.ok(examStopLines.every(sl => sl.width >= 4.4), 'all exam stop lines must span full road width')
 assert.ok(examStopLines.some(sl => sl.id === 'stop-parallel-exit'), 'Bài 10B exit traffic signal stop line must exist')
 assert.equal(smoothHillY(10), 0)
 assert.equal(smoothHillY(-10), 1.8)
 assert.equal(smoothHillY(-30), 0)
 // Exact 12.0% grade (10% QCVN + 2% laptop margin ≈ 6.84°) along the 15m ramp climb -> 1.80m crest!
 assert.ok(Math.abs((smoothHillY(1.5) - smoothHillY(2.5)) - 0.12) < 1e-6, 'Hill ramp grade must be exactly 12.0% (~6.84°)')
-assert.equal(isInSpeedChangeZone(-67.2, 0), true)
+assert.equal(isInSpeedChangeZone(-66.55, 0), true)
 assert.equal(isInSpeedChangeZone(-61.2, 0), false)
 assert.equal(isInSpeedChangeZone(58, 0), false)
 
@@ -224,15 +224,15 @@ assert.equal(scorer.score, 85, 'crossing Crossroads 5 West arm with left signal 
 // Bài 8: Aligning B-pillar directly over railway YELLOW line (x = -16.0) -> clean 0-deduction stop!
 car.speed = 0
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(-16.05, 0, -43.2), -Math.PI / 2, car, 'G')
+  scorer.update(0.1, new Vector3(-16.05, 0, -42.35), -Math.PI / 2, car, 'G')
 }
 assert.equal(scorer.score, 85, 'clean railway stop over yellow line -16.0 should keep 85 pts')
 
-// Bài 9: Accelerating to 25 km/h then slowing to 14 km/h before z = +26 on crisp 5.8m outer West road (x = -67.2) -> clean!
+// Bài 9: Accelerating to 25 km/h then slowing to 14 km/h before z = +26 on crisp 4.5m outer West road (x = -66.55) -> clean!
 car.speed = 25 / 3.6
-scorer.update(0.1, new Vector3(-67.2, 0, 0), 0, car, 'G')
+scorer.update(0.1, new Vector3(-66.55, 0, 0), 0, car, 'G')
 car.speed = 14 / 3.6
-scorer.update(0.1, new Vector3(-67.2, 0, 26.0), 0, car, 'G')
+scorer.update(0.1, new Vector3(-66.55, 0, 26.0), 0, car, 'G')
 assert.equal(scorer.score, 85, 'proper Bài 9 acceleration & slowdown should keep 85 pts')
 
 // Queue timer pause test: when waiting behind another exam car (speed ≈ 0), exam clock MUST NOT advance!
@@ -694,7 +694,7 @@ demoPhysics.dispose()
   assert.equal(onceTest.emergencyPhase, 'done', 'D1 must finish cleanly')
   // Passing through D2 and D3 afterwards MUST stay 'done' and never fire again!
   onceTest.update(0.1, new Vector3(2.2, 0, -19.0), Math.PI, onceCar, 'G')
-  onceTest.update(0.1, new Vector3(-44.0, 0, -43.2), -Math.PI / 2, onceCar, 'G')
+  onceTest.update(0.1, new Vector3(-44.0, 0, -42.35), -Math.PI / 2, onceCar, 'G')
   assert.equal(onceTest.emergencyPhase, 'done', 'After D1 completes, D2 and D3 must NEVER trigger again in the same exam run')
 
   // Stopping Auto-Demo via "Dừng MP" MUST engage handbrake!
@@ -750,7 +750,7 @@ demoPhysics.dispose()
   // Inside Bài 9 Speed Change: 28 km/h for 10s -> 0 deduction (exempt!)
   spdScorer.completed.add('rail-crossing')
   spdCar.speed = 28 / 3.6
-  for (let i = 0; i < 100; i++) spdScorer.update(0.1, new Vector3(-67.2, 0, 0.0), 0, spdCar, 'G')
+  for (let i = 0; i < 100; i++) spdScorer.update(0.1, new Vector3(-66.55, 0, 0.0), 0, spdCar, 'G')
   assert.equal(spdScorer.score, 100, 'Exceeding 24 km/h inside Bài 9 Speed Change must deduct 0 pts')
   // Outside Bài 9: 3.1s above 24 km/h -> -1pt; continuing for 63s (>1 min, 21 pts total) -> 79/100 FAIL!
   for (let i = 0; i < 31; i++) spdScorer.update(0.1, new Vector3(59.8, 0, 27.0), Math.PI, spdCar, 'G')
@@ -843,7 +843,7 @@ demoPhysics.dispose()
   assert.equal(fMulti.score, 85, 'Missing left signal after Bài 7B must deduct 5 pts')
   // Stop 55cm early at Bài 8 Railway (-5 -> 80)
   auditCar.speed = 0
-  for (let i = 0; i < 4; i++) fMulti.update(0.1, new Vector3(-15.45, 0, -43.2), -Math.PI / 2, auditCar, 'G')
+  for (let i = 0; i < 4; i++) fMulti.update(0.1, new Vector3(-15.45, 0, -42.35), -Math.PI / 2, auditCar, 'G')
   assert.equal(fMulti.score, 80, 'Stopping 55cm early at Bài 8 Railway must deduct 5 pts')
   // Cross Bài 11 Finish without right signal (-5 -> 75 -> FAILED!)
   fMulti.completed.add('speed-change')
@@ -858,8 +858,8 @@ demoPhysics.dispose()
   const f9 = new ExamScoring(mockVoice)
   f9.startFromStation('speed-change')
   auditCar.speed = 15 / 3.6
-  f9.update(0.1, new Vector3(-67.2, 0, 0.0), 0, auditCar, 'G')
-  f9.update(0.1, new Vector3(-67.2, 0, 26.0), 0, auditCar, 'G')
+  f9.update(0.1, new Vector3(-66.55, 0, 0.0), 0, auditCar, 'G')
+  f9.update(0.1, new Vector3(-66.55, 0, 26.0), 0, auditCar, 'G')
   assert.equal(f9.score, 95, 'Failing to exceed 20 km/h in Bài 9 must deduct 5 pts')
 
   // 18. B2 Manual Transmission: 90% clutch depressed -> ZERO creep, Gear 1 caps <=20 km/h, Gear 2 clears >22 km/h!
@@ -888,11 +888,11 @@ demoPhysics.dispose()
   b2Phys.dispose()
 
   // 19. Full B2 Manual Bài 9 Speed-Change Run (1 -> 2 >20km/h -> 2 -> 1 <20km/h) vs Gear-1-Only Fail Check!
-  const b2Run1Phys = await VehiclePhysics.create(viosSpec, [], { position: new Vector3(-67.2, 0.05, -32.0), rotation: new Quaternion() })
+  const b2Run1Phys = await VehiclePhysics.create(viosSpec, [], { position: new Vector3(-66.55, 0.05, -32.0), rotation: new Quaternion() })
   const b2Run1Car = new CarState()
   b2Run1Car.trainingMode = true; b2Run1Car.setTransmission('B2'); b2Run1Car.toggleEngine()
   for (let i = 0; i < 120; i++) b2Run1Car.update(1 / 60)
-  b2Run1Phys.reset(b2Run1Car, { position: new Vector3(-67.2, 0.05, -32.0), rotation: new Quaternion() })
+  b2Run1Phys.reset(b2Run1Car, { position: new Vector3(-66.55, 0.05, -32.0), rotation: new Quaternion() })
   const b2Run1Scorer = new ExamScoring(mockVoice)
   b2Run1Scorer.startFromStation('speed-change')
   b2Run1Car.handbrake = false; b2Run1Car.clutch = 0; b2Run1Car.speedLimitKmh = 32; b2Run1Car.driveDemand = 1.0
@@ -908,11 +908,11 @@ demoPhysics.dispose()
   b2Run1Phys.dispose()
 
   // Now run authentic B2 Manual shifting 1 -> 2 at z=-18, accelerating >22 km/h, then braking & downshifting 2 -> 1 before z=+26 -> 100/100!
-  const b2Run2Phys = await VehiclePhysics.create(viosSpec, [], { position: new Vector3(-67.2, 0.05, -32.0), rotation: new Quaternion() })
+  const b2Run2Phys = await VehiclePhysics.create(viosSpec, [], { position: new Vector3(-66.55, 0.05, -32.0), rotation: new Quaternion() })
   const b2Run2Car = new CarState()
   b2Run2Car.trainingMode = true; b2Run2Car.setTransmission('B2'); b2Run2Car.toggleEngine()
   for (let i = 0; i < 120; i++) b2Run2Car.update(1 / 60)
-  b2Run2Phys.reset(b2Run2Car, { position: new Vector3(-67.2, 0.05, -32.0), rotation: new Quaternion() })
+  b2Run2Phys.reset(b2Run2Car, { position: new Vector3(-66.55, 0.05, -32.0), rotation: new Quaternion() })
   const b2Run2Scorer = new ExamScoring(mockVoice)
   b2Run2Scorer.startFromStation('speed-change')
   b2Run2Car.handbrake = false; b2Run2Car.clutch = 0; b2Run2Car.speedLimitKmh = 32

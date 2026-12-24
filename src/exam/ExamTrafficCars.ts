@@ -581,7 +581,7 @@ export class ExamTrafficCars {
       let hardBlockedNose = false
       let hardBlockedByPlayer = false
 
-      const checkOther = (otherKin: VehicleKinematics2D, isPlayer: boolean, otherIdx: number) => {
+      const checkOther = (otherKin: VehicleKinematics2D, isPlayer: boolean) => {
         const odx = otherKin.x - car.pos.x
         const odz = otherKin.z - car.pos.z
         const distOther = Math.hypot(odx, odz)
@@ -603,8 +603,9 @@ export class ExamTrafficCars {
           return
         }
 
-        // Strict inter-NPC anti-bunching shield: maintain generous separation so AI cars NEVER pile up sideways!
-        if ((fwd > -0.3 && fwd < 8.4 && lat < 2.6) || (distOther < 6.4 && (fwd > -0.3 || i > otherIdx))) {
+        // Anti-bunching shield ONLY for same-direction NPCs directly ahead in our lane (never deadlock 90° crossing NPCs!)
+        const sameDir = Math.cos(otherKin.yaw - car.yaw) > 0.45
+        if (sameDir && fwd > 0.3 && fwd < 7.2 && lat < 2.0) {
           hardBlockedNose = true
           yieldedToVehicle = true
           return
@@ -614,7 +615,7 @@ export class ExamTrafficCars {
         }
       }
 
-      checkOther(playerKin, true, -1)
+      checkOther(playerKin, true)
       for (let j = 0; j < this.agents.length; j++) {
         if (j === i) continue
         const other = this.agents[j]!
@@ -624,13 +625,13 @@ export class ExamTrafficCars {
           yaw: other.yaw,
           speedMs: other.speedMs,
           priorityRank: j + 1,
-        }, false, j)
+        }, false)
       }
 
       if (yieldedToVehicle) {
         car.yieldWaitTimer += dt
-        // NEVER override player safety shield! Only break non-physical multi-NPC intersection ties after 3.5s.
-        if (hardBlockedByPlayer || hardBlockedNose || stoppedForLight || stoppedForZone || car.yieldWaitTimer < 3.5) {
+        // NEVER override player safety shield or red light! Break multi-NPC intersection ties cleanly after 2.2s so NPCs NEVER deadlock!
+        if (hardBlockedByPlayer || stoppedForLight || stoppedForZone || (hardBlockedNose && car.yieldWaitTimer < 4.5) || car.yieldWaitTimer < 2.2) {
           desiredSpeed = 0
         }
       } else {

@@ -596,9 +596,9 @@ demoPhysics.dispose()
     addC(cx + w / 2, cz + d / 2, cx - w / 2, cz + d / 2)
     addC(cx - w / 2, cz + d / 2, cx - w / 2, cz - d / 2)
   }
-  addC(17.405, 28.515, 17.405, 35.485)
-  addC(14.915, 28.515, 17.405, 28.515)
-  addC(14.915, 35.485, 17.405, 35.485)
+  addC(17.48, 28.54, 17.48, 36.46)
+  addC(14.84, 28.54, 17.48, 28.54)
+  addC(14.84, 36.46, 17.48, 36.46)
   addB(5.7, 24.9, 2.2, 28.2)
   addB(18.9, 26.2, 3.0, 25.4)
   const parCar = new CarState()
@@ -723,7 +723,7 @@ demoPhysics.dispose()
   const pBay = examParkingBays.find(b => b.id === 'parallel-1')
   const pShallow = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz), pBay.yaw)
   assert.ok(pShallow && !pShallow.fullyInside, `Car at shallow center of parallel-1 before lowered rear yellow line must NOT pass yet: ${JSON.stringify(pShallow)}`)
-  const pDeep = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz + 0.65), pBay.yaw)
+  const pDeep = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz + 1.05), pBay.yaw)
   assert.ok(pDeep && pDeep.fullyInside, `Car backed deep past lowered rear yellow line inside parallel-1 must pass: ${JSON.stringify(pDeep)}`)
 
   // Single-station scored practice via startFromStation -> immediately 100/100 running!
@@ -857,6 +857,31 @@ demoPhysics.dispose()
   f9.update(0.1, new Vector3(-67.2, 0, 0.0), 0, auditCar, 'G')
   f9.update(0.1, new Vector3(-67.2, 0, 26.0), 0, auditCar, 'G')
   assert.equal(f9.score, 95, 'Failing to exceed 20 km/h in Bài 9 must deduct 5 pts')
+
+  // 18. B2 Manual Transmission: 90% clutch depressed -> ZERO creep, Gear 1 caps <=20 km/h, Gear 2 clears >22 km/h!
+  const b2Phys = await VehiclePhysics.create(viosSpec, [], { position: new Vector3(0, 0.05, 0), rotation: new Quaternion() })
+  const b2Car = new CarState()
+  b2Car.trainingMode = true
+  b2Car.setTransmission('B2')
+  assert.equal(b2Car.gear, '1', 'Switching to B2 must default to manual Gear 1')
+  b2Car.toggleEngine()
+  for (let i = 0; i < 120; i++) b2Car.update(1 / 60)
+  b2Car.handbrake = false
+  b2Car.clutch = 0.90
+  b2Car.driveDemand = 0
+  for (let i = 0; i < 90; i++) b2Phys.update(1 / 60, b2Car)
+  assert.ok(Math.abs(b2Car.speed) < 0.08, `B2 with 90% clutch depressed must NOT creep, got ${(b2Car.speed * 3.6).toFixed(2)} km/h`)
+  // Release clutch in Gear 1 with full throttle -> caps <= 20 km/h
+  b2Car.clutch = 0
+  b2Car.speedLimitKmh = 32
+  b2Car.driveDemand = 1.0
+  for (let i = 0; i < 180; i++) b2Phys.update(1 / 60, b2Car)
+  assert.ok(b2Car.speed * 3.6 <= 20.5, `B2 Gear 1 must cap around 19.5 km/h, got ${(b2Car.speed * 3.6).toFixed(1)} km/h`)
+  // Shift to Gear 2 -> accelerates cleanly past 22 km/h!
+  b2Car.setGear('2')
+  for (let i = 0; i < 150; i++) b2Phys.update(1 / 60, b2Car)
+  assert.ok(b2Car.speed * 3.6 >= 22.0, `B2 Gear 2 must exceed 22 km/h for Bài 9, got ${(b2Car.speed * 3.6).toFixed(1)} km/h`)
+  b2Phys.dispose()
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

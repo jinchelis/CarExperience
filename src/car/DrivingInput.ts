@@ -3,7 +3,8 @@ import type { AutoCruise } from './AutoCruise.ts'
 import { isEditingTarget } from './InputGuards.ts'
 import { TrainingSteering } from './TrainingSteering.ts'
 
-const gearOrder: readonly GearPosition[] = ['P', 'R', 'N', 'D']
+const b1GearOrder: readonly GearPosition[] = ['P', 'R', 'N', 'D']
+const b2GearOrder: readonly GearPosition[] = ['R', 'N', '1', '2']
 
 /**
  * Mechanical steering-column turn-signal cancel cam (105°–120° threshold on ±540° lock-to-lock):
@@ -122,8 +123,10 @@ export class DrivingInput {
   }
 
   shiftGear(delta: -1 | 1) {
-    const idx = gearOrder.indexOf(this.state.gear)
-    const next = gearOrder[Math.max(0, Math.min(gearOrder.length - 1, idx + delta))]!
+    const order = this.state.transmission === 'B2' ? b2GearOrder : b1GearOrder
+    const idx = order.indexOf(this.state.gear)
+    const safeIdx = idx >= 0 ? idx : order.length - 1
+    const next = order[Math.max(0, Math.min(order.length - 1, safeIdx + delta))]!
     this.state.setGear(next)
   }
 
@@ -172,6 +175,11 @@ export class DrivingInput {
       if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
         e.preventDefault()
         if (!e.repeat) this.shiftGear(e.code === 'ArrowUp' ? 1 : -1)
+        return
+      }
+      if (this.state.transmission === 'B2' && !e.repeat && (e.code === 'Digit1' || e.code === 'Digit2')) {
+        e.preventDefault()
+        this.state.setGear(e.code === 'Digit1' ? '1' : '2')
         return
       }
       if (e.shiftKey && !e.repeat && (e.code === 'KeyA' || e.code === 'ArrowLeft')) {

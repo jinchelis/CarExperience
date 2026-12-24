@@ -71,9 +71,9 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 35.0, z: -44.2, speedKmh: 12.0, radius: 1.8 },
     { x: 28.05, z: -44.2, speedKmh: 4.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
     { x: 24.79, z: -37.2, speedKmh: 5.2, radius: 0.9 },
-    // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 6.2m đôi đũa (z ∈ [-29.0, -22.8], 8.6m straight run-in!)
-    { x: 24.79, z: -29.2, speedKmh: 5.8, radius: 0.85 },
-    { x: 24.79, z: -23.0, speedKmh: 5.5, radius: 0.85 },
+    // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 5.0m đôi đũa (z ∈ [-31.0, -26.0])!
+    { x: 24.79, z: -31.2, speedKmh: 5.8, radius: 0.85 },
+    { x: 24.79, z: -25.8, speedKmh: 5.5, radius: 0.85 },
     // Authentic crisp 4.2m Chữ Z (90° LEFT -> short leg -> 90° RIGHT): hug outer wall & pre-steer cleanly BEFORE reaching wall (ZERO bumper bumps, ZERO reversing!)
     { x: 24.79, z: -21.55, speedKmh: 4.2, stopAndSteer: 1.0, radius: 0.45 },
     { x: 28.8, z: -19.55, speedKmh: 4.8, radius: 0.95 },
@@ -146,12 +146,12 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 12.6, z: 41.2, speedKmh: 7.0, radius: 1.2 },
     { x: 13.50, z: 37.2, speedKmh: 7.5, radius: 1.0 },
 
-    // 10. Bài 10B — Textbook 1-Shot Vietnamese Parallel Parking into flush parallel-1 (cx = 16.0, cz = 32.0, yaw = PI):
-    // Roll straight along x = 13.55 until mirror aligns with front curb (z = 29.0) -> FULL STOP + crank FULL LEFT (+1) -> 37° NW
-    // -> FULL STOP + R straight -> FULL STOP + R full left -> straighten & BACK DEEP (z = 32.65, backCm ≈ 40cm) across lowered rear yellow lines!
+    // 10. Bài 10B — Textbook 1-Shot Vietnamese Parallel Parking into lengthened 7.40m parallel-1 (cx = 16.0, cz = 32.5, yaw = PI):
+    // Roll straight along x = 13.55 until mirror aligns with front curb (z = 28.8) -> FULL STOP + crank FULL LEFT (+1) -> 37° NW
+    // -> FULL STOP + R straight -> FULL STOP + R full left -> straighten & BACK smoothly (z = 33.45, backCm ≈ 58cm) across rear yellow lines!
     { x: 13.55, z: 34.8, speedKmh: 7.5, mirrorDip: true, radius: 1.0, stationEntry: 'parallel-parking' },
-    { x: 13.55, z: 29.0, speedKmh: 5.2, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.50 },
-    { x: 16.0, z: 32.65, speedKmh: 3.6, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.4 },
+    { x: 13.55, z: 28.8, speedKmh: 5.2, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.50 },
+    { x: 16.0, z: 33.65, speedKmh: 3.6, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.35 },
 
     // Clean full-left roll-out from parallel-1 -> Bài 10B Exit Traffic Light (z = 9.8) with RIGHT SIGNAL (R) -> Finish straight (x = 28.5)!
     { x: 12.6, z: 25.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, parallelExit: true, radius: 1.5 },

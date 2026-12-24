@@ -160,28 +160,35 @@ export class VehiclePhysics {
   }
 
   /**
-   * Authentic Vietnamese B1 (Automatic Creep) & B2 (Manual Half-Clutch / Đỡ côn + Hill Handbrake) physics.
+   * Authentic Vietnamese B1 (Automatic Creep) & B2 (Manual Half-Clutch / Đỡ côn + Gears 1/2 + Hill Handbrake) physics.
    */
   private stepTraining(s: CarState, _dt: number, angles: [number, number]) {
     const c = this.spec
-    const inDrive = s.gear === 'D' || s.gear === 'R'
+    const isForwardGear = s.gear === 'D' || s.gear === '1' || s.gear === '2'
+    const inDrive = isForwardGear || s.gear === 'R'
     const dirSign = s.gear === 'R' ? -1 : 1
     s.direction = s.gear === 'R' ? 'REVERSE' : 'FORWARD'
     s.reverseLights = s.gear === 'R'
     s.brakeLights = s.brake > 0.02
 
-    // Clutch engagement factor: 1 in B1; in B2, 1 at clutch=0 (released), smooth bite around 0.3..0.8, 0 at clutch>=0.85
-    const clutchEngage = s.transmission === 'B1'
+    // Authentic B2 clutch pedal bite curve:
+    // - Depressed >= 78% (e.g. 80-100%): 100% DISENGAGED (0 propulsion — zero unwanted creep when holding clutch!)
+    // - Bite zone (25%..78%): smooth progressive engagement so 50% ("Nửa côn") creeps gently ~2.0 km/h & holds hill!
+    // - Released <= 25%: 100% engaged.
+    const clutchLinear = s.transmission === 'B1'
       ? 1
-      : Math.max(0, Math.min(1, (0.85 - s.clutch) / 0.55))
+      : Math.max(0, Math.min(1, (0.78 - s.clutch) / 0.53))
+    const clutchEngage = s.transmission === 'B1' ? 1 : clutchLinear * clutchLinear
 
-    const canPropel = s.engineRunning && inDrive && !s.handbrake && clutchEngage > 0.01
+    const canPropel = s.engineRunning && inDrive && !s.handbrake && clutchEngage > 0.005
     const rawThrottle = s.engineRunning ? s.driveDemand : 0
     s.throttle = rawThrottle
     s.engineLoad = Math.max(rawThrottle, canPropel ? 0.12 * clutchEngage : 0)
 
-    // Smooth forward/reverse speed limits (calm ~14 km/h on normal stations; auto-lifts to 32 km/h in Bài 9!)
-    const maxForward = s.speedLimitKmh > 0 ? s.speedLimitKmh / 3.6 : 28
+    // Smooth forward/reverse speed limits:
+    // - B2 Gear 1 caps at ~19.5 km/h so candidates shift Gear 1 -> Gear 2 in Bài 9 to exceed 20 km/h (up to 32 km/h)!
+    const baseMaxForward = s.speedLimitKmh > 0 ? s.speedLimitKmh / 3.6 : 28
+    const maxForward = s.gear === '1' ? Math.min(baseMaxForward, 19.5 / 3.6) : baseMaxForward
     const maxReverse = 3.2 // ~11.5 km/h brisk reverse when feathering gas (calm 3.2 km/h idle creep)
     const speedLimit = s.gear === 'R' ? maxReverse : maxForward
     const signedSpeed = s.speed * dirSign
@@ -189,24 +196,24 @@ export class VehiclePhysics {
     // Compute propulsion force: Creep + Progressive Throttle (0%=3.85 km/h, 25-30%=12-15 km/h, 70-75%=22-23.6 km/h, 100%=29 km/h!)
     let engineForce = 0
     if (canPropel) {
-      // Target creep speed: B1 creeps calmly at ~3.85 km/h straight (3.3–3.6 km/h in turns) so learners can feather throttle smoothly!
-      // B2 creeps proportionally to clutch bite engagement (allowing smooth 2–4 km/h half-clutch control!).
+      // Target creep speed: B1/B2 Gear 1 creeps calmly at ~3.85 km/h straight; B2 Gear 2 creeps at ~5.3 km/h.
+      // In B2, depressing clutch smoothly scales creep speed down to 0 at >= 78% clutch!
       const steerDamp = 1 - 0.14 * Math.min(1, Math.abs(this.steering))
-      const baseCreepSpeed = s.gear === 'R' ? 0.88 : 1.07 * steerDamp
-      const targetCreep = baseCreepSpeed * (s.transmission === 'B1' ? 1 : Math.min(1, clutchEngage * 1.15))
+      const baseCreepSpeed = s.gear === 'R' ? 0.88 : (s.gear === '2' ? 1.48 : 1.07) * steerDamp
+      const targetCreep = baseCreepSpeed * clutchLinear
       const brakeAtten = Math.max(0, 1 - s.brake * 1.6)
 
       if (rawThrottle > 0.02) {
         // Natural progressive throttle-to-speed map:
         // - Middle pedal hold (25-30%): 12-15 km/h steady cruising
-        // - Speed-change press (70-75%): 22-23.6 km/h (clears >20 km/h easily!)
+        // - Speed-change press (70-75%): 22-23.6 km/h (clears >20 km/h easily in D or B2 Gear 2!)
         // - Full floor (100%): ~29 km/h (exceeds 24 km/h limit if held >3s outside Bài 9!)
         const throttleTargetKmh = s.gear === 'R'
           ? 3.2 + rawThrottle * 7.5
           : (rawThrottle <= 0.30
             ? 3.85 + (rawThrottle / 0.30) * 10.15
             : 14.0 + ((rawThrottle - 0.30) / 0.70) * 15.0)
-        const desiredSpeed = Math.min(speedLimit, (throttleTargetKmh / 3.6) * (s.transmission === 'B1' ? 1 : Math.min(1, clutchEngage * 1.15)))
+        const desiredSpeed = Math.min(speedLimit, (throttleTargetKmh / 3.6) * clutchLinear)
         const speedErr = desiredSpeed - signedSpeed
         if (speedErr > 0) {
           // Strong low-end torque climbs 12% Đề-pa hill cleanly from dead stop while settling accurately at desiredSpeed on flat!
@@ -221,7 +228,7 @@ export class VehiclePhysics {
         const creepError = Math.max(0, targetCreep - signedSpeed)
         const creepForce = Math.min(c.engineForce * 0.88, creepError * c.engineForce * 1.45) * brakeAtten * clutchEngage
         engineForce = creepForce * dirSign
-        if (signedSpeed > targetCreep + 0.06 && Math.abs(this.steering) > 0.15) {
+        if (signedSpeed > targetCreep + 0.06 && (Math.abs(this.steering) > 0.15 || s.transmission === 'B2')) {
           engineForce = -Math.min(320, (signedSpeed - targetCreep) * 520) * dirSign
         }
       }
@@ -287,7 +294,7 @@ export class VehiclePhysics {
     state.brakeLights = state.reverseLights = false
     state.direction = 'FORWARD'
     if (state.trainingMode) {
-      state.gear = 'D'
+      state.setGear(state.transmission === 'B2' ? '1' : 'D')
       state.handbrake = true
       state.clutch = 0
     }

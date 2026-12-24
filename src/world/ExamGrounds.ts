@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, Shape, SRGBColorSpace, Vector3, type Material } from 'three'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
 import type { GraphicsProfile } from '../core/GraphicsSettings.ts'
-import { B_PILLAR_STOP_LEAD, buildSCurveEdges, examBounds, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, S_CURVE_BLOCK, S_CURVE_HALF_WIDTH, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
+import { B_PILLAR_STOP_LEAD, buildSCurveEdges, examBounds, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, S_CURVE_BLOCK, S_CURVE_HALF_WIDTH, sCurveControlPoints, smoothHillY, westCornerYellowArcs2D, type ExamStationId } from './ExamCourseData.ts'
 
 export type TrafficSignalPhase = 'G' | 'Y' | 'R'
 
@@ -710,22 +710,22 @@ export class ExamGrounds {
     this.addDashedLaneDivider(28.4, -40.1, 22.6, -40.1, 0.015)
     this.addLine(22.4, -40.1, 5.2, -40.1, 0.12, this.materials.yellow)
     this.addDashedLaneDivider(5.0, -40.1, -5.0, -40.1, 0.015)
-    this.addLine(-5.2, -40.1, -60.0, -40.1, 0.12, this.materials.yellow)
+    this.addLine(-5.2, -40.1, -58.3, -40.1, 0.14, this.materials.yellow)
 
-    // West 2-way road: SOLID DOUBLE YELLOW DIVIDER (x = -64.3, trimmed cleanly at z = -33.5..+36.5 so NW entry & SW exit corners stay wide open!)
-    // Separates authentic 5.8m single-lane outer Bài 9 (x ∈ [-70.1, -64.3], center -67.2) & 5.8m inner Bài 7 exit (x ∈ [-64.3, -58.5], center -61.2)!
-    this.addLine(-64.15, -33.5, -64.15, 36.5, 0.18, this.materials.yellow, 0.017)
-    this.addLine(-64.45, -33.5, -64.45, 36.5, 0.18, this.materials.yellow, 0.017)
+    // West & South 2-way divider: clean SINGLE SOLID YELLOW LINE with smooth R=6.0m curved corner arcs at NW & SW corners!
+    this.addLine(-64.3, -34.1, -64.3, 37.8, 0.18, this.materials.yellow, 0.017)
+    for (const [x1, z1, x2, z2] of westCornerYellowArcs2D) {
+      this.addLine(x1, z1, x2, z2, 0.18, this.materials.yellow, 0.017)
+    }
     this.addGroundLetter('↱', -61.2, 40.8, 2.6, Math.PI / 2)
     this.addGroundLetter('↱', -61.2, 4.2, 2.6, Math.PI)
     this.addRoadStencil('RA NGÃ TƯ', -61.2, 22.0, 4.4, 1.4, Math.PI / 2)
 
     // South 2-way road (z ∈ [38.6, 49.0]):
-    // SOLID DOUBLE YELLOW DIVIDER (z = 43.8, starting cleanly at x = -58.5 so SW corner out of Bài 9 has zero corner yellow trap!)
+    // Continuous SINGLE SOLID YELLOW LINE (z = 43.8, meeting SW curve cleanly at x = -58.3!)
     // Separates 5.2m North lane (z=41.2 Westbound Bài 7) & 5.2m South lane (z=46.4 Eastbound Bài 9->10B)!
     // Leave Bài 10B mouth, Bài 11 Finish exit & BÃI ĐỖ XE SW entrance cleanly dashed!
-    this.addLine(-58.5, 43.65, 4.2, 43.65, 0.18, this.materials.yellow, 0.017)
-    this.addLine(-58.5, 43.95, 4.2, 43.95, 0.18, this.materials.yellow, 0.017)
+    this.addLine(-58.3, 43.8, 4.2, 43.8, 0.18, this.materials.yellow, 0.017)
     this.addDashedLaneDivider(6.0, 45.2, 56, 45.2)
     this.addDashedLaneDivider(6.5, 40.1, 18.0, 40.1, 0.015)
     this.addLine(18.2, 40.1, 23.2, 40.1, 0.12, this.materials.yellow)
@@ -871,13 +871,13 @@ export class ExamGrounds {
     this.addPole(27.50, 0, -39.7, 1.45, true)
     this.addBox([27.50, 0.09, -39.9], [0.36, 0.18, 0.36], this.materials.curbBlack)
 
-    // Crisp yellow entry threshold line right before the 6.2m Đôi đũa rails (extra +3.0m straight approach from mouth -37.8 -> -29.2!)
-    this.addBox([25.5, 0.019, -29.2], [4.4, 0.014, 0.22], this.materials.yellow)
-    // Widened comfortable 0.62m "Đôi đũa" channel (center x = 24.05, rails x = 23.74 & 24.36, z ∈ [-29.0, -22.8])!
-    this.addBox([23.74, 0.024, -25.9], [0.09, 0.036, 6.2], this.materials.sensorBlack)
-    this.addBox([24.36, 0.024, -25.9], [0.09, 0.036, 6.2], this.materials.sensorBlack)
-    this.addLine(23.74, -29.0, 23.74, -22.8, 0.07, this.materials.yellow, 0.024)
-    this.addLine(24.36, -29.0, 24.36, -22.8, 0.07, this.materials.yellow, 0.024)
+    // Crisp yellow entry threshold line right before the 5.0m Đôi đũa rails (6.6m straight approach BEFORE + 4.9m straight run-out AFTER before Chữ Z!)
+    this.addBox([25.5, 0.019, -31.2], [4.4, 0.014, 0.22], this.materials.yellow)
+    // Balanced 0.62m "Đôi đũa" channel (center x = 24.05, rails x = 23.74 & 24.36, z ∈ [-31.0, -26.0])!
+    this.addBox([23.74, 0.024, -28.5], [0.09, 0.036, 5.0], this.materials.sensorBlack)
+    this.addBox([24.36, 0.024, -28.5], [0.09, 0.036, 5.0], this.materials.sensorBlack)
+    this.addLine(23.74, -31.0, 23.74, -26.0, 0.07, this.materials.yellow, 0.024)
+    this.addLine(24.36, -31.0, 24.36, -26.0, 0.07, this.materials.yellow, 0.024)
 
     // Yellow dashed entry & exit threshold lines framing Đường hẹp vuông góc (Chữ Z)
     for (let x = 23.6; x <= 27.4; x += 0.85) {
@@ -1149,9 +1149,9 @@ export class ExamGrounds {
         const mFront = toWorld(mouthX, hd), mRear = toWorld(mouthX, -hd)
         this.addLine(bRear[0], bRear[1], bFront[0], bFront[1], 0.16, this.materials.yellow, 0.019)
         this.addLine(mRear[0], mRear[1], mFront[0], mFront[1], 0.13, this.materials.yellow, 0.019)
-        // Authentic QCVN yellow REAR WHEEL ACCEPTANCE SENSOR LINES lowered deep toward the rear of the parallel bay
-        // so learners must straighten inside the bay and back a clear distance across them before hearing "Bính boong!"
-        for (const sensorZ of [-2.05, -2.45]) {
+        // Authentic QCVN yellow REAR WHEEL ACCEPTANCE SENSOR LINES inside the lengthened 7.40m parallel bay
+        // so learners straighten cleanly inside the bay and glide smoothly back ~1m across them to trigger "Bính boong!"
+        for (const sensorZ of [-2.55, -2.95]) {
           const sl = toWorld(hw - 0.08, sensorZ)
           const sr = toWorld(-hw + 0.08, sensorZ)
           this.addLine(sl[0], sl[1], sr[0], sr[1], 0.16, this.materials.yellow, 0.022)

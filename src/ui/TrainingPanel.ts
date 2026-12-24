@@ -332,6 +332,8 @@ export class TrainingPanel {
             <button type="button" class="gear-btn" data-gear="R" aria-pressed="false">R</button>
             <button type="button" class="gear-btn" data-gear="N" aria-pressed="false">N</button>
             <button type="button" class="gear-btn" data-gear="D" aria-pressed="true">D</button>
+            <button type="button" class="gear-btn" data-gear="1" aria-pressed="false" hidden>1</button>
+            <button type="button" class="gear-btn" data-gear="2" aria-pressed="false" hidden>2</button>
           </div>
           <div class="gear-hint" aria-hidden="true">
             <span class="gear-hint-label"></span>
@@ -488,7 +490,7 @@ export class TrainingPanel {
       this.trafficBtn.setAttribute('aria-pressed', String(this.trafficEnabled))
     }
 
-    for (const g of ['P', 'R', 'N', 'D'] as const) {
+    for (const g of ['P', 'R', 'N', 'D', '1', '2'] as const) {
       const btn = this.root.querySelector<HTMLButtonElement>(`[data-gear="${g}"]`)!
       btn.onclick = () => this.actions.setGear(g)
       this.gearButtons.set(g, btn)
@@ -1009,7 +1011,10 @@ export class TrainingPanel {
       if (document.activeElement !== this.clutchSlider) this.clutchSlider.value = String(cp)
     }
 
+    const isB2 = state.transmission === 'B2'
     for (const [g, btn] of this.gearButtons) {
+      const shouldHide = isB2 ? (g === 'P' || g === 'D') : (g === '1' || g === '2')
+      if (btn.hidden !== shouldHide) btn.hidden = shouldHide
       setPressed(btn, state.gear === g)
     }
 

@@ -418,8 +418,8 @@ export class Experience {
       },
       toggleHazards: () => { this.carState.toggleHazards() },
       setTransmission: mode => {
-        this.carState.transmission = mode
-        this.overlay.showToast(mode === 'B1' ? 'Hạng B1 · Số tự động (tự bò)' : 'Hạng B2 · Số sàn (đỡ côn)')
+        this.carState.setTransmission(mode)
+        this.overlay.showToast(mode === 'B1' ? 'Hạng B1 · Số tự động (P/R/N/D)' : 'Hạng B2 · Số sàn (R/N/1/2 + Đỡ côn)')
       },
       setGear: gear => { this.carState.setGear(gear) },
       toggleHandbrake: () => { this.carState.toggleHandbrake() },
@@ -693,7 +693,7 @@ export class Experience {
         y?: number
         z?: number
         yaw?: number
-        gear?: 'P' | 'R' | 'N' | 'D'
+        gear?: 'P' | 'R' | 'N' | 'D' | '1' | '2'
         handbrake?: boolean
         scoringRunning?: boolean
         demoActive?: boolean
@@ -842,7 +842,7 @@ export class Experience {
     this.drivingInput?.trainingSteering.reset()
     this.physics.reset(this.carState, pose)
     this.carState.handbrake = false
-    this.carState.setGear('D')
+    this.carState.setGear(this.carState.transmission === 'B2' ? '1' : 'D')
     if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
     if (wasDemo) {
       this.tmpEuler.setFromQuaternion(pose.rotation, 'YXZ')

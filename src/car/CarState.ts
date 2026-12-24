@@ -4,7 +4,7 @@ export type WiperControl = WiperMode | 'AUTO'
 export type IndicatorSide = 'left' | 'right'
 export type IgnitionState = 'OFF' | 'STARTING' | 'RUNNING' | 'STOPPING'
 export type TransmissionMode = 'B1' | 'B2'
-export type GearPosition = 'P' | 'R' | 'N' | 'D'
+export type GearPosition = 'P' | 'R' | 'N' | 'D' | '1' | '2'
 export interface EngineOptions { idleRpm: number; maxRpm: number; startDuration: number; stopDuration: number }
 
 /** Sole authority for ignition, engine and stationary simulation. No DOM dependencies. */
@@ -36,7 +36,18 @@ export class CarState {
   setGear(next: GearPosition) {
     this.gear = next
     if (next === 'R') this.direction = 'REVERSE'
-    else if (next === 'D') this.direction = 'FORWARD'
+    else if (next === 'D' || next === '1' || next === '2') this.direction = 'FORWARD'
+  }
+  /** Switch between B1 (Auto P/R/N/D) and B2 (Manual R/N/1/2) while keeping current gear valid. */
+  setTransmission(mode: TransmissionMode) {
+    this.transmission = mode
+    if (mode === 'B2') {
+      if (this.gear === 'D') this.setGear('1')
+      else if (this.gear === 'P') this.setGear('N')
+    } else {
+      if (this.gear === '1' || this.gear === '2') this.setGear('D')
+      this.clutch = 0
+    }
   }
   toggleHandbrake = () => { this.handbrake = !this.handbrake }
   headlightMode: HeadlightMode = 'AUTO'

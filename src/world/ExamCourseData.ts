@@ -359,9 +359,9 @@ export const examParkingBays: readonly ParkingBayZone[] = [
   // so exiting ALWAYS turns RIGHT (South out court -> RIGHT West along South road -> RIGHT North up inner West lane)!
   { id: 'vertical-1', kind: 'vertical', cx: -40.775, cz: 26.0, width: 2.65, depth: 5.55, yaw: Math.PI / 2 },
   { id: 'vertical-2', kind: 'vertical', cx: -21.275, cz: 29.6, width: 2.65, depth: 5.55, yaw: Math.PI / 2 },
-  { id: 'parallel-1', kind: 'parallel', side: 'right', cx: 16.0, cz: 32.0, width: 2.25, depth: 6.45, yaw: Math.PI },
-  { id: 'parallel-2', kind: 'parallel', side: 'right', cx: 16.0, cz: 22.0, width: 2.25, depth: 6.45, yaw: Math.PI },
-  { id: 'practice-parallel', kind: 'parallel', side: 'right', practiceOnly: true, cx: 21.8, cz: 22.0, width: 2.25, depth: 6.45, yaw: 0 },
+  { id: 'parallel-1', kind: 'parallel', side: 'right', cx: 16.0, cz: 32.5, width: 2.40, depth: 7.40, yaw: Math.PI },
+  { id: 'parallel-2', kind: 'parallel', side: 'right', cx: 16.0, cz: 21.5, width: 2.40, depth: 7.40, yaw: Math.PI },
+  { id: 'practice-parallel', kind: 'parallel', side: 'right', practiceOnly: true, cx: 21.8, cz: 22.0, width: 2.40, depth: 7.40, yaw: 0 },
 ]
 
 /** All FULL-WIDTH (7.4m across both lanes!) yellow stop lines matching Image 1. */
@@ -530,12 +530,31 @@ export function isWheelOnGrassIsland2D(wx: number, wz: number, inset = 0.28): bo
 
 export type Segment2D = readonly [number, number, number, number]
 
+/** Builds smooth quarter-circle arc segments on XZ plane so curved yellow corner dividers share exact geometry & scoring! */
+export function buildArcSegments2D(cx: number, cz: number, r: number, startRad: number, endRad: number, steps = 10): Segment2D[] {
+  const segs: Segment2D[] = []
+  for (let i = 0; i < steps; i++) {
+    const a0 = startRad + ((endRad - startRad) * i) / steps
+    const a1 = startRad + ((endRad - startRad) * (i + 1)) / steps
+    segs.push([cx + r * Math.cos(a0), cz + r * Math.sin(a0), cx + r * Math.cos(a1), cz + r * Math.sin(a1)])
+  }
+  return segs
+}
+
+/** Smooth curved single yellow divider arcs at NW entry (-58.3, -34.1) & SW exit (-58.3, 37.8) of Bài 9 (R = 6.0m). */
+export const westCornerYellowArcs2D: readonly Segment2D[] = [
+  // NW corner: smoothly connects North yellow edge (-58.3, -40.1) -> West divider (-64.3, -34.1)
+  ...buildArcSegments2D(-58.3, -34.1, 6.0, -Math.PI / 2, -Math.PI, 10),
+  // SW corner: smoothly connects West divider (-64.3, 37.8) -> South divider (-58.3, 43.8)
+  ...buildArcSegments2D(-58.3, 37.8, 6.0, Math.PI, Math.PI / 2, 10),
+]
+
 /** Solid yellow lane dividers & compound perimeter yellow lines (touching with any wheel deducts -5 pts, repeating every 5s!). */
 export const solidYellowDividerSegments2D: readonly Segment2D[] = [
-  // Double solid yellow divider along West 2-way road (trimmed cleanly before NW entry & SW exit corners!)
-  [-64.3, -33.5, -64.3, 36.5],
-  // Double solid yellow divider along South 2-way road (starts at SW island edge x = -58.5 so SW corner turns stay wide open!)
-  [-58.5, 43.8, 4.2, 43.8],
+  // Continuous single solid yellow divider along West -> SW curve -> South (plus NW curve into North edge!)
+  [-64.3, -34.1, -64.3, 37.8],
+  [-58.3, 43.8, 4.2, 43.8],
+  ...westCornerYellowArcs2D,
   // Continuous solid yellow centerline along Crossroads 5 West & East arms
   [-58.5, 2.0, -5.8, 2.0],
   [5.8, 2.0, 22.0, 2.0],
@@ -642,10 +661,9 @@ export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperRe
 
   // Authentic QCVN bay acceptance:
   // - Vertical bay: all 4 corners inside inner yellow/black bounds + rear wheels past twin yellow acceptance lines (<= 8°).
-  // - Parallel bay: MUST back deep past the lowered rear yellow acceptance lines (backCm ∈ [5, 65] cm so learner must
-  //   straighten in the bay AND reverse a clear distance to trigger "Bính boong!", both sides >= 5cm, angle <= 7°!).
+  // - Parallel bay (lengthened 7.40m × 2.40m): straighten cleanly inside & back smoothly across lowered rear yellow lines (backCm ∈ [5, 85] cm)!
   const fullyInside = bestBay.kind === 'parallel'
-    ? leftCm >= 5 && rightCm >= 5 && backCm >= 5 && backCm <= 65 && frontCm >= 5 && angleErrorDeg <= 7
+    ? leftCm >= 5 && rightCm >= 5 && backCm >= 5 && backCm <= 85 && frontCm >= 5 && angleErrorDeg <= 7
     : leftCm >= 0 && rightCm >= 0 && backCm >= 0 && frontCm >= 0 && angleErrorDeg <= 8
   return {
     bayId: bestBay.id,

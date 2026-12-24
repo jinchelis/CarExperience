@@ -882,6 +882,57 @@ demoPhysics.dispose()
   for (let i = 0; i < 150; i++) b2Phys.update(1 / 60, b2Car)
   assert.ok(b2Car.speed * 3.6 >= 22.0, `B2 Gear 2 must exceed 22 km/h for Bài 9, got ${(b2Car.speed * 3.6).toFixed(1)} km/h`)
   b2Phys.dispose()
+
+  // 19. Full B2 Manual Bài 9 Speed-Change Run (1 -> 2 >20km/h -> 2 -> 1 <20km/h) vs Gear-1-Only Fail Check!
+  const b2Run1Phys = await VehiclePhysics.create(viosSpec, [], { position: new Vector3(-67.2, 0.05, -32.0), rotation: new Quaternion() })
+  const b2Run1Car = new CarState()
+  b2Run1Car.trainingMode = true; b2Run1Car.setTransmission('B2'); b2Run1Car.toggleEngine()
+  for (let i = 0; i < 120; i++) b2Run1Car.update(1 / 60)
+  b2Run1Phys.reset(b2Run1Car, { position: new Vector3(-67.2, 0.05, -32.0), rotation: new Quaternion() })
+  const b2Run1Scorer = new ExamScoring(mockVoice)
+  b2Run1Scorer.startFromStation('speed-change')
+  b2Run1Car.handbrake = false; b2Run1Car.clutch = 0; b2Run1Car.speedLimitKmh = 32; b2Run1Car.driveDemand = 1.0
+  // Drive entire Bài 9 stuck in Gear 1 -> cannot exceed 20 km/h -> must deduct -5 pts!
+  for (let step = 0; step < 60 * 16; step++) {
+    b2Run1Phys.update(1 / 60, b2Run1Car)
+    const t = b2Run1Phys.body.translation()
+    b2Run1Scorer.update(1 / 60, new Vector3(t.x, t.y, t.z), 0, b2Run1Car, 'G')
+    if (b2Run1Scorer.completed.has('speed-change')) break
+  }
+  assert.equal(b2Run1Scorer.completed.has('speed-change'), true, 'B2 Gear-1-only run must still reach finish of Bài 9')
+  assert.equal(b2Run1Scorer.score, 95, `B2 staying in Gear 1 without shifting to Gear 2 must deduct -5 pts, got ${b2Run1Scorer.score}`)
+  b2Run1Phys.dispose()
+
+  // Now run authentic B2 Manual shifting 1 -> 2 at z=-18, accelerating >22 km/h, then braking & downshifting 2 -> 1 before z=+26 -> 100/100!
+  const b2Run2Phys = await VehiclePhysics.create(viosSpec, [], { position: new Vector3(-67.2, 0.05, -32.0), rotation: new Quaternion() })
+  const b2Run2Car = new CarState()
+  b2Run2Car.trainingMode = true; b2Run2Car.setTransmission('B2'); b2Run2Car.toggleEngine()
+  for (let i = 0; i < 120; i++) b2Run2Car.update(1 / 60)
+  b2Run2Phys.reset(b2Run2Car, { position: new Vector3(-67.2, 0.05, -32.0), rotation: new Quaternion() })
+  const b2Run2Scorer = new ExamScoring(mockVoice)
+  b2Run2Scorer.startFromStation('speed-change')
+  b2Run2Car.handbrake = false; b2Run2Car.clutch = 0; b2Run2Car.speedLimitKmh = 32
+  let peakKmhB2 = 0
+  for (let step = 0; step < 60 * 18; step++) {
+    const t = b2Run2Phys.body.translation()
+    if (t.z < -18.0) {
+      b2Run2Car.setGear('1'); b2Run2Car.clutch = 0; b2Run2Car.driveDemand = 0.35; b2Run2Car.brake = 0
+    } else if (t.z < 9.0) {
+      b2Run2Car.setGear('2'); b2Run2Car.clutch = 0; b2Run2Car.driveDemand = 0.80; b2Run2Car.brake = 0
+    } else {
+      b2Run2Car.setGear('1'); b2Run2Car.clutch = 0; b2Run2Car.driveDemand = 0.25
+      b2Run2Car.brake = b2Run2Car.speed * 3.6 > 16 ? 0.65 : 0
+    }
+    b2Run2Phys.update(1 / 60, b2Run2Car)
+    const t2 = b2Run2Phys.body.translation()
+    peakKmhB2 = Math.max(peakKmhB2, Math.abs(b2Run2Car.speed) * 3.6)
+    b2Run2Scorer.update(1 / 60, new Vector3(t2.x, t2.y, t2.z), 0, b2Run2Car, 'G')
+    if (b2Run2Scorer.completed.has('speed-change')) break
+  }
+  assert.ok(peakKmhB2 >= 21.5, `B2 Gear 2 Bài 9 run must exceed 21.5 km/h, got ${peakKmhB2.toFixed(1)} km/h`)
+  assert.equal(b2Run2Scorer.completed.has('speed-change'), true, 'B2 Gear 1->2->1 run must complete Bài 9')
+  assert.equal(b2Run2Scorer.score, 100, `B2 Gear 1->2->1 Bài 9 run must score 100/100, got ${b2Run2Scorer.score} (${JSON.stringify(b2Run2Scorer.deductions)})`)
+  b2Run2Phys.dispose()
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

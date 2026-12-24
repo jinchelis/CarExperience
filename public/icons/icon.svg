@@ -1,17 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#141e30"/>
-      <stop offset="100%" stop-color="#090c12"/>
+    <!-- Deep luxury Lexus / BMW midnight navy radial background -->
+    <radialGradient id="navyBg" cx="50%" cy="38%" r="68%">
+      <stop offset="0%" stop-color="#0f2347" />
+      <stop offset="55%" stop-color="#08142b" />
+      <stop offset="100%" stop-color="#040a17" />
+    </radialGradient>
+
+    <!-- Iridescent Antigravity / Gemini neon gradient -->
+    <linearGradient id="neonGemini" x1="12%" y1="12%" x2="88%" y2="88%">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="35%" stop-color="#3b82f6" />
+      <stop offset="68%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#e879f9" />
     </linearGradient>
-    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#f2e6cf"/>
-      <stop offset="100%" stop-color="#c6b28c"/>
+
+    <!-- Crisp bright star core gradient -->
+    <linearGradient id="sparkCore" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#7dd3fc" />
+      <stop offset="100%" stop-color="#c084fc" />
     </linearGradient>
+
+    <!-- Subtle luxury silver-blue outer bevel -->
+    <linearGradient id="rimLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.55" />
+      <stop offset="50%" stop-color="#c084fc" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.45" />
+    </linearGradient>
+
+    <!-- Soft ambient neon halo -->
+    <radialGradient id="ambientGlow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28" />
+      <stop offset="55%" stop-color="#8b5cf6" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#040a17" stop-opacity="0" />
+    </radialGradient>
+
+    <filter id="neonGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="10" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="url(#rim)" stroke-width="26"/>
-  <circle cx="256" cy="256" r="44" fill="#162133" stroke="url(#rim)" stroke-width="14"/>
-  <path d="M106 238 L212 248 M406 238 L300 248 M256 300 L256 410" stroke="url(#rim)" stroke-width="22" stroke-linecap="round"/>
-  <circle cx="256" cy="256" r="16" fill="#6fd9b2"/>
+
+  <!-- Rounded-square deep Lexus/BMW navy tile -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#navyBg)" stroke="url(#rimLight)" stroke-width="6" />
+
+  <!-- Soft neon aura behind emblem -->
+  <circle cx="256" cy="256" r="205" fill="url(#ambientGlow)" />
+
+  <!-- Outer stylized steering-wheel / precision halo ring -->
+  <g filter="url(#neonGlow)">
+    <circle cx="256" cy="256" r="146" fill="none" stroke="url(#neonGemini)" stroke-width="24" stroke-linecap="round" />
+
+    <!-- Sleek automotive horizontal & lower center spoke (subtle steering wheel silhouette) -->
+    <path d="M 122 268 Q 186 244 222 256 M 390 268 Q 326 244 290 256 M 256 292 L 256 392"
+          fill="none" stroke="url(#neonGemini)" stroke-width="18" stroke-linecap="round" opacity="0.92" />
+
+    <!-- Top center racing / sightline 12-o'clock marker -->
+    <rect x="247" y="96" width="18" height="32" rx="9" fill="#38bdf8" />
+
+    <!-- Iconic Antigravity / Gemini 4-point neon star in hub -->
+    <path d="M 256 176 C 261 226 286 251 336 256 C 286 261 261 286 256 336 C 251 286 226 261 176 256 C 226 251 251 226 256 176 Z"
+          fill="url(#sparkCore)" />
+  </g>
 </svg>

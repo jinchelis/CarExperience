@@ -93,10 +93,13 @@ function resolveDeductionClipKey(points: number, reasonVi: string): string {
  * - Falls back gracefully to Web Speech API for English mode or uncached custom clips.
  */
 export class ExamVoice implements ExamVoiceOutput {
-  muted = false
+  private static readonly VOLUME_KEY = 'carexperience_exam_volume'
+  private _muted = false
+  private volume = 0.8
   private language: Language
   private readonly baseUrl: string
   private ctx?: AudioContext
+  private masterGain?: GainNode
   private paBus?: AudioNode
   private readonly bufferCache = new Map<string, AudioBuffer>()
   private readonly inflightLoads = new Map<string, Promise<AudioBuffer | null>>()
@@ -112,9 +115,67 @@ export class ExamVoice implements ExamVoiceOutput {
   constructor(language: Language = 'vi', baseUrl = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/') {
     this.language = language
     this.baseUrl = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
+    this.volume = this.readSavedVolume()
+    if (this.volume <= 0.005) this._muted = true
     this.loadVoices()
     if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
       window.speechSynthesis.addEventListener('voiceschanged', this.loadVoices)
+    }
+  }
+
+  get muted(): boolean {
+    return this._muted
+  }
+
+  set muted(value: boolean) {
+    this._muted = value
+    if (!value && this.volume <= 0.005) {
+      this.volume = 0.6
+      this.saveVolume(this.volume)
+    }
+    this.syncMasterGain()
+    if (value) this.stopCurrentVoice()
+  }
+
+  getVolume(): number {
+    return this._muted ? 0 : this.volume
+  }
+
+  setVolume(value: number) {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0.8))
+    this.volume = clamped
+    this._muted = clamped <= 0.005
+    this.saveVolume(clamped)
+    this.syncMasterGain()
+    if (this._muted) this.stopCurrentVoice()
+  }
+
+  private readSavedVolume(): number {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(ExamVoice.VOLUME_KEY) : null
+      if (raw !== null) {
+        const parsed = Number(raw)
+        if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed
+      }
+    } catch { /* ignore private-mode storage restrictions */ }
+    return 0.8
+  }
+
+  private saveVolume(v: number) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(ExamVoice.VOLUME_KEY, v.toFixed(2))
+      }
+    } catch { /* ignore */ }
+  }
+
+  private syncMasterGain() {
+    if (!this.ctx || !this.masterGain) return
+    const target = this._muted ? 0 : this.volume
+    try {
+      this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015)
+    } catch {
+      this.masterGain.gain.value = target
     }
   }
 
@@ -145,7 +206,10 @@ export class ExamVoice implements ExamVoiceOutput {
     if (!this.ctx) {
       try {
         this.ctx = new AudioCtx()
-        this.paBus = this.createCabinPaBus(this.ctx)
+        this.masterGain = this.ctx.createGain()
+        this.masterGain.gain.value = this._muted ? 0 : this.volume
+        this.masterGain.connect(this.ctx.destination)
+        this.paBus = this.createCabinPaBus(this.ctx, this.masterGain)
       } catch { return }
     }
     if (this.ctx.state === 'suspended') {
@@ -164,7 +228,7 @@ export class ExamVoice implements ExamVoiceOutput {
    * - Tight 320Hz..3900Hz bandpass + 1350Hz plastic-box mid presence + soft saturation & compression
    *   matching the real cabin loudspeaker acoustics measured from Vietnamese B1/B2 exam chip cars!
    */
-  private createCabinPaBus(ctx: AudioContext): AudioNode {
+  private createCabinPaBus(ctx: AudioContext, destination: AudioNode): AudioNode {
     const hp = ctx.createBiquadFilter()
     hp.type = 'highpass'
     hp.frequency.value = 320
@@ -202,7 +266,7 @@ export class ExamVoice implements ExamVoiceOutput {
     clarity.connect(lp)
     lp.connect(comp)
     comp.connect(gain)
-    gain.connect(ctx.destination)
+    gain.connect(destination)
     return hp
   }
 
@@ -262,7 +326,7 @@ export class ExamVoice implements ExamVoiceOutput {
       src.buffer = buffer
       // Calm, formal Northern Vietnamese chip-box broadcast cadence (~0.93x lowers pitch ~1 semitone & slows speech naturally!)
       src.playbackRate.value = 0.93
-      src.connect(this.paBus ?? this.ctx.destination)
+      src.connect(this.paBus ?? this.masterGain ?? this.ctx.destination)
       this.currentVoiceSource = src
       src.onended = () => {
         if (this.currentVoiceSource === src) this.currentVoiceSource = undefined
@@ -301,7 +365,7 @@ export class ExamVoice implements ExamVoiceOutput {
     gain.gain.exponentialRampToValueAtTime(gainPeak, t0 + 0.008)
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration)
     osc.connect(gain)
-    gain.connect(usePaBus && this.paBus ? this.paBus : ctx.destination)
+    gain.connect(usePaBus && this.paBus ? this.paBus : (this.masterGain ?? ctx.destination))
     osc.start(t0)
     osc.stop(t0 + duration + 0.025)
   }
@@ -311,7 +375,7 @@ export class ExamVoice implements ExamVoiceOutput {
     const ctx = this.getAudioContext()
     if (!ctx) return
     const t0 = ctx.currentTime + startOffset
-    const dest = this.paBus ?? ctx.destination
+    const dest = this.paBus ?? this.masterGain ?? ctx.destination
     // Exact FFT-measured spectrum from real Vietnamese chip-car: 382.5 Hz (1.0), 765 Hz (0.13), 1147.5 Hz (0.20), 1912.5 Hz (0.04)
     const harmonics: readonly [number, number][] = [
       [382.5, 1.0],
@@ -463,7 +527,7 @@ export class ExamVoice implements ExamVoiceOutput {
     u.lang = this.language === 'vi' ? 'vi-VN' : 'en-US'
     u.rate = this.language === 'vi' ? 1.04 : 1.0
     u.pitch = this.language === 'vi' ? 1.08 : 1.05
-    u.volume = 0.95
+    u.volume = Math.max(0, Math.min(1, this.volume))
     if (this.language === 'vi' && this.preferredViVoice) u.voice = this.preferredViVoice
     if (this.language === 'en' && this.preferredEnVoice) u.voice = this.preferredEnVoice
     try { synth.speak(u) } catch { /* ignore headless browser errors */ }
@@ -539,6 +603,7 @@ export class ExamVoice implements ExamVoiceOutput {
     this.inflightLoads.clear()
     void this.ctx?.close().catch(() => {})
     this.ctx = undefined
+    this.masterGain = undefined
     this.paBus = undefined
   }
 }

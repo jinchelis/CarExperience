@@ -1752,6 +1752,12 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   background: rgba(242, 190, 114, 0.2);
   color: var(--amber);
 }
+.exam-voice-wrap {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
 .exam-unstick-btn,
 .exam-voice-btn {
   width: 28px;
@@ -1766,8 +1772,69 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-secondary);
   font-size: 13px;
+  touch-action: none;
+  user-select: none;
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.exam-volume-popover {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 30;
+  width: 44px;
+  padding: 8px 6px 9px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: rgba(15, 20, 28, 0.94);
+  backdrop-filter: var(--blur);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.exam-volume-popover[hidden] {
+  display: none;
+}
+.exam-volume-pct {
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--emerald);
+  letter-spacing: 0.02em;
+}
+.exam-volume-track {
+  position: relative;
+  width: 14px;
+  height: 98px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.exam-volume-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 80%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #6fd9b2 0%, #24b47e 100%);
+  pointer-events: none;
+  transition: height 0.04s linear;
+}
+.exam-volume-slider {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 98px;
+  height: 36px;
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  opacity: 0;
+  cursor: pointer;
+  touch-action: none;
 }
 .exam-unstick-btn:hover {
   border-color: rgba(242, 190, 114, 0.55);
@@ -2340,9 +2407,14 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 .vpedal {
   position: relative;
   overflow: hidden;
-  width: 66px;
-  height: 86px;
-  border-radius: 12px;
+  width: 68px;
+  height: 98px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 13px;
   border: 1.5px solid var(--border-strong);
   background: var(--surface-obsidian);
   backdrop-filter: var(--blur);
@@ -2351,9 +2423,23 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   touch-action: none;
+  user-select: none;
   cursor: pointer;
   box-shadow: var(--shadow-hud);
   transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
+}
+.vpedal-name,
+.vpedal-pct {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.vpedal-pct {
+  min-height: 13px;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
 }
 .vpedal::before {
   content: '';
@@ -2363,25 +2449,25 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   bottom: 0;
   height: var(--pedal-pct, 0%);
   pointer-events: none;
-  transition: height 0.06s linear;
+  transition: height 0.05s linear;
 }
-.vpedal-brake::before { background: rgba(239, 68, 68, 0.42); }
-.vpedal-gas::before { background: rgba(16, 185, 129, 0.38); }
+.vpedal-brake::before { background: linear-gradient(180deg, rgba(248, 113, 113, 0.72), rgba(220, 38, 38, 0.56)); }
+.vpedal-gas::before { background: linear-gradient(180deg, rgba(52, 211, 153, 0.68), rgba(16, 185, 129, 0.50)); }
 .vpedal-brake[aria-pressed="true"] {
   border-color: #ff6b6b;
-  background: rgba(220, 38, 38, 0.48);
+  background: rgba(220, 38, 38, 0.22);
   color: #ffffff;
   font-weight: 800;
-  transform: scale(0.95);
-  box-shadow: 0 0 20px rgba(239, 68, 68, 0.72);
+  transform: scale(0.97);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.56);
 }
 .vpedal-gas[aria-pressed="true"] {
   border-color: #34d399;
-  background: rgba(16, 185, 129, 0.44);
+  background: rgba(16, 185, 129, 0.20);
   color: #ffffff;
   font-weight: 800;
-  transform: scale(0.95);
-  box-shadow: 0 0 20px rgba(52, 211, 153, 0.68);
+  transform: scale(0.97);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.52);
 }
 
 /* ============================================================

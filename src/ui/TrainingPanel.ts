@@ -11,6 +11,8 @@ export interface TrainingPanelActions {
   unstickInPlace(): void
   resetExam(): void
   toggleExamVoice(): boolean
+  getExamVolume(): number
+  setExamVolume(volume: number): void
   toggleTrafficCars(): boolean
   toggleHazards(): void
   setTransmission(mode: TransmissionMode): void
@@ -63,8 +65,9 @@ const labels = {
     demoStop: 'Dừng MP',
     unstickTitle: 'Gỡ kẹt · Đặt lại xe tại chỗ (không về Bài 1)',
     trafficCars: 'Xe khác',
-    voiceOn: 'Loa',
-    voiceOff: 'Tắt loa',
+    voiceOn: 'Loa (Nhấn: Tắt/Bật · Giữ kéo lên/xuống: Âm lượng)',
+    voiceOff: 'Đã tắt loa (Nhấn: Bật · Giữ: Âm lượng)',
+    volumeLabel: 'Âm lượng loa',
     statusIdle: 'TẬP TỰ DO',
     statusRunning: 'ĐANG THI',
     statusDemo: 'MÔ PHỎNG',
@@ -111,8 +114,9 @@ const labels = {
     demoStop: 'Pause',
     unstickTitle: 'Unstick · Respawn cleanly in place (keep progress)',
     trafficCars: 'Traffic',
-    voiceOn: 'PA',
-    voiceOff: 'Muted',
+    voiceOn: 'PA Speaker (Tap: Mute · Hold/Drag: Volume)',
+    voiceOff: 'PA Muted (Tap: Unmute · Hold: Volume)',
+    volumeLabel: 'Speaker volume',
     statusIdle: 'PRACTICE',
     statusRunning: 'IN EXAM',
     statusDemo: 'AUTO DEMO',
@@ -161,6 +165,10 @@ export class TrainingPanel {
   private readonly wheelDisc: HTMLElement
   private readonly gasBtn: HTMLButtonElement
   private readonly brakeBtn: HTMLButtonElement
+  private readonly gasNameEl: HTMLElement
+  private readonly gasPctEl: HTMLElement
+  private readonly brakeNameEl: HTMLElement
+  private readonly brakePctEl: HTMLElement
   private readonly scoreCard: HTMLElement
   private readonly scorePts: HTMLElement
   private readonly scoreBadge: HTMLElement
@@ -170,7 +178,12 @@ export class TrainingPanel {
   private readonly examStartBtn: HTMLButtonElement
   private readonly demoBtn: HTMLButtonElement
   private readonly unstickBtn: HTMLButtonElement
+  private readonly voiceWrap: HTMLElement
   private readonly voiceBtn: HTMLButtonElement
+  private readonly volumePopover: HTMLElement
+  private readonly volumePctEl: HTMLElement
+  private readonly volumeFillEl: HTMLElement
+  private readonly volumeSlider: HTMLInputElement
   private readonly trafficBtn: HTMLButtonElement
   private readonly emergencyBanner: HTMLElement
   private readonly emergencyText: HTMLElement
@@ -185,6 +198,10 @@ export class TrainingPanel {
   private language: Language
   private activeStation: ExamStationId = 'start'
   private voiceMuted = false
+  private voiceVolume = 0.8
+  private volumeOpen = false
+  private volumeHoldTimer = 0
+  private volumeAutoCloseTimer = 0
   private trafficEnabled = true
   private lastDeductionCount = -1
   private virtualOpen = false
@@ -192,8 +209,10 @@ export class TrainingPanel {
   private wheelPointerId = -1
   private wheelLastAngle = 0
   private wheelValue = 0
-  private gasPressed = false
-  private brakePressed = false
+  private gasLevel = 0
+  private brakeLevel = 0
+  private gasPointerId = -1
+  private brakePointerId = -1
   private lastGasPct = -1
   private lastBrakePct = -1
   private lastSteerKey = ''
@@ -230,7 +249,16 @@ export class TrainingPanel {
           <button type="button" class="exam-action-btn"></button>
           <button type="button" class="exam-demo-btn" aria-pressed="false"></button>
           <button type="button" class="exam-unstick-btn" aria-label="Unstick in place">↺</button>
-          <button type="button" class="exam-voice-btn" aria-pressed="true"></button>
+          <div class="exam-voice-wrap">
+            <button type="button" class="exam-voice-btn" aria-pressed="true" aria-haspopup="true" aria-expanded="false"></button>
+            <div class="exam-volume-popover" hidden role="group" aria-label="Exam speaker volume">
+              <span class="exam-volume-pct">80%</span>
+              <div class="exam-volume-track">
+                <div class="exam-volume-fill"></div>
+                <input type="range" class="exam-volume-slider" min="0" max="100" value="80" aria-label="Exam speaker volume" />
+              </div>
+            </div>
+          </div>
         </div>
         <ul class="exam-deductions" hidden></ul>
       </aside>
@@ -370,8 +398,14 @@ export class TrainingPanel {
           </div>
         </div>
         <div class="vpedals">
-          <button type="button" class="vpedal vpedal-brake"></button>
-          <button type="button" class="vpedal vpedal-gas"></button>
+          <button type="button" class="vpedal vpedal-brake">
+            <span class="vpedal-name"></span>
+            <span class="vpedal-pct" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="vpedal vpedal-gas">
+            <span class="vpedal-name"></span>
+            <span class="vpedal-pct" aria-hidden="true"></span>
+          </button>
         </div>
       </div>
     `
@@ -402,6 +436,10 @@ export class TrainingPanel {
     this.wheelDisc = this.root.querySelector('.vwheel-disc')!
     this.gasBtn = this.root.querySelector('.vpedal-gas')!
     this.brakeBtn = this.root.querySelector('.vpedal-brake')!
+    this.gasNameEl = this.gasBtn.querySelector('.vpedal-name')!
+    this.gasPctEl = this.gasBtn.querySelector('.vpedal-pct')!
+    this.brakeNameEl = this.brakeBtn.querySelector('.vpedal-name')!
+    this.brakePctEl = this.brakeBtn.querySelector('.vpedal-pct')!
     this.scoreCard = this.root.querySelector('.exam-score-card')!
     this.scorePts = this.root.querySelector('.exam-score-pts')!
     this.scoreBadge = this.root.querySelector('.exam-score-badge')!
@@ -411,7 +449,12 @@ export class TrainingPanel {
     this.examStartBtn = this.root.querySelector('.exam-action-btn')!
     this.demoBtn = this.root.querySelector('.exam-demo-btn')!
     this.unstickBtn = this.root.querySelector('.exam-unstick-btn')!
+    this.voiceWrap = this.root.querySelector('.exam-voice-wrap')!
     this.voiceBtn = this.root.querySelector('.exam-voice-btn')!
+    this.volumePopover = this.root.querySelector('.exam-volume-popover')!
+    this.volumePctEl = this.root.querySelector('.exam-volume-pct')!
+    this.volumeFillEl = this.root.querySelector('.exam-volume-fill')!
+    this.volumeSlider = this.root.querySelector('.exam-volume-slider')!
     this.trafficBtn = this.root.querySelector('.traffic-toggle-btn')!
     this.emergencyBanner = this.root.querySelector('.emergency-banner')!
     this.emergencyText = this.root.querySelector('.emergency-text')!
@@ -437,10 +480,9 @@ export class TrainingPanel {
     this.demoBtn.onclick = () => this.actions.toggleDemo()
     this.unstickBtn.onclick = () => this.actions.unstickInPlace()
     this.emergencyBtn.onclick = () => this.actions.toggleHazards()
-    this.voiceBtn.onclick = () => {
-      this.voiceMuted = this.actions.toggleExamVoice()
-      this.refreshVoiceLabel()
-    }
+    this.voiceVolume = this.actions.getExamVolume()
+    this.voiceMuted = this.voiceVolume <= 0.005
+    this.bindVoiceVolumeControl()
     this.trafficBtn.onclick = () => {
       this.trafficEnabled = this.actions.toggleTrafficCars()
       this.trafficBtn.setAttribute('aria-pressed', String(this.trafficEnabled))
@@ -536,19 +578,171 @@ export class TrainingPanel {
     wrap.addEventListener('pointercancel', release)
   }
 
+  /**
+   * Hold-to-slide speaker volume inside the 100/100 exam scoreboard:
+   * - Quick tap/click (<220ms, no drag): toggles mute/unmute immediately.
+   * - Hold (>=220ms) OR press-and-drag up/down on the speaker button: pops open the vertical volume slider
+   *   and adjusts volume continuously in real time (persisted in localStorage!).
+   */
+  private bindVoiceVolumeControl() {
+    let pointerId = -1
+    let startY = 0
+    let startVol = this.voiceVolume
+    let openedByHold = false
+    let dragged = false
+
+    const clearTimers = () => {
+      if (this.volumeHoldTimer) { window.clearTimeout(this.volumeHoldTimer); this.volumeHoldTimer = 0 }
+      if (this.volumeAutoCloseTimer) { window.clearTimeout(this.volumeAutoCloseTimer); this.volumeAutoCloseTimer = 0 }
+    }
+
+    const applyVolume = (v: number) => {
+      const clamped = Math.max(0, Math.min(1, v))
+      this.voiceVolume = clamped
+      this.voiceMuted = clamped <= 0.005
+      this.actions.setExamVolume(clamped)
+      this.refreshVoiceLabel()
+    }
+
+    const setOpen = (open: boolean) => {
+      this.volumeOpen = open
+      this.volumePopover.hidden = !open
+      this.voiceBtn.setAttribute('aria-expanded', String(open))
+      if (open) this.refreshVoiceLabel()
+    }
+
+    this.voiceBtn.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return
+      e.preventDefault()
+      clearTimers()
+      pointerId = e.pointerId
+      startY = e.clientY
+      startVol = this.actions.getExamVolume()
+      openedByHold = false
+      dragged = false
+      try { this.voiceBtn.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+      this.volumeHoldTimer = window.setTimeout(() => {
+        this.volumeHoldTimer = 0
+        openedByHold = true
+        setOpen(true)
+      }, 220)
+    })
+
+    this.voiceBtn.addEventListener('pointermove', e => {
+      if (e.pointerId !== pointerId) return
+      const dy = startY - e.clientY
+      if (!dragged && Math.abs(dy) >= 7) {
+        dragged = true
+        openedByHold = true
+        if (this.volumeHoldTimer) { window.clearTimeout(this.volumeHoldTimer); this.volumeHoldTimer = 0 }
+        setOpen(true)
+      }
+      if (dragged) {
+        applyVolume(startVol + dy / 110)
+      }
+    })
+
+    const finishPointer = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return
+      pointerId = -1
+      if (this.volumeHoldTimer) { window.clearTimeout(this.volumeHoldTimer); this.volumeHoldTimer = 0 }
+      if (!openedByHold && !dragged) {
+        // Quick tap: toggle mute/unmute (or close volume popover if already open)
+        if (this.volumeOpen) {
+          setOpen(false)
+        } else {
+          this.voiceMuted = this.actions.toggleExamVoice()
+          this.voiceVolume = this.actions.getExamVolume()
+          this.refreshVoiceLabel()
+        }
+      } else if (dragged) {
+        // Keep visible briefly so the user sees the final % cleanly, then auto-hide unless they interact with slider
+        this.volumeAutoCloseTimer = window.setTimeout(() => {
+          this.volumeAutoCloseTimer = 0
+          setOpen(false)
+        }, 1200)
+      }
+    }
+    this.voiceBtn.addEventListener('pointerup', finishPointer)
+    this.voiceBtn.addEventListener('pointercancel', finishPointer)
+
+    // Direct vertical slider interaction inside the popover
+    this.volumeSlider.addEventListener('pointerdown', () => {
+      if (this.volumeAutoCloseTimer) { window.clearTimeout(this.volumeAutoCloseTimer); this.volumeAutoCloseTimer = 0 }
+    })
+    this.volumeSlider.addEventListener('input', () => {
+      applyVolume(Number(this.volumeSlider.value) / 100)
+    })
+    this.volumePopover.addEventListener('wheel', e => {
+      e.preventDefault()
+      const step = e.deltaY < 0 ? 0.05 : -0.05
+      applyVolume(this.actions.getExamVolume() + step)
+    }, { passive: false })
+
+    // Dismiss cleanly on outside pointerdown or Escape
+    document.addEventListener('pointerdown', this.onOutsideVolumePointer)
+    window.addEventListener('keydown', this.onVolumeKeydown)
+  }
+
+  private readonly onOutsideVolumePointer = (e: PointerEvent) => {
+    if (!this.volumeOpen) return
+    if (e.target instanceof Node && this.voiceWrap.contains(e.target)) return
+    this.volumeOpen = false
+    this.volumePopover.hidden = true
+    this.voiceBtn.setAttribute('aria-expanded', 'false')
+  }
+
+  private readonly onVolumeKeydown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && this.volumeOpen) {
+      this.volumeOpen = false
+      this.volumePopover.hidden = true
+      this.voiceBtn.setAttribute('aria-expanded', 'false')
+    }
+  }
+
+  /**
+   * True progressive analog touch/mouse pedals ("giữ dưới/giữa/trên & kéo lên xuống điều tiết lực ga/phanh"):
+   * - Bottom edge: ~12% (gentle creep / feathering brake)
+   * - Center: ~62% (balanced driving)
+   * - Top edge / dragged up: 100% (full throttle / hard braking)
+   * Sliding your finger up or down continuously modulates pedal pressure in real time!
+   */
   private bindVirtualPedals() {
-    const sync = () => this.actions.setVirtualPedals(this.gasPressed ? 0.65 : 0, this.brakePressed ? 0.85 : 0)
+    const sync = () => this.actions.setVirtualPedals(this.gasLevel, this.brakeLevel)
+    const levelFromPointer = (btn: HTMLButtonElement, clientY: number) => {
+      const rect = btn.getBoundingClientRect()
+      const raw = Math.max(0, Math.min(1, (rect.bottom - clientY) / Math.max(1, rect.height)))
+      return Math.max(0.12, Math.min(1, 0.12 + 0.88 * Math.min(1, raw / 0.88)))
+    }
     const hook = (btn: HTMLButtonElement, kind: 'gas' | 'brake') => {
-      const set = (down: boolean) => {
-        if (kind === 'gas') this.gasPressed = down
-        else this.brakePressed = down
-        btn.setAttribute('aria-pressed', String(down))
+      const setLevel = (level: number) => {
+        if (kind === 'gas') this.gasLevel = level
+        else this.brakeLevel = level
+        btn.setAttribute('aria-pressed', String(level > 0.02))
         sync()
       }
-      btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); set(true) })
-      btn.addEventListener('pointerup', () => set(false))
-      btn.addEventListener('pointercancel', () => set(false))
-      btn.addEventListener('lostpointercapture', () => set(false))
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault()
+        if (kind === 'gas') this.gasPointerId = e.pointerId
+        else this.brakePointerId = e.pointerId
+        try { btn.setPointerCapture(e.pointerId) } catch { /* ignore */ }
+        setLevel(levelFromPointer(btn, e.clientY))
+      })
+      btn.addEventListener('pointermove', e => {
+        const activeId = kind === 'gas' ? this.gasPointerId : this.brakePointerId
+        if (e.pointerId !== activeId) return
+        setLevel(levelFromPointer(btn, e.clientY))
+      })
+      const release = (e: PointerEvent) => {
+        const activeId = kind === 'gas' ? this.gasPointerId : this.brakePointerId
+        if (e.pointerId !== activeId) return
+        if (kind === 'gas') this.gasPointerId = -1
+        else this.brakePointerId = -1
+        setLevel(0)
+      }
+      btn.addEventListener('pointerup', release)
+      btn.addEventListener('pointercancel', release)
+      btn.addEventListener('lostpointercapture', release)
     }
     hook(this.gasBtn, 'gas')
     hook(this.brakeBtn, 'brake')
@@ -596,8 +790,10 @@ export class TrainingPanel {
     this.root.querySelector<HTMLElement>('.gear-hint-label')!.textContent = t.gearHint
     this.root.querySelector<HTMLElement>('.clutch-label')!.textContent = t.clutch
     this.halfClutchBtn.textContent = t.halfClutch
-    this.brakeBtn.textContent = t.pedalBrake
-    this.gasBtn.textContent = t.pedalGas
+    this.brakeNameEl.textContent = t.pedalBrake
+    this.gasNameEl.textContent = t.pedalGas
+    this.volumePopover.setAttribute('aria-label', t.volumeLabel)
+    this.volumeSlider.setAttribute('aria-label', t.volumeLabel)
     this.root.querySelector<HTMLElement>('.training-tip-title')!.textContent = t.tipTitle
     this.refreshVoiceLabel()
     this.lastDeductionCount = -1
@@ -606,10 +802,17 @@ export class TrainingPanel {
 
   private refreshVoiceLabel() {
     const t = labels[this.language]
-    this.voiceBtn.textContent = this.voiceMuted ? `🔇` : `🔊`
-    this.voiceBtn.title = this.voiceMuted ? t.voiceOff : t.voiceOn
-    this.voiceBtn.setAttribute('aria-label', this.voiceMuted ? t.voiceOff : t.voiceOn)
+    const pct = this.voiceMuted ? 0 : Math.round(this.voiceVolume * 100)
+    const icon = pct === 0 ? '🔇' : pct <= 35 ? '🔈' : pct <= 70 ? '🔉' : '🔊'
+    this.voiceBtn.textContent = icon
+    this.voiceBtn.title = this.voiceMuted ? t.voiceOff : `${t.voiceOn} (${pct}%)`
+    this.voiceBtn.setAttribute('aria-label', this.voiceMuted ? t.voiceOff : `${t.voiceOn} ${pct}%`)
     this.voiceBtn.setAttribute('aria-pressed', String(!this.voiceMuted))
+    this.volumePctEl.textContent = `${pct}%`
+    this.volumeFillEl.style.height = `${pct}%`
+    if (document.activeElement !== this.volumeSlider) {
+      this.volumeSlider.value = String(pct)
+    }
   }
 
   private clearTipTimers() {
@@ -741,20 +944,22 @@ export class TrainingPanel {
       }
     }
 
-    // Live PHANH / GA bold visual highlight + analog pressure fill (dirty-checked for zero idle DOM thrash!)
-    const gasLevel = Math.max(this.gasPressed ? 1 : 0, state.driveDemand)
-    const brakeLevel = Math.max(this.brakePressed ? 1 : 0, state.brake)
+    // Live PHANH / GA bold visual highlight + true analog slide pressure fill (dirty-checked for zero idle DOM thrash!)
+    const gasLevel = Math.max(this.gasLevel, state.driveDemand)
+    const brakeLevel = Math.max(this.brakeLevel, state.brake)
     const gasPct = Math.round(gasLevel * 100)
     const brakePct = Math.round(brakeLevel * 100)
     if (gasPct !== this.lastGasPct) {
       this.lastGasPct = gasPct
       this.gasBtn.setAttribute('aria-pressed', String(gasLevel > 0.05))
       this.gasBtn.style.setProperty('--pedal-pct', `${gasPct}%`)
+      this.gasPctEl.textContent = gasPct > 2 ? `${gasPct}%` : ''
     }
     if (brakePct !== this.lastBrakePct) {
       this.lastBrakePct = brakePct
       this.brakeBtn.setAttribute('aria-pressed', String(brakeLevel > 0.05))
       this.brakeBtn.style.setProperty('--pedal-pct', `${brakePct}%`)
+      this.brakePctEl.textContent = brakePct > 2 ? `${brakePct}%` : ''
     }
 
     // Steering bar & virtual wheel angle (±540° = ±1.5 full turns) — dirty-checked!
@@ -825,6 +1030,10 @@ export class TrainingPanel {
 
   dispose() {
     this.clearTipTimers()
+    if (this.volumeHoldTimer) { window.clearTimeout(this.volumeHoldTimer); this.volumeHoldTimer = 0 }
+    if (this.volumeAutoCloseTimer) { window.clearTimeout(this.volumeAutoCloseTimer); this.volumeAutoCloseTimer = 0 }
+    document.removeEventListener('pointerdown', this.onOutsideVolumePointer)
+    window.removeEventListener('keydown', this.onVolumeKeydown)
     this.root.remove()
   }
 }

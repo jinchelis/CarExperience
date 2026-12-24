@@ -391,6 +391,10 @@ export class Experience {
         this.examVoice.muted = !this.examVoice.muted
         return this.examVoice.muted
       },
+      getExamVolume: () => this.examVoice?.getVolume() ?? 0.8,
+      setExamVolume: (volume: number) => {
+        this.examVoice?.setVolume(volume)
+      },
       toggleTrafficCars: () => {
         if (!this.examTraffic) return false
         const next = !this.examTraffic.isEnabled

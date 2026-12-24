@@ -963,9 +963,20 @@ demoPhysics.dispose()
     if (curZ <= -5.5) break
   }
   const endZ = hillB2Phys.body.translation().z
-  hillB2Phys.dispose()
   assert.ok(maxRollback <= 0.20, `Manual half-clutch (46%) 12% hill start must hold without rolling back >20cm, got ${(maxRollback * 100).toFixed(1)} cm`)
   assert.ok(endZ <= -5.0, `Manual half-clutch (46%) 12% hill start must climb smoothly over crest with 0 gas, reached z=${endZ.toFixed(2)}`)
+  // Now verify dumping clutch to 0% on the 12% hill from dead stop with 0 gas STALLS the engine & deducts -5 pts!
+  hillB2Phys.reset(hillB2Car, { position: new Vector3(59.8, smoothHillY(1.5) + 0.08, 1.5), rotation: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI) })
+  hillB2Car.handbrake = false; hillB2Car.clutch = 0; hillB2Car.driveDemand = 0
+  const stallScorer = new ExamScoring(mockVoice)
+  stallScorer.startFromStation('hill-start')
+  for (let i = 0; i < 45; i++) {
+    hillB2Phys.update(1 / 60, hillB2Car)
+    stallScorer.update(1 / 60, new Vector3(59.8, smoothHillY(1.5), 1.5), Math.PI, hillB2Car, 'G')
+  }
+  hillB2Phys.dispose()
+  assert.equal(hillB2Car.engineRunning, false, 'Dumping clutch to 0% on 12% hill from dead stop with 0 gas must STALL the engine!')
+  assert.equal(stallScorer.score, 95, `Engine stall on 12% hill must deduct 5 pts, got ${stallScorer.score}`)
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

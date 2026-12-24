@@ -26,6 +26,7 @@ export class VehiclePhysics {
   readonly wheelState: { length: number; steer: number; rotation: number; contact: boolean }[]
   private previousWheels: { length: number; steer: number; rotation: number; contact: boolean }[]
   private driveWasActive = false
+  private stallHold = 0
   poseRevision = 0
   steering = 0
 
@@ -162,7 +163,7 @@ export class VehiclePhysics {
   /**
    * Authentic Vietnamese B1 (Automatic Creep) & B2 (Manual Half-Clutch / Đỡ côn + Gears 1/2 + Hill Handbrake) physics.
    */
-  private stepTraining(s: CarState, _dt: number, angles: [number, number]) {
+  private stepTraining(s: CarState, dt: number, angles: [number, number]) {
     const c = this.spec
     const isForwardGear = s.gear === 'D' || s.gear === '1' || s.gear === '2'
     const inDrive = isForwardGear || s.gear === 'R'
@@ -170,6 +171,37 @@ export class VehiclePhysics {
     s.direction = s.gear === 'R' ? 'REVERSE' : 'FORWARD'
     s.reverseLights = s.gear === 'R'
     s.brakeLights = s.brake > 0.02
+
+    // Track whether the vehicle has actually rolled since start/reset (so spawning with handbrake ON never false-stalls)
+    if (Math.abs(s.speed) > 0.35) this.driveWasActive = true
+    if (!s.engineRunning) {
+      this.driveWasActive = false
+      this.stallHold = 0
+    }
+
+    // Authentic Manual (Hạng B) Engine Stall ("Chết máy -5đ"):
+    // 1. Braking to a stop in gear without depressing the clutch (clutch < 30%) -> STALL!
+    // 2. Dumping clutch straight to 0% (< 22%) from a dead stop on the 12% Đề-pa hill without gas (instead of holding Nửa côn 46%) -> STALL!
+    let boggingOnHill = false
+    if (s.transmission === 'B2' && s.engineRunning && inDrive) {
+      const pos = this.body.translation()
+      const onHillClimb = pos.x > 53.5 && pos.x < 62.5 && pos.z >= -6.0 && pos.z <= 10.5
+      const brakedWithoutClutch = s.brake > 0.25 && Math.abs(s.speed) < 0.18 && s.clutch < 0.30
+      const handbrakeStopNoClutch = this.driveWasActive && s.handbrake && Math.abs(s.speed) < 0.15 && s.clutch < 0.30
+      const dumpedClutchOnHill = onHillClimb && !s.handbrake && s.brake < 0.10 && Math.abs(s.speed) < 0.35 && s.clutch < 0.22 && s.driveDemand < 0.18
+      boggingOnHill = dumpedClutchOnHill
+      if (brakedWithoutClutch || handbrakeStopNoClutch || dumpedClutchOnHill) {
+        this.stallHold += dt
+        if (this.stallHold >= (dumpedClutchOnHill ? 0.18 : 0.40)) {
+          this.stallHold = 0
+          s.stallEngine()
+        }
+      } else {
+        this.stallHold = 0
+      }
+    } else {
+      this.stallHold = 0
+    }
 
     // Authentic manual (Hạng B) clutch pedal bite curve:
     // - Depressed >= 78% (e.g. 80-100%): 100% DISENGAGED (0 propulsion — zero creep on flat, authentic rollback on hill!)
@@ -182,7 +214,7 @@ export class VehiclePhysics {
     const clutchTorque = s.transmission === 'B1' ? 1 : Math.sqrt(clutchLinear)
     const clutchEngage = s.transmission === 'B1' ? 1 : clutchLinear
 
-    const canPropel = s.engineRunning && inDrive && !s.handbrake && clutchEngage > 0.005
+    const canPropel = s.engineRunning && inDrive && !s.handbrake && !boggingOnHill && clutchEngage > 0.005
     const rawThrottle = s.engineRunning ? s.driveDemand : 0
     s.throttle = rawThrottle
     s.engineLoad = Math.max(rawThrottle, canPropel ? 0.12 * clutchEngage : 0)
@@ -289,6 +321,7 @@ export class VehiclePhysics {
     this.controller = this.makeController()
     this.accumulator = 0
     this.driveWasActive = false
+    this.stallHold = 0
     this.steering = 0
     state.speed = state.driveDemand = state.brake = state.steeringInput = state.steering = 0
     state.throttle = state.engineLoad = 0

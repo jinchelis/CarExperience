@@ -111,6 +111,7 @@ export class ExamScoring {
   private readonly voice?: ExamVoiceOutput
   private readonly wheels2D = new Float64Array(8)
   private readonly sensorCooldown = new Map<string, number>()
+  private lastStallCount = -1
 
   private prevX = Number.NaN
   private prevZ = Number.NaN
@@ -307,6 +308,7 @@ export class ExamScoring {
     this.emergencyTimer = 0
     this.emergencyWarn = false
     this.waitingForTraffic = false
+    this.lastStallCount = -1
   }
 
   getSnapshot(): ExamSnapshot {
@@ -582,6 +584,24 @@ export class ExamScoring {
       } else if (this.emergencyTimer >= 5.0) {
         this.emergencyPhase = 'done'
         this.deduct(10, this.currentStation, 'Phản ứng chậm — chưa tắt đèn Hazard (H) sau tiếng Tút', 'Slow reaction — did not turn off Hazards after clear beep')
+      }
+    }
+
+    // Manual (Hạng B) engine stall penalty (-5 pts per stall: stopping without clutch or dumping clutch to 0% on hill!)
+    if (this.lastStallCount < 0) {
+      this.lastStallCount = state.stallCount
+    } else if (state.stallCount > this.lastStallCount) {
+      this.lastStallCount = state.stallCount
+      this.deduct(
+        5,
+        this.currentStation,
+        'Để xe bị chết máy (đạp côn khi dừng · rà nửa côn 46% lên dốc · bấm E đề lại)',
+        'Engine stalled (press clutch to stop, use 46% half-clutch on hill, press E to restart)',
+      )
+      if (this.status !== 'running') {
+        this.prevX = x
+        this.prevZ = z
+        return
       }
     }
 

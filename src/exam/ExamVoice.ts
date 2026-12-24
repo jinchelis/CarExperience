@@ -525,7 +525,9 @@ export class ExamVoice implements ExamVoiceOutput {
     if (this.muted || !Number.isFinite(dt) || dt <= 0) return
     if (this.lastIgnition !== undefined && this.lastIgnition !== state.ignition) {
       if (state.ignition === 'STARTING') this.playEngineIgnition(true)
-      else if (state.ignition === 'STOPPING') this.playEngineIgnition(false)
+      else if (state.ignition === 'STOPPING' || (this.lastIgnition === 'RUNNING' && state.ignition === 'OFF')) {
+        this.playEngineIgnition(false)
+      }
     }
     this.lastIgnition = state.ignition
 

@@ -26,12 +26,24 @@ export class CarState {
   transmission: TransmissionMode = 'B1'
   gear: GearPosition = 'D'
   handbrake = false
-  /** Virtual clutch pedal in B2 mode: 0 = fully released (engaged), 1 = fully pressed (disengaged). */
+  /** Virtual clutch pedal in manual (Hạng B) mode: 0 = fully released (engaged), 1 = fully pressed (disengaged). */
   clutch = 0
+  /** Incremented whenever the manual engine stalls (stopping without clutch or dumping clutch to 0% on hill). */
+  stallCount = 0
   /** Hold steering angle when keys are released (essential for bay parking without a physical wheel). */
   steeringHoldMode = false
   /** Soft exam-ground speed limit in km/h (0 = unlimited; auto-lifts to 32 km/h in Bài 9). */
   speedLimitKmh = 15
+  /** Immediately stalls the engine (manual transmission realistic stall -> -5 pts in ExamScoring). */
+  stallEngine() {
+    if (this.ignition !== 'RUNNING') return
+    this.ignition = 'OFF'
+    this.rpm = 0
+    this.drivingRpm = 0
+    this.throttle = 0
+    this.engineLoad = 0
+    this.stallCount++
+  }
   /** Set gear safely; updates direction automatically. */
   setGear(next: GearPosition) {
     this.gear = next

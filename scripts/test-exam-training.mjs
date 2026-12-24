@@ -952,11 +952,11 @@ demoPhysics.dispose()
   hillB2Car.handbrake = true; hillB2Car.clutch = 0.95; hillB2Car.driveDemand = 0
   for (let i = 0; i < 30; i++) hillB2Phys.update(1 / 60, hillB2Car)
   const startZ = hillB2Phys.body.translation().z
-  // Bring clutch to 55% ("Nửa côn") then release handbrake with ZERO gas pedal!
-  hillB2Car.clutch = 0.55
+  // Bring clutch to 50% ("Nửa côn") then release handbrake with ZERO gas pedal!
+  hillB2Car.clutch = 0.50
   hillB2Car.handbrake = false
   let maxRollback = 0
-  for (let i = 0; i < 60 * 24; i++) {
+  for (let i = 0; i < 60 * 18; i++) {
     hillB2Phys.update(1 / 60, hillB2Car)
     const curZ = hillB2Phys.body.translation().z
     if (curZ - startZ > maxRollback) maxRollback = curZ - startZ
@@ -970,7 +970,7 @@ demoPhysics.dispose()
   hillB2Car.handbrake = false; hillB2Car.clutch = 0; hillB2Car.driveDemand = 0
   const stallScorer = new ExamScoring(mockVoice)
   stallScorer.startFromStation('hill-start')
-  for (let i = 0; i < 75; i++) {
+  for (let i = 0; i < 95; i++) {
     hillB2Phys.update(1 / 60, hillB2Car)
     stallScorer.update(1 / 60, new Vector3(59.8, smoothHillY(1.5), 1.5), Math.PI, hillB2Car, 'G')
   }

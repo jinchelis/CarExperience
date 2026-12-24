@@ -537,7 +537,7 @@ export class TrainingPanel {
     }
     this.halfClutchBtn.onclick = () => {
       const current = Number(this.clutchSlider.value)
-      const next = Math.abs(current - 55) < 6 ? 0 : 55
+      const next = Math.abs(current - 50) < 6 ? 0 : 50
       this.clutchSlider.value = String(next)
       this.actions.setClutch(next === 0 ? undefined : next / 100)
     }

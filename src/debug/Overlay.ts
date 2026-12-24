@@ -481,7 +481,7 @@ export class Overlay {
                 <li><kbd class="kbd-xbox">Menu</kbd><span data-x-vi="Đèn cảnh báo khẩn cấp" data-x-en="Emergency hazard lights">Đèn cảnh báo khẩn cấp</span></li>
                 <li><kbd class="kbd-xbox">D-Pad ◀</kbd><span data-x-vi="Giữ liếc 90° Cột B trái" data-x-en="Hold 90° Left B-Pillar">Giữ liếc 90° Cột B trái</span></li>
                 <li><kbd class="kbd-xbox">D-Pad ▶</kbd><span data-x-vi="Giữ liếc Gương phải" data-x-en="Hold Right Mirror glance">Giữ liếc Gương phải</span></li>
-                <li><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Bật / Tắt Nửa côn 55% (Số sàn)" data-x-en="Toggle 55% Half-Clutch (Manual)">Bật / Tắt Nửa côn 55% (Số sàn)</span></li>
+                <li><kbd class="kbd-xbox">L3</kbd><span data-x-vi="Bật / Tắt Nửa côn 50% (Số sàn)" data-x-en="Toggle 50% Half-Clutch (Manual)">Bật / Tắt Nửa côn 50% (Số sàn)</span></li>
               </ul>
             </div>
             <div class="help-col">

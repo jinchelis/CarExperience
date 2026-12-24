@@ -195,7 +195,7 @@ export class VehiclePhysics {
       boggingOnHill = dumpedClutchOnHill
       if ((brakedWithoutClutch || handbrakeStopNoClutch || dumpedClutchOnHill) && !clutchRising) {
         this.stallHold += dt
-        if (this.stallHold >= (dumpedClutchOnHill ? 0.95 : 1.35)) {
+        if (this.stallHold >= (dumpedClutchOnHill ? 1.25 : 1.75)) {
           this.stallHold = 0
           s.stallEngine()
         }

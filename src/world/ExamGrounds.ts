@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3, type Material } from 'three'
 import type { VehiclePhysics } from '../car/VehiclePhysics.ts'
+import type { GraphicsProfile } from '../core/GraphicsSettings.ts'
 import { B_PILLAR_STOP_LEAD, examBounds, examGrassIslands, examParkingBays, examStations, examStopLines, getStationPose, sCurveControlPoints, smoothHillY, type ExamStationId } from './ExamCourseData.ts'
 
 export type TrafficSignalPhase = 'G' | 'Y' | 'R'
@@ -26,7 +27,9 @@ export class ExamGrounds {
   private readonly ownedGeometries: BufferGeometry[] = []
   private readonly ownedMaterials: Material[] = []
   private readonly ownedTextures: CanvasTexture[] = []
-  private readonly batches = new Map<string, { geometry: BufferGeometry; material: Material; matrices: Matrix4[]; shadow: boolean }>()
+  private readonly batches = new Map<string, { geometry: BufferGeometry; material: Material; matrices: Matrix4[]; shadow: boolean; decorative: boolean }>()
+  private readonly decorativeMeshes: Object3D[] = []
+  private readonly shadowCasters: Mesh[] = []
   private readonly dummy = new Object3D()
   private readonly boxGeo = new BoxGeometry(1, 1, 1)
   private readonly cylGeo = new CylinderGeometry(1, 1, 1, 10)
@@ -157,11 +160,11 @@ export class ExamGrounds {
     return tex
   }
 
-  private pushInstance(geometry: BufferGeometry, material: Material, pos: [number, number, number], scale: [number, number, number], yaw = 0, shadow = false) {
-    const key = geometry.uuid + material.uuid + shadow
+  private pushInstance(geometry: BufferGeometry, material: Material, pos: [number, number, number], scale: [number, number, number], yaw = 0, shadow = false, decorative = false) {
+    const key = `${geometry.uuid}:${material.uuid}:${shadow ? 1 : 0}:${decorative ? 1 : 0}`
     let b = this.batches.get(key)
     if (!b) {
-      b = { geometry, material, matrices: [], shadow }
+      b = { geometry, material, matrices: [], shadow, decorative }
       this.batches.set(key, b)
     }
     this.dummy.position.set(...pos)
@@ -171,13 +174,13 @@ export class ExamGrounds {
     b.matrices.push(this.dummy.matrix.clone())
   }
 
-  private addBox(pos: [number, number, number], size: [number, number, number], mat: Material, yaw = 0, shadow = false, collide = false) {
-    this.pushInstance(this.boxGeo, mat, pos, size, yaw, shadow)
+  private addBox(pos: [number, number, number], size: [number, number, number], mat: Material, yaw = 0, shadow = false, collide = false, decorative = false) {
+    this.pushInstance(this.boxGeo, mat, pos, size, yaw, shadow, decorative)
     if (collide) this.colliders.push({ half: [size[0] / 2, size[1] / 2, size[2] / 2], pos, yaw })
   }
 
-  private addCyl(pos: [number, number, number], radius: number, height: number, mat: Material, shadow = false) {
-    this.pushInstance(this.cylGeo, mat, pos, [radius, height, radius], 0, shadow)
+  private addCyl(pos: [number, number, number], radius: number, height: number, mat: Material, shadow = false, decorative = false) {
+    this.pushInstance(this.cylGeo, mat, pos, [radius, height, radius], 0, shadow, decorative)
   }
 
   private addRedWhiteCurb(x1: number, z1: number, x2: number, z2: number, height = 0.14, width = 0.24, collide = true) {
@@ -375,13 +378,14 @@ export class ExamGrounds {
         [r * 1.15, r * 0.72, r * 1.15],
         (x * 1.7 + z * 2.3) % 6.28,
         true,
+        true,
       )
     }
 
     const addTree = (x: number, z: number, scale = 1.0) => {
-      this.addCyl([x, 1.35 * scale, z], 0.14 * scale, 2.7 * scale, this.materials.trunk, true)
-      this.pushInstance(this.foliageGeo, this.materials.shrubDark, [x, 3.1 * scale, z], [1.65 * scale, 1.35 * scale, 1.65 * scale], x, true)
-      this.pushInstance(this.foliageGeo, this.materials.shrubBright, [x + 0.4 * scale, 3.7 * scale, z - 0.3 * scale], [1.15 * scale, 1.0 * scale, 1.15 * scale], z, true)
+      this.addCyl([x, 1.35 * scale, z], 0.14 * scale, 2.7 * scale, this.materials.trunk, true, true)
+      this.pushInstance(this.foliageGeo, this.materials.shrubDark, [x, 3.1 * scale, z], [1.65 * scale, 1.35 * scale, 1.65 * scale], x, true, true)
+      this.pushInstance(this.foliageGeo, this.materials.shrubBright, [x + 0.4 * scale, 3.7 * scale, z - 0.3 * scale], [1.15 * scale, 1.0 * scale, 1.15 * scale], z, true, true)
     }
 
     const addIsland = (cx: number, cz: number, w: number, d: number, decorate = true) => {
@@ -558,9 +562,9 @@ export class ExamGrounds {
         this.dummy.scale.set(0.13, 0.015, 0.92)
         this.dummy.rotation.set(slope, 0, 0)
         this.dummy.updateMatrix()
-        const key = this.boxGeo.uuid + this.materials.white.uuid + false
+        const key = `${this.boxGeo.uuid}:${this.materials.white.uuid}:0:0`
         let b = this.batches.get(key)
-        if (!b) { b = { geometry: this.boxGeo, material: this.materials.white, matrices: [], shadow: false }; this.batches.set(key, b) }
+        if (!b) { b = { geometry: this.boxGeo, material: this.materials.white, matrices: [], shadow: false, decorative: false }; this.batches.set(key, b) }
         b.matrices.push(this.dummy.matrix.clone())
       }
       for (const side of [-1, 1]) {
@@ -1080,12 +1084,13 @@ export class ExamGrounds {
   }
 
   private flushBatches() {
-    for (const { geometry, material, matrices, shadow } of this.batches.values()) {
+    for (const { geometry, material, matrices, shadow, decorative } of this.batches.values()) {
       const mesh = new InstancedMesh(geometry, material, matrices.length)
       for (let i = 0; i < matrices.length; i++) mesh.setMatrixAt(i, matrices[i]!)
       mesh.instanceMatrix.needsUpdate = true
       mesh.castShadow = shadow
       mesh.receiveShadow = true
+      if (decorative) this.decorativeMeshes.push(mesh)
       this.root.add(mesh)
     }
     this.batches.clear()
@@ -1093,7 +1098,32 @@ export class ExamGrounds {
     this.root.updateMatrixWorld(true)
     this.root.traverse(obj => {
       if (obj !== this.root) obj.matrixAutoUpdate = false
+      if (obj instanceof Mesh && obj.castShadow) this.shadowCasters.push(obj)
     })
+  }
+
+  /**
+   * Adapts Exam Grounds meshes & materials for weak driving-school PCs:
+   * - Low/Ultra-Low disables real-time shadows.
+   * - Ultra-Low hides decorative foliage (trees/shrubs) & strips environment reflection overhead
+   *   while keeping 100% of road lines, stop lines, B-pillar poles, curbs, bays, traffic lights & signs!
+   */
+  applyGraphicsProfile(profile: GraphicsProfile) {
+    for (const m of this.decorativeMeshes) {
+      m.visible = !profile.hideDecorativeFoliage
+    }
+    for (const m of this.shadowCasters) {
+      m.castShadow = profile.shadows
+    }
+    this.root.traverse(obj => {
+      if (obj instanceof Mesh) obj.receiveShadow = profile.shadows
+    })
+    for (const mat of this.ownedMaterials) {
+      if (mat instanceof MeshStandardMaterial) {
+        mat.envMapIntensity = profile.simplifyMaterials ? 0 : 1
+        mat.needsUpdate = true
+      }
+    }
   }
 
   private updateSignals(delta: number) {

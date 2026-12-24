@@ -73,6 +73,20 @@ const redLightGates: readonly RedLightGate[] = [
  * Bài 5 & 10B traffic signals, Bài 6B 180° S-curve, Bài 7B & 10B parking bays, Bài 8 railway,
  * Bài 9 speed change, and Bài 11 finish signal.
  */
+const STATION_ORDER: readonly ExamStationId[] = [
+  'start',
+  'pedestrian',
+  'hill-start',
+  'wheel-track-z',
+  'intersection',
+  's-curve',
+  'vertical-parking',
+  'rail-crossing',
+  'speed-change',
+  'parallel-parking',
+  'finish',
+]
+
 export class ExamScoring {
   status: ExamRunStatus = 'idle'
   score = 100
@@ -133,6 +147,64 @@ export class ExamScoring {
     this.lastEventVi = 'Bắt đầu thi! Bật xi-nhan trái (Q) qua vạch XUẤT PHÁT'
     this.lastEventEn = 'Exam started! Turn on left signal (Q) across START'
     this.voice?.announceStart()
+  }
+
+  /**
+   * Starts a scored practice/demo run directly from a chosen station (marking prior stations as pre-completed
+   * so jumping to e.g. Bài 5 or Bài 7 never triggers a false "wrong exam sequence" Game Over!).
+   */
+  startFromStation(stationId: ExamStationId) {
+    if (stationId === 'start') {
+      this.startExam()
+      return
+    }
+    this.resetInternal()
+    this.status = 'running'
+    this.syncToStation(stationId)
+    this.lastEventVi = `Bắt đầu từ bài đã chọn (${stationId}) — tiếp tục chạy thẳng về đích!`
+    this.lastEventEn = `Started from selected station (${stationId}) — continue forward!`
+  }
+
+  /**
+   * Synchronizes prerequisite station completion when the user intentionally teleports via the station dropdown
+   * during an active run, preventing false "Đi sai trình tự bài thi" direct-fail errors.
+   */
+  syncToStation(stationId: ExamStationId) {
+    const idx = STATION_ORDER.indexOf(stationId)
+    if (idx < 0) return
+    this.completed.clear()
+    for (let i = 0; i < idx; i++) {
+      this.completed.add(STATION_ORDER[i]!)
+    }
+    this.currentStation = stationId
+    this.stationElapsedSec = 0
+    this.prevX = Number.NaN
+    this.prevZ = Number.NaN
+    this.hillMinZ = 100
+    this.hillStopped = false
+    this.hillStopHold = 0
+    this.hillDepartElapsedSec = 0
+    this.wheelTrackEntered = false
+    this.wheelTrackPenalized = false
+    this.sCurveEntered = false
+    this.verticalEntered = false
+    this.verticalElapsedSec = 0
+    this.verticalTimePenalties = 0
+    this.verticalBayHold = 0
+    this.postBayLeftSignalChecked = idx >= STATION_ORDER.indexOf('rail-crossing')
+    this.parallelEntered = false
+    this.parallelElapsedSec = 0
+    this.parallelTimePenalties = 0
+    this.parallelBayHold = 0
+    this.railStopHold = 0
+    this.speedZoneEntered = false
+    this.speedZonePeakKmh = 0
+    if (idx >= STATION_ORDER.indexOf('rail-crossing')) {
+      this.emergencyPhase = 'done'
+    } else {
+      this.emergencyPhase = 'idle'
+      this.emergencyTimer = 0
+    }
   }
 
   resetToPractice() {

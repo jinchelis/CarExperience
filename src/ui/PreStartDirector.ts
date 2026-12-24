@@ -8,6 +8,7 @@ export type ExperienceMode = 'exam' | 'scenic'
 interface PreStartCallbacks {
   onStart(): void
   onOpenControls(device?: 'keyboard' | 'xbox' | 'wheel'): void
+  onOpenSettings(): void
   onLanguageChange(lang: Language): void
   onTimePreview(time: TimeOfDay): void
   onModeChange(mode: ExperienceMode): void
@@ -110,6 +111,7 @@ export class PreStartDirector {
             <button type="button" data-mode="exam" aria-pressed="${mode === 'exam'}"></button>
             <button type="button" data-mode="scenic" aria-pressed="${mode === 'scenic'}"></button>
           </div>
+          <button type="button" class="prestart-lang prestart-settings" aria-label="Graphics settings">⚙</button>
           <button type="button" class="prestart-lang" aria-label="Switch language"></button>
         </div>
       </div>
@@ -183,7 +185,12 @@ export class PreStartDirector {
     this.progressTrack = this.root.querySelector('.prestart-progress-track')!
     this.startButton = this.root.querySelector('.prestart-cta')!
     this.controlsButton = this.root.querySelector('.prestart-link')!
-    this.langButton = this.root.querySelector('.prestart-lang')!
+    this.langButton = this.root.querySelector('.prestart-lang:not(.prestart-settings)')!
+    const settingsBtn = this.root.querySelector<HTMLButtonElement>('.prestart-settings')!
+    settingsBtn.onclick = event => {
+      event.stopPropagation()
+      this.callbacks.onOpenSettings()
+    }
     this.skipButton = this.root.querySelector('.prestart-skip')!
 
     for (const time of ['day', 'dusk', 'night'] as const) {

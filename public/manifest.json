@@ -1,0 +1,33 @@
+{
+  "name": "Car Experience",
+  "short_name": "Car Experience",
+  "description": "Mô phỏng sân sát hạch lái xe hạng B1/B2 chuẩn Việt Nam 3D",
+  "start_url": "/?mode=exam",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#090c12",
+  "theme_color": "#0b0f17",
+  "lang": "vi",
+  "categories": ["education", "simulation"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

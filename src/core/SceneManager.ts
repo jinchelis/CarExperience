@@ -1,6 +1,7 @@
 import { Color, Fog, CubeCamera, DirectionalLight, HalfFloatType, Group, HemisphereLight, MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry, PMREMGenerator, Scene, Texture, Vector3, WebGLCubeRenderTarget, type WebGLRenderer } from 'three'
 import { WorldSky } from '../world/WorldSky'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import type { GraphicsProfile } from './GraphicsSettings'
 
 export type TimeOfDay = 'day' | 'dusk' | 'night'
 
@@ -74,6 +75,22 @@ export class SceneManager {
     cam.right = cam.top = half
     cam.far = profile === 'exam' ? 105 : 130
     cam.updateProjectionMatrix()
+  }
+
+  /** Applies the active 3-tier GraphicsProfile (shadows, environment reflections, fill light). */
+  applyGraphicsProfile(profile: GraphicsProfile) {
+    this.key.castShadow = profile.shadows
+    if (!profile.shadows && this.key.shadow.map) {
+      this.key.shadow.map.dispose()
+      this.key.shadow.map = null
+    }
+    this.fill.visible = !profile.simplifyMaterials
+    this.scene.environment = profile.simplifyMaterials ? null : this.environment.texture
+    // Compensate slightly with hemisphere brightness when environment map is disabled on Ultra-Low so paint & lines stay bright and readable!
+    this.applyLighting()
+    if (profile.simplifyMaterials) {
+      this.hemisphere.intensity *= 1.25
+    }
   }
 
   fit(size: Vector3) {

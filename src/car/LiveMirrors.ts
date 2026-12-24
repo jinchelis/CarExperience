@@ -1,4 +1,5 @@
 import { Box3, BufferGeometry, Float32BufferAttribute, LinearFilter, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, Scene, SRGBColorSpace, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
+import type { GraphicsProfile } from '../core/GraphicsSettings'
 
 interface MirrorUnit {
   id: 'left' | 'right' | 'center'
@@ -20,6 +21,7 @@ export class LiveMirrors {
   readonly root = new Object3D()
   private readonly units: MirrorUnit[] = []
   private frameIndex = 0
+  private frameSkip = 2
   private readonly worldLook = new Vector3()
   private readonly camPos = new Vector3()
   parkingDip = false
@@ -168,20 +170,35 @@ export class LiveMirrors {
     })
   }
 
+  /**
+   * Scales mirror render-target resolution & update cadence to match GraphicsProfile.
+   * Mirrors ALWAYS remain active so learners can see rear tires & yellow/black parking lines even on Ultra-Low!
+   */
+  applyGraphicsProfile(profile: GraphicsProfile) {
+    this.frameSkip = Math.max(1, profile.mirrorFrameSkip)
+    for (const unit of this.units) {
+      const [w, h] = unit.id === 'center' ? profile.centerMirrorRes : profile.mirrorRes
+      if (unit.target.width !== w || unit.target.height !== h) {
+        unit.target.setSize(w, h)
+      }
+    }
+    this.frameIndex = 0
+  }
+
   render(renderer: WebGLRenderer, scene: Scene, cockpit: boolean, vehicleRoot: Object3D) {
     if (!cockpit) {
       this.frameIndex = 0
       return
     }
-    // Performance optimization: update 1 live mirror every 2nd frame after initial warm-up (cuts Cockpit GPU cost ~50%!)
-    if (this.frameIndex > 0 && this.frameIndex % 2 === 1) {
+    // Performance optimization: update 1 live mirror every Nth frame after initial warm-up!
+    if (this.frameIndex > 0 && this.frameIndex % this.frameSkip !== 0) {
       this.frameIndex++
       return
     }
 
     vehicleRoot.updateMatrixWorld(true)
     const count = this.frameIndex === 0 ? this.units.length : 1
-    const mirrorSlot = Math.floor(this.frameIndex / 2)
+    const mirrorSlot = Math.floor(this.frameIndex / this.frameSkip)
     const prevTarget = renderer.getRenderTarget()
     const prevShadows = renderer.shadowMap.enabled
     renderer.shadowMap.enabled = false

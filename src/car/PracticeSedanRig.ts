@@ -1,5 +1,6 @@
 import { Box3, BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Material, MathUtils, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SpotLight, SRGBColorSpace, Vector3 } from 'three'
 import type { CarState } from './CarState.ts'
+import type { GraphicsProfile } from '../core/GraphicsSettings.ts'
 import { viosSpec } from './DrivingConfig.ts'
 import { LiveMirrors } from './LiveMirrors.ts'
 
@@ -165,6 +166,18 @@ export class PracticeSedanRig {
 
   setDriverVisible(visible: boolean) {
     this.driverGroup.visible = visible
+  }
+
+  /** Applies active GraphicsProfile: toggles vehicle shadows & scales mirror RT size (mirrors ALWAYS stay on!). */
+  applyGraphicsProfile(profile: GraphicsProfile) {
+    this.mirrors.applyGraphicsProfile(profile)
+    this.root.traverse(node => {
+      if (!(node instanceof Mesh)) return
+      if (node.name.startsWith('LiveMirror_')) return
+      const isWindow = node.name.includes('windows')
+      node.castShadow = profile.shadows && !isWindow
+      node.receiveShadow = profile.shadows
+    })
   }
 
   private splitWheels(model: Object3D) {

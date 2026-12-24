@@ -34,8 +34,19 @@ interface TrafficAgent {
   yaw: number
   speedMs: number
   holdTimer: number
+  /** Tracks how long this agent has been stopped waiting for another car (breaks rare multi-car ties!). */
+  yieldWaitTimer: number
   activeSignal?: 'left' | 'right'
   braking: boolean
+}
+
+export interface VehicleKinematics2D {
+  x: number
+  z: number
+  yaw: number
+  speedMs: number
+  /** Lower rank wins deterministic tie-breaks when two cars arrive simultaneously. */
+  priorityRank?: number
 }
 
 interface ZoneBox {
@@ -60,6 +71,116 @@ function getZoneAt(x: number, z: number): ExamZoneId | undefined {
     if (x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ) return box.id
   }
   return undefined
+}
+
+/** Inner Crossroads 5 intersection box (`0, +2`) and Bài 10B exit junction box. */
+export function isInsideIntersectionBox(x: number, z: number): boolean {
+  const inCrossroads5 = Math.abs(x) <= 5.5 && Math.abs(z - 2.0) <= 5.5
+  const inExitJunction = x >= 8.5 && x <= 16.5 && z >= 4.8 && z <= 9.6
+  return inCrossroads5 || inExitJunction
+}
+
+function isNearIntersection(x: number, z: number): boolean {
+  return (Math.abs(x) <= 15.0 && Math.abs(z - 2.0) <= 15.0) || (x >= 7.0 && x <= 20.0 && z >= 3.5 && z <= 14.5)
+}
+
+/**
+ * Vietnam Traffic Law Right-of-Way Evaluator (`shouldYieldToVehicle`):
+ * 1. Same-lane following: only yield if vehicle `other` is genuinely in our lane corridor (`|lat| < 2.15m`) ahead!
+ *    Prevents false deadlocks when exiting Bài 4 next to cars on adjacent/opposing lanes.
+ * 2. Opposite-direction traffic: two cars in separate right-hand lanes (`|lat| >= 1.9m`) pass each other freely!
+ * 3. Crossing / Intersection priority:
+ *    - Rule A ("Xe đã đi vào giao lộ trước"): a car already inside the intersection box NEVER yields to cars outside!
+ *    - Rule B ("Nhường đường cho xe bên phải không vướng"): when entering simultaneously, yield to vehicles approaching from our RIGHT;
+ *      vehicles approaching from our LEFT must yield to us!
+ */
+export function shouldYieldToVehicle(self: VehicleKinematics2D, other: VehicleKinematics2D): boolean {
+  const dx = other.x - self.x
+  const dz = other.z - self.z
+  const dist = Math.hypot(dx, dz)
+  if (dist < 0.25 || dist > 12.5) return false
+
+  const fwdX = Math.sin(self.yaw)
+  const fwdZ = Math.cos(self.yaw)
+  // In Three.js Y-up with forward = (sin(yaw), cos(yaw)), local LEFT is (+cos, -sin) -> local RIGHT is (-cos, +sin)
+  const rightX = -Math.cos(self.yaw)
+  const rightZ = Math.sin(self.yaw)
+
+  const fwd = dx * fwdX + dz * fwdZ
+  const right = dx * rightX + dz * rightZ
+  const absRight = Math.abs(right)
+
+  // Never yield to a vehicle completely behind us
+  if (fwd <= 0.35) return false
+
+  const cosHeading = Math.cos(other.yaw - self.yaw)
+
+  // Immediate physical collision shield directly in front of our bumper (any angle)
+  if (fwd > 0.4 && fwd < 4.5 && absRight < 1.85) return true
+
+  // 1. Same-direction following: tight lane corridor check (|right| < 2.15m)
+  if (cosHeading > 0.55) {
+    return fwd > 1.2 && fwd < 9.5 && absRight < 2.15
+  }
+
+  // 2. Opposing direction: cars in separate right-hand lanes pass freely!
+  if (cosHeading < -0.55) {
+    if (absRight >= 1.95) return false
+    // Same-lane head-on encroachment: only yield if other is already in box or closer/higher priority
+    const inSelf = isInsideIntersectionBox(self.x, self.z)
+    const inOther = isInsideIntersectionBox(other.x, other.z)
+    if (inSelf && !inOther) return false
+    if (!inSelf && inOther) return fwd < 8.5
+    return fwd < 7.2 && (self.priorityRank ?? 1) > (other.priorityRank ?? 0)
+  }
+
+  // 3. Crossing paths (intersections / merges): apply Vietnam right-of-way rules!
+  if (fwd > 11.0 || absRight > 7.8) return false
+
+  // Check if the other car is moving toward our forward path (not already clearing away from us)
+  const otherFwdX = Math.sin(other.yaw)
+  const otherFwdZ = Math.cos(other.yaw)
+  // Positive when `other` moves toward our +right; so if `other` is on our right (right > 0) and moving left (toward us), dot < 0
+  const otherVelAlongOurRight = otherFwdX * rightX + otherFwdZ * rightZ
+  const otherMovingAway = (right > 2.4 && otherVelAlongOurRight > 0.25) || (right < -2.4 && otherVelAlongOurRight < -0.25)
+  if (otherMovingAway) return false
+
+  const inSelf = isInsideIntersectionBox(self.x, self.z)
+  const inOther = isInsideIntersectionBox(other.x, other.z)
+
+  // Rule A: Vehicle already inside the intersection has absolute priority over vehicles outside!
+  if (inSelf && !inOther) return false
+  if (!inSelf && inOther) {
+    return fwd < 10.5 && absRight < 5.2
+  }
+
+  // Both inside intersection: only stop if other is right in front of us or coming from right & close
+  if (inSelf && inOther) {
+    if (fwd < 6.2 && absRight < 2.8) {
+      if (right > 0.6) return true
+      if (right < -0.6) return false
+      return (self.priorityRank ?? 1) > (other.priorityRank ?? 0)
+    }
+    return false
+  }
+
+  // Rule B: Neither inside intersection yet (approaching simultaneously):
+  // Yield to vehicles coming from our RIGHT ("nhường đường cho xe bên phải không vướng")!
+  if (isNearIntersection(self.x, self.z) || isNearIntersection(other.x, other.z)) {
+    // Check if `other` is actually coming from our right and heading into the intersection (not stopped far away on red)
+    const oDx = self.x - other.x
+    const oDz = self.z - other.z
+    const otherSeesUsAhead = oDx * otherFwdX + oDz * otherFwdZ > -2.5
+    if (right > 1.1 && otherSeesUsAhead && fwd < 10.5 && absRight < 7.2) {
+      // If the right-side car is moving OR queued right at the intersection entrance, yield to it!
+      if (other.speedMs > 0.25 || dist < 9.0) return true
+    }
+    // Vehicle on our LEFT must yield to us!
+    if (right < -1.1) return false
+  }
+
+  // Non-intersection merge: yield only if crossing closely in front of our nose
+  return fwd < 7.0 && absRight < 2.4
 }
 
 function wrapAngle(a: number): number {
@@ -191,6 +312,7 @@ export class ExamTrafficCars {
         yaw,
         speedMs: 2.0,
         holdTimer: 0,
+        yieldWaitTimer: 0,
         activeSignal: wp.signal === 'none' ? undefined : wp.signal,
         braking: false,
       })
@@ -297,25 +419,55 @@ export class ExamTrafficCars {
     return this.agents.length
   }
 
+  setShadowsEnabled(on: boolean) {
+    this.root.traverse(node => {
+      if (!(node instanceof Mesh)) return
+      const isOuterBody = /body|wheel|bumper|hood|door/i.test(node.name) && !node.name.includes('windows')
+      node.castShadow = on && isOuterBody
+      node.receiveShadow = on && isOuterBody
+    })
+  }
+
   /**
-   * Returns true if an AI training car is currently occupying a station directly in front of the player
-   * so the player/Auto-Demo waits politely and the exam clock pauses automatically (no time penalty!).
+   * Returns true if an AI training car is genuinely blocking the player's lane ahead,
+   * has right-of-way at an intersection (already inside or approaching from right),
+   * or is occupying a single-car station directly ahead that the player is about to enter.
+   * Uses strict corridor & heading checks so adjacent/opposing cars NEVER cause false waits (e.g. exiting Bài 4)!
    */
-  isPlayerWaitingForTraffic(playerPos: Vector3, playerYaw: number): boolean {
+  isPlayerWaitingForTraffic(playerPos: Vector3, playerYaw: number, playerSpeedMs = 0): boolean {
     if (!this.enabled) return false
     const fwdX = Math.sin(playerYaw)
     const fwdZ = Math.cos(playerYaw)
-    for (const car of this.agents) {
-      const dx = car.pos.x - playerPos.x
-      const dz = car.pos.z - playerPos.z
-      const d = Math.hypot(dx, dz)
-      if (d < 1.0 || d > 13.5) continue
-      const ahead = (dx * fwdX + dz * fwdZ) / d
-      if (ahead > 0.58 && d < 11.5) return true
-      // Also detect waiting right outside a single-car station that an AI car is currently inside!
+    const playerZone = getZoneAt(playerPos.x, playerPos.z)
+    const probeZoneAhead = getZoneAt(playerPos.x + fwdX * 5.8, playerPos.z + fwdZ * 5.8)
+    const playerKin: VehicleKinematics2D = {
+      x: playerPos.x,
+      z: playerPos.z,
+      yaw: playerYaw,
+      speedMs: Math.abs(playerSpeedMs),
+      priorityRank: 0, // Player wins equal-rank ties at intersections so AI never deadlocks the learner!
+    }
+
+    for (let i = 0; i < this.agents.length; i++) {
+      const car = this.agents[i]!
+      const carKin: VehicleKinematics2D = {
+        x: car.pos.x,
+        z: car.pos.z,
+        yaw: car.yaw,
+        speedMs: car.speedMs,
+        priorityRank: i + 1,
+      }
+      if (shouldYieldToVehicle(playerKin, carKin)) return true
+
+      // Only wait for a single-car station if the player is outside AND literally heading INTO that exact occupied station!
       const carZone = getZoneAt(car.pos.x, car.pos.z)
-      const playerZone = getZoneAt(playerPos.x, playerPos.z)
-      if (carZone && !playerZone && ahead > 0.35 && d < 13.5) return true
+      if (carZone && !playerZone && probeZoneAhead === carZone) {
+        const dx = car.pos.x - playerPos.x
+        const dz = car.pos.z - playerPos.z
+        const d = Math.hypot(dx, dz)
+        const fwd = dx * fwdX + dz * fwdZ
+        if (fwd > 0.5 && d < 13.5) return true
+      }
     }
     return false
   }
@@ -329,13 +481,22 @@ export class ExamTrafficCars {
     return false
   }
 
-  update(delta: number, playerPos: Vector3, signalPhase: TrafficSignalPhase) {
+  update(delta: number, playerPos: Vector3, signalPhase: TrafficSignalPhase, playerYaw = 0, playerSpeedMs = 0) {
     if (!this.enabled || !Number.isFinite(delta) || delta <= 0) return
     const dt = Math.min(delta, 0.05)
     this.blinkClock = (this.blinkClock + dt) % 0.75
     const blinkOn = this.blinkClock < 0.375
 
-    for (const car of this.agents) {
+    const playerKin: VehicleKinematics2D = {
+      x: playerPos.x,
+      z: playerPos.z,
+      yaw: playerYaw,
+      speedMs: Math.abs(playerSpeedMs),
+      priorityRank: 0,
+    }
+
+    for (let i = 0; i < this.agents.length; i++) {
+      const car = this.agents[i]!
       const wp = car.route[car.index]!
       const dx = wp.x - car.pos.x
       const dz = wp.z - car.pos.z
@@ -364,36 +525,69 @@ export class ExamTrafficCars {
       let desiredSpeed = wp.speedKmh / 3.6
       if (Math.abs(yawErr) > 0.35) desiredSpeed = Math.min(desiredSpeed, 2.3)
 
-      // 1. Obey Crossroads 5 & Bài 10B red/yellow signals
-      if (wp.waitRedLight && signalPhase !== 'G' && dist < 5.5) {
+      // 1. Obey Crossroads 5 & Bài 10B red/yellow signals (only BEFORE entering intersection box; once inside, clear it!)
+      const inBox = isInsideIntersectionBox(car.pos.x, car.pos.z)
+      let stoppedForLight = false
+      if (wp.waitRedLight && !inBox && signalPhase !== 'G' && dist < 5.5) {
         desiredSpeed = 0
+        stoppedForLight = true
       }
 
       // 2. Station-occupancy queueing: wait cleanly outside any single-car exam zone if occupied!
       const myZone = getZoneAt(car.pos.x, car.pos.z)
+      let stoppedForZone = false
       if (wp.zone && myZone !== wp.zone && dist < 8.5 && this.isZoneOccupied(wp.zone, car, playerPos)) {
         desiredSpeed = 0
+        stoppedForZone = true
       }
 
-      // 3. Yield cleanly to player car ahead so AI cars NEVER bump or crowd the learner!
-      const px = playerPos.x - car.pos.x
-      const pz = playerPos.z - car.pos.z
-      const playerDist = Math.hypot(px, pz)
-      const fwdX = Math.sin(car.yaw)
-      const fwdZ = Math.cos(car.yaw)
-      const playerAhead = (px * fwdX + pz * fwdZ) / Math.max(0.01, playerDist)
-      if (playerDist < 6.2 || (playerDist < 12.5 && playerAhead > 0.45)) {
-        desiredSpeed = 0
+      // 3. Yield cleanly using Vietnam Traffic Right-of-Way Rules (in-intersection priority > right-hand rule > lane corridor!)
+      const selfKin: VehicleKinematics2D = {
+        x: car.pos.x,
+        z: car.pos.z,
+        yaw: car.yaw,
+        speedMs: car.speedMs,
+        priorityRank: i + 1,
+      }
+      let yieldedToVehicle = false
+      let hardBlockedNose = false
+
+      const checkOther = (otherKin: VehicleKinematics2D) => {
+        const odx = otherKin.x - car.pos.x
+        const odz = otherKin.z - car.pos.z
+        const fwd = odx * Math.sin(car.yaw) + odz * Math.cos(car.yaw)
+        const lat = Math.abs(-odx * Math.cos(car.yaw) + odz * Math.sin(car.yaw))
+        if (fwd > 0.3 && fwd < 4.8 && lat < 1.9) {
+          hardBlockedNose = true
+          yieldedToVehicle = true
+          return
+        }
+        if (shouldYieldToVehicle(selfKin, otherKin)) {
+          yieldedToVehicle = true
+        }
       }
 
-      // 4. Keep polite spacing behind other AI cars
-      for (const other of this.agents) {
-        if (other === car) continue
-        const ox = other.pos.x - car.pos.x
-        const oz = other.pos.z - car.pos.z
-        const od = Math.hypot(ox, oz)
-        const ahead = (ox * fwdX + oz * fwdZ) / Math.max(0.01, od)
-        if (od < 10.5 && ahead > 0.45) desiredSpeed = 0
+      checkOther(playerKin)
+      for (let j = 0; j < this.agents.length; j++) {
+        if (j === i) continue
+        const other = this.agents[j]!
+        checkOther({
+          x: other.pos.x,
+          z: other.pos.z,
+          yaw: other.yaw,
+          speedMs: other.speedMs,
+          priorityRank: j + 1,
+        })
+      }
+
+      if (yieldedToVehicle) {
+        car.yieldWaitTimer += dt
+        // Deterministic deadlock breaker: if yielding on green for > 3.2s and nothing is physically blocking our nose, proceed smoothly!
+        if (hardBlockedNose || stoppedForLight || stoppedForZone || car.yieldWaitTimer < 3.2) {
+          desiredSpeed = 0
+        }
+      } else {
+        car.yieldWaitTimer = 0
       }
 
       const accel = desiredSpeed > car.speedMs ? 1.8 : 4.5

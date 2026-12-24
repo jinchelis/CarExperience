@@ -4,6 +4,7 @@ import { cruiseItineraries, cruiseItineraryNames, type CruisePreference } from '
 import type { CarState, HeadlightMode, WiperControl } from '../car/CarState'
 import { radioTracks, type RadioTrack } from '../core/CabinRadio'
 import type { TimeOfDay } from '../core/SceneManager'
+import type { GraphicsPreset } from '../core/GraphicsSettings'
 import type { WeatherCondition } from '../world/RainWeather'
 import type { CameraMode, PlayerCameraMode } from '../camera/CameraManager'
 import { copy, type Language } from '../ui/i18n'
@@ -31,11 +32,12 @@ export interface OverlayActions {
   switchMode(): void
   toggleHandbrake(): void
   toggleMirrorDip(): void
+  setGraphicsPreset(preset: GraphicsPreset): void
 }
 
 export type HelpInputDevice = 'keyboard' | 'xbox' | 'wheel'
 
-type PopoverId = 'atmosphere' | 'radio' | 'vehicle' | 'help'
+type PopoverId = 'atmosphere' | 'radio' | 'vehicle' | 'settings' | 'help'
 
 const icons = {
   sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>`,
@@ -53,6 +55,7 @@ const icons = {
   arrowRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
   exit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l-5-5 5-5"/><path d="M5 12h10"/><path d="M15 5h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
 }
 
 /**
@@ -85,6 +88,10 @@ export class Overlay {
   private readonly popovers: Record<Exclude<PopoverId, 'help'>, HTMLElement>
   private readonly rainDot: HTMLElement
   private readonly vehicleDot: HTMLElement
+  private readonly gfxButtons = new Map<GraphicsPreset, HTMLButtonElement>()
+  private readonly gfxGpuEl: HTMLElement
+  private readonly autoGfxBanner: HTMLElement
+  private autoGfxTimer = 0
   private openPopover: PopoverId | null = null
 
   // Atmosphere controls
@@ -189,6 +196,9 @@ export class Overlay {
             <button type="button" class="icon-btn" data-popover="vehicle" aria-expanded="false">
               <span class="icon-slot">${icons.car}</span>
               <span class="icon-indicator vehicle-dot" hidden></span>
+            </button>
+            <button type="button" class="icon-btn" data-popover="settings" aria-expanded="false">
+              <span class="icon-slot">${icons.settings}</span>
             </button>
             <button type="button" class="icon-btn" data-popover="help" aria-expanded="false">
               <span class="icon-slot">${icons.help}</span>
@@ -329,6 +339,35 @@ export class Overlay {
         </div>
 
         <pre class="debug" aria-label="Development statistics"></pre>
+      </div>
+
+      <section class="hud-popover settings-popover" data-panel="settings" hidden>
+        <header class="popover-head">
+          <h2 class="gfx-title" data-x-vi="Cài đặt đồ họa" data-x-en="Graphics Settings">Cài đặt đồ họa</h2>
+          <button type="button" class="icon-btn settings-close" aria-label="Close">${icons.close}</button>
+        </header>
+        <div class="gfx-preset-list" role="radiogroup" aria-label="Graphics quality preset">
+          <button type="button" class="gfx-preset-btn" data-gfx="default" aria-pressed="true">
+            <strong data-x-vi="Mặc định (Cao)" data-x-en="Default (High)">Mặc định (Cao)</strong>
+            <span data-x-vi="Bóng đổ thực · Độ phân giải cao · Khử răng cưa · Gương nét" data-x-en="Real-time shadows · High res · Antialias · Crisp mirrors">Bóng đổ thực · Độ phân giải cao · Khử răng cưa · Gương nét</span>
+          </button>
+          <button type="button" class="gfx-preset-btn" data-gfx="low" aria-pressed="false">
+            <strong data-x-vi="Thấp (Máy tầm trung)" data-x-en="Low (Mid/Laptop)">Thấp (Máy tầm trung)</strong>
+            <span data-x-vi="Tắt bóng đổ · Giảm phân giải · Giữ gương nhìn bánh sau" data-x-en="Shadows off · Lower res · Mirrors kept readable">Tắt bóng đổ · Giảm phân giải · Giữ gương nhìn bánh sau</span>
+          </button>
+          <button type="button" class="gfx-preset-btn" data-gfx="ultra-low" aria-pressed="false">
+            <strong data-x-vi="Cực thấp (Máy trường lái / iGPU)" data-x-en="Ultra-Low (School PC / iGPU)">Cực thấp (Máy trường lái / iGPU)</strong>
+            <span data-x-vi="Tắt bóng &amp; răng cưa · Ẩn cây cối · 32 FPS mượt · Vẫn giữ gương" data-x-en="No shadows/AA · Hide trees · Smooth 32 FPS · Mirrors kept">Tắt bóng &amp; răng cưa · Ẩn cây cối · 32 FPS mượt · Vẫn giữ gương</span>
+          </button>
+        </div>
+        <p class="gfx-gpu-info"></p>
+        <p class="popover-note gfx-reload-note" data-x-vi="Lưu tự động · Chuyển chế độ khử răng cưa sẽ tải lại nhẹ trang." data-x-en="Saved automatically · Toggling antialias reloads the page briefly.">Lưu tự động · Chuyển chế độ khử răng cưa sẽ tải lại nhẹ trang.</p>
+      </section>
+
+      <div class="graphics-auto-banner" role="status" aria-live="polite" hidden>
+        <span class="graphics-auto-text">Đã tự động tối ưu đồ họa cho thiết bị của bạn (Có thể chỉnh lại trong Cài đặt)</span>
+        <button type="button" class="graphics-auto-open" data-x-vi="Cài đặt" data-x-en="Settings">Cài đặt</button>
+        <button type="button" class="graphics-auto-close" aria-label="Đóng">×</button>
       </div>
 
       <div class="help-backdrop" hidden>
@@ -494,21 +533,42 @@ export class Overlay {
       atmosphere: container.querySelector('[data-popover="atmosphere"]')!,
       radio: container.querySelector('[data-popover="radio"]')!,
       vehicle: container.querySelector('[data-popover="vehicle"]')!,
+      settings: container.querySelector('[data-popover="settings"]')!,
       help: container.querySelector('[data-popover="help"]')!,
     }
     this.popovers = {
       atmosphere: container.querySelector('[data-panel="atmosphere"]')!,
       radio: container.querySelector('[data-panel="radio"]')!,
       vehicle: container.querySelector('[data-panel="vehicle"]')!,
+      settings: container.querySelector('[data-panel="settings"]')!,
     }
     this.rainDot = container.querySelector('.rain-dot')!
     this.vehicleDot = container.querySelector('.vehicle-dot')!
+    this.gfxGpuEl = container.querySelector('.gfx-gpu-info')!
+    this.autoGfxBanner = container.querySelector('.graphics-auto-banner')!
 
-    for (const id of ['atmosphere', 'radio', 'vehicle', 'help'] as const) {
+    for (const id of ['atmosphere', 'radio', 'vehicle', 'settings', 'help'] as const) {
       this.iconButtons[id].onclick = event => {
         event.stopPropagation()
         this.togglePopover(id)
       }
+    }
+
+    container.querySelector<HTMLButtonElement>('.settings-close')!.onclick = () => this.closePopovers()
+    for (const preset of ['default', 'low', 'ultra-low'] as const) {
+      const btn = container.querySelector<HTMLButtonElement>(`[data-gfx="${preset}"]`)!
+      btn.onclick = () => this.actions.setGraphicsPreset(preset)
+      this.gfxButtons.set(preset, btn)
+    }
+    container.querySelector<HTMLButtonElement>('.graphics-auto-open')!.onclick = event => {
+      event.stopPropagation()
+      this.autoGfxBanner.hidden = true
+      this.autoGfxTimer = 0
+      this.openSettings()
+    }
+    container.querySelector<HTMLButtonElement>('.graphics-auto-close')!.onclick = () => {
+      this.autoGfxBanner.hidden = true
+      this.autoGfxTimer = 0
     }
 
     for (const time of ['day', 'dusk', 'night'] as const) {
@@ -622,6 +682,11 @@ export class Overlay {
     if (!this.openPopover || this.openPopover === 'help') return
     const target = event.target as Node | null
     if (!target) return
+    if (this.openPopover === 'settings') {
+      if (this.popovers.settings.contains(target) || this.iconButtons.settings.contains(target)) return
+      this.closePopovers()
+      return
+    }
     const rightContainer = this.hudRoot.querySelector('.hud-top-right')
     if (rightContainer && !rightContainer.contains(target)) this.closePopovers()
   }
@@ -649,6 +714,36 @@ export class Overlay {
     this.openPopover = 'help'
     this.iconButtons.help.setAttribute('aria-expanded', 'true')
     this.helpBackdrop.hidden = false
+  }
+
+  openSettings() {
+    if (this.openPopover === 'settings') {
+      this.closePopovers()
+      return
+    }
+    this.closePopovers()
+    this.openPopover = 'settings'
+    this.iconButtons.settings.setAttribute('aria-expanded', 'true')
+    this.popovers.settings.hidden = false
+  }
+
+  setGraphicsState(preset: GraphicsPreset, gpuLabel: string) {
+    for (const [key, btn] of this.gfxButtons) {
+      btn.setAttribute('aria-pressed', String(key === preset))
+    }
+    const shortGpu = gpuLabel.length > 52 ? `${gpuLabel.slice(0, 49)}…` : gpuLabel
+    this.gfxGpuEl.textContent = `GPU: ${shortGpu}`
+  }
+
+  showAutoGraphicsBanner() {
+    const textEl = this.autoGfxBanner.querySelector<HTMLElement>('.graphics-auto-text')
+    if (textEl) {
+      textEl.textContent = this.language === 'vi'
+        ? 'Đã tự động tối ưu đồ họa cho thiết bị của bạn (Có thể chỉnh lại trong Cài đặt)'
+        : 'Graphics auto-optimized for your device (adjustable in Settings)'
+    }
+    this.autoGfxBanner.hidden = false
+    this.autoGfxTimer = 9.0
   }
 
   setHelpDevice(device: HelpInputDevice) {
@@ -684,7 +779,7 @@ export class Overlay {
 
   setHudVisible(visible: boolean) {
     this.hudRoot.dataset.visible = String(visible)
-    if (!visible && this.openPopover && this.openPopover !== 'help') this.closePopovers()
+    if (!visible && this.openPopover && this.openPopover !== 'help' && this.openPopover !== 'settings') this.closePopovers()
   }
 
   setLanguage(language: Language) {
@@ -699,6 +794,7 @@ export class Overlay {
     this.iconButtons.atmosphere.title = this.iconButtons.atmosphere.ariaLabel = t.atmosphereTitle
     this.iconButtons.radio.title = this.iconButtons.radio.ariaLabel = t.radioTitle
     this.iconButtons.vehicle.title = this.iconButtons.vehicle.ariaLabel = t.vehicleTitle
+    this.iconButtons.settings.title = this.iconButtons.settings.ariaLabel = language === 'vi' ? 'Cài đặt đồ họa' : 'Graphics Settings'
     this.iconButtons.help.title = this.iconButtons.help.ariaLabel = t.helpTitle
     this.recoverBtn.title = this.recoverBtn.ariaLabel = `${t.recover} (T)`
     this.cruiseBtn.title = this.cruiseBtn.ariaLabel = `${t.cruiseToggle} (P)`
@@ -719,7 +815,12 @@ export class Overlay {
     }
     const vehXboxTitle = this.hudRoot.querySelector<HTMLElement>('.veh-xbox-title')
     if (vehXboxTitle) vehXboxTitle.textContent = vi ? 'Tay cầm Xbox (Machenike G5)' : 'Xbox Gamepad (Machenike G5)'
-    for (const el of [...this.hudRoot.querySelectorAll<HTMLElement>('[data-x-vi]'), ...this.helpBackdrop.querySelectorAll<HTMLElement>('[data-x-vi]')]) {
+    for (const el of [
+      ...this.hudRoot.querySelectorAll<HTMLElement>('[data-x-vi]'),
+      ...this.helpBackdrop.querySelectorAll<HTMLElement>('[data-x-vi]'),
+      ...this.popovers.settings.querySelectorAll<HTMLElement>('[data-x-vi]'),
+      ...this.autoGfxBanner.querySelectorAll<HTMLElement>('[data-x-vi]'),
+    ]) {
       const txt = vi ? el.dataset.xVi : el.dataset.xEn
       if (txt) el.textContent = txt
     }
@@ -941,6 +1042,9 @@ export class Overlay {
     if (this.toastTimer > 0 && (this.toastTimer -= delta) <= 0) {
       this.toastEl.dataset.active = 'false'
     }
+    if (this.autoGfxTimer > 0 && (this.autoGfxTimer -= delta) <= 0) {
+      this.autoGfxBanner.hidden = true
+    }
     this.elapsed += delta
     this.frames++
     if (this.elapsed >= 0.5) {
@@ -953,6 +1057,8 @@ export class Overlay {
     window.removeEventListener('pointerdown', this.onOutsidePointerDown)
     window.removeEventListener('keydown', this.onKeyDown)
     this.hudRoot.remove()
+    this.popovers.settings.remove()
+    this.autoGfxBanner.remove()
     this.helpBackdrop.remove()
   }
 }

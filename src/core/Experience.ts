@@ -2,6 +2,14 @@ import { Box3, Euler, Mesh, PerspectiveCamera, Vector3 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { AssetManager } from './AssetManager'
 import { CabinRadio } from './CabinRadio'
+import {
+  GRAPHICS_PROFILES,
+  requiresReloadForPresetChange,
+  resolveInitialGraphics,
+  saveGraphicsPreset,
+  type GraphicsPreset,
+  type GraphicsProfile,
+} from './GraphicsSettings'
 import { createRenderer } from './Renderer'
 import { SceneManager } from './SceneManager'
 import { CarState } from '../car/CarState'
@@ -16,14 +24,13 @@ import { VehiclePhysics } from '../car/VehiclePhysics'
 import { WebAudioEngineVoice } from '../car/WebAudioEngineVoice'
 import { CameraManager } from '../camera/CameraManager'
 import { MiniatureCamera } from '../camera/MiniatureCamera'
-import { WorldCameraClearance } from '../camera/WorldCameraClearance'
 import { inspectModel } from '../debug/ModelInspector'
 import { Overlay } from '../debug/Overlay'
 import { PreStartDirector, type ExperienceMode } from '../ui/PreStartDirector'
 import { detectLanguage, type Language } from '../ui/i18n'
-import { RainWeather } from '../world/RainWeather'
 
-// Type-only imports for lazy-loaded mode modules (keeps bundle cleanly split!)
+// Type-only imports for lazy-loaded mode modules (keeps Exam vs Scenic bundles 100% isolated!)
+import type { RainWeather } from '../world/RainWeather'
 import type { AutoCruise } from '../car/AutoCruise'
 import type { BodyPanelAssembly } from '../car/BodyPanelAssembly'
 import type { BodyPanelController } from '../car/BodyPanelController'
@@ -102,6 +109,10 @@ export class Experience {
 
   private renderer
   private studio
+  private graphics: GraphicsProfile
+  private gpuLabel: string
+  private autoOptimizedGraphics: boolean
+  private lastRenderTime = 0
   private camera = new PerspectiveCamera(40, 1, 0.01, 1000)
   private controls
   private language: Language = detectLanguage()
@@ -125,11 +136,17 @@ export class Experience {
 
   constructor(container: HTMLElement) {
     this.container = container
-    this.renderer = createRenderer(container)
+    const gfxInit = resolveInitialGraphics()
+    this.graphics = gfxInit.profile
+    this.gpuLabel = gfxInit.gpuLabel
+    this.autoOptimizedGraphics = gfxInit.autoOptimized
+
+    this.renderer = createRenderer(container, this.graphics)
     this.studio = new SceneManager(this.renderer)
+    this.studio.applyGraphicsProfile(this.graphics)
 
     if (this.mode === 'exam') {
-      document.title = 'Sân Sát Hạch Hạng B1/B2 — Toyota Corolla E180'
+      document.title = 'Car Experience — Sân Sát Hạch Hạng B1/B2'
       this.carState.trainingMode = true
       this.carState.steeringHoldMode = true
       this.carState.transmission = 'B1'
@@ -167,8 +184,13 @@ export class Experience {
       switchMode: () => this.navigateToMode(this.mode === 'exam' ? 'scenic' : 'exam'),
       toggleHandbrake: () => { this.carState.toggleHandbrake() },
       toggleMirrorDip: () => this.toggleExamMirrorDip(),
+      setGraphicsPreset: preset => this.applyGraphicsPreset(preset),
     })
     this.overlay.setExperienceMode(this.mode)
+    this.overlay.setGraphicsState(this.graphics.preset, this.gpuLabel)
+    if (this.autoOptimizedGraphics) {
+      this.overlay.showAutoGraphicsBanner()
+    }
 
     this.preStart = new PreStartDirector(container, this.language, this.mode, {
       onStart: () => {
@@ -180,6 +202,7 @@ export class Experience {
         }
       },
       onOpenControls: device => this.overlay.openHelp(device),
+      onOpenSettings: () => this.overlay.openSettings(),
       onLanguageChange: lang => this.setLanguage(lang),
       onTimePreview: time => {
         this.studio.timeOfDay = time
@@ -288,7 +311,10 @@ export class Experience {
     this.physics.reset(this.carState, this.examGrounds.getStationPose('start'))
     this.carState.driving = true
     this.practiceRig.update(this.carState, this.physics.render(this.studio.vehicle))
-    this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
+    if (!this.graphics.simplifyMaterials) {
+      this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
+    }
+    this.applyGraphicsToLoadedScene()
 
     this.vehicleInput = new VehicleInput(this.carState)
     this.engineInput = new EngineInput(this.carState)
@@ -422,6 +448,8 @@ export class Experience {
       { createCockpitControls },
       { CockpitInteraction },
       { RouteMap },
+      { RainWeather },
+      { WorldCameraClearance },
     ] = await Promise.all([
       new AssetManager().loadCar(event => this.preStart.setProgress(event)),
       import('../car/ExteriorLights'),
@@ -443,6 +471,8 @@ export class Experience {
       import('../car/CockpitControls'),
       import('../car/CockpitInteraction'),
       import('../debug/RouteMap'),
+      import('../world/RainWeather'),
+      import('../camera/WorldCameraClearance'),
     ])
 
     this.studio.vehicle.add(gltf.scene)
@@ -495,7 +525,10 @@ export class Experience {
     this.carState.driving = true
     this.roadWheels = createRoadWheels(gltf.scene)
     this.roadWheels.update(this.physics.render(this.studio.vehicle))
-    this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
+    if (!this.graphics.simplifyMaterials) {
+      this.studio.captureEnvironment(this.renderer, this.studio.vehicle.position)
+    }
+    this.applyGraphicsToLoadedScene()
     this.cruise = new AutoCruise(this.world.network, this.physics, this.carState, this.world.wildlife)
     this.drivingInput = new DrivingInput(this.carState, this.recoverScenicHere, this.cruise)
     this.engineInput = new EngineInput(this.carState)
@@ -527,6 +560,53 @@ export class Experience {
 
     this.overlay.ready(size, summary.nodeCount, summary.meshCount)
     console.info('SLS AMG Scenic Mode ready (X/Y/Z):', size.toArray())
+  }
+
+  private applyGraphicsToLoadedScene() {
+    this.renderer.shadowMap.enabled = this.graphics.shadows
+    this.studio.applyGraphicsProfile(this.graphics)
+    this.examGrounds?.applyGraphicsProfile(this.graphics)
+    this.practiceRig?.applyGraphicsProfile(this.graphics)
+    this.examTraffic?.setShadowsEnabled(this.graphics.shadows)
+    this.resize()
+  }
+
+  private applyGraphicsPreset(nextPreset: GraphicsPreset) {
+    if (nextPreset === this.graphics.preset) {
+      saveGraphicsPreset(nextPreset, true)
+      this.overlay.setGraphicsState(nextPreset, this.gpuLabel)
+      return
+    }
+    const needsReload = requiresReloadForPresetChange(this.graphics, nextPreset)
+    saveGraphicsPreset(nextPreset, true)
+    if (needsReload) {
+      this.overlay.setGraphicsState(nextPreset, this.gpuLabel)
+      this.overlay.showToast(
+        this.language === 'vi'
+          ? 'Đang áp dụng cấu hình đồ họa (tải lại nhẹ trang)...'
+          : 'Applying graphics preset (brief reload)...',
+      )
+      window.setTimeout(() => window.location.reload(), 180)
+      return
+    }
+    this.graphics = GRAPHICS_PROFILES[nextPreset]
+    this.applyGraphicsToLoadedScene()
+    this.overlay.setGraphicsState(nextPreset, this.gpuLabel)
+    const namesVi: Record<GraphicsPreset, string> = {
+      default: 'Mặc định (Cao)',
+      low: 'Thấp (Giữ gương chiếu hậu)',
+      'ultra-low': 'Cực thấp (Máy trường lái)',
+    }
+    const namesEn: Record<GraphicsPreset, string> = {
+      default: 'Default (High)',
+      low: 'Low (Mirrors preserved)',
+      'ultra-low': 'Ultra-Low (School PC)',
+    }
+    this.overlay.showToast(
+      this.language === 'vi'
+        ? `Đồ họa: ${namesVi[nextPreset]}`
+        : `Graphics: ${namesEn[nextPreset]}`,
+    )
   }
 
   private setExamSeatAdjustMode(open: boolean): boolean {
@@ -597,10 +677,15 @@ export class Experience {
     this.examVoice?.unlock()
     if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
 
-    // If an exam run is already in progress, RESUME RIGHT AT THE CAR'S CURRENT POSITION instead of teleporting back to Bài 1!
+    const t = this.physics.body.translation()
+    const r = this.physics.body.rotation()
+    this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion.set(r.x, r.y, r.z, r.w), 'YXZ')
+    const curPos = new Vector3(t.x, t.y, t.z)
+    const curYaw = this.tmpEuler.y
+
+    // 1. If an exam run is already in progress, RESUME RIGHT AT THE CAR'S CURRENT POSITION & HEADING!
     if (this.examScoring.status === 'running') {
-      const t = this.physics.body.translation()
-      this.examDemo.resumeInPlace(new Vector3(t.x, t.y, t.z), this.carState)
+      this.examDemo.resumeInPlace(curPos, this.carState, curYaw)
       this.overlay.showToast(
         this.language === 'vi'
           ? 'Tiếp tục Mô Phỏng ngay tại vị trí hiện tại!'
@@ -609,7 +694,25 @@ export class Experience {
       return
     }
 
-    // Starting a brand-new full 11-station demonstration from Bài 1
+    // 2. If user selected a specific practice station (not Bài 1) in dropdown and clicked "Mô Phỏng",
+    //    run cleanly FORWARD from that chosen station without teleporting back to Bài 1 or U-turning!
+    if (this.examScoring.status === 'idle' && this.currentStation !== 'start') {
+      const stationPose = this.examGrounds.getStationPose(this.currentStation)
+      this.examScoring.startFromStation(this.currentStation)
+      if (curPos.distanceTo(stationPose.position) < 4.5) {
+        this.examDemo.startFromStation(this.currentStation, this.carState, stationPose.position)
+      } else {
+        this.examDemo.resumeInPlace(curPos, this.carState, curYaw)
+      }
+      this.overlay.showToast(
+        this.language === 'vi'
+          ? 'Đang chạy Mô Phỏng tiếp từ bài đã chọn · Nhấn W/A/S/D để tự lái'
+          : 'Running Auto Demo forward from selected station · Press W/A/S/D to take over',
+      )
+      return
+    }
+
+    // 3. Starting a brand-new full 11-station demonstration from Bài 1
     this.currentStation = 'start'
     this.drivingInput?.trainingSteering.reset()
     this.physics.reset(this.carState, this.examGrounds.getStationPose('start'))
@@ -636,7 +739,8 @@ export class Experience {
     this.carState.setGear('D')
     if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
     if (wasDemo) {
-      this.examDemo.resumeInPlace(pose.position, this.carState)
+      this.tmpEuler.setFromQuaternion(pose.rotation, 'YXZ')
+      this.examDemo.resumeInPlace(pose.position, this.carState, this.tmpEuler.y)
     }
     this.overlay.showToast(
       this.language === 'vi'
@@ -667,7 +771,13 @@ export class Experience {
     this.examDemo?.stop(this.carState)
     this.currentStation = id
     this.drivingInput?.trainingSteering.reset()
-    this.physics.reset(this.carState, this.examGrounds.getStationPose(id))
+    const pose = this.examGrounds.getStationPose(id)
+    this.physics.reset(this.carState, pose)
+    // Keep Auto-Demo & Scoring synced cleanly to the chosen station so "Tiếp MP" drives straight forward with zero U-turns or sequence errors!
+    this.examDemo?.syncToStation(id, pose.position)
+    if (this.examScoring?.status === 'running') {
+      this.examScoring.syncToStation(id)
+    }
     // Keep engine running when jumping between practice stations
     if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
     // Auto-dip mirrors when jumping straight to Vertical or Parallel Parking bays!
@@ -708,14 +818,24 @@ export class Experience {
     this.camera.aspect = aspect
     this.camera.updateProjectionMatrix()
     this.preStart.resize(aspect)
-    // Adaptive pixel ratio cap for smooth laptop & mobile FPS (1.5x in Exam Mode saves ~44% GPU fillrate on HiDPI!)
-    const maxDpr = this.mode === 'exam' || width <= 768 ? 1.5 : 2
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr))
+    const presetMaxDpr = this.mode === 'exam' ? this.graphics.maxPixelRatioExam : this.graphics.maxPixelRatioScenic
+    const responsiveCap = width <= 768 ? Math.min(presetMaxDpr, 1.25) : presetMaxDpr
+    const dpr = this.graphics.preset === 'ultra-low'
+      ? Math.min(window.devicePixelRatio, responsiveCap)
+      : Math.min(window.devicePixelRatio, responsiveCap)
+    this.renderer.setPixelRatio(Math.max(0.65, dpr))
     this.renderer.setSize(width, height)
     this.cameras?.resize(aspect)
   }
 
   private animate = (time: number) => {
+    // Smooth FPS pacing on Ultra-Low (e.g. 32 FPS for older driving-school iGPUs) while physics still runs fixed 60Hz substeps!
+    if (this.graphics.targetFps > 0 && this.lastRenderTime > 0) {
+      const minFrameMs = 1000 / this.graphics.targetFps - 2
+      if (time - this.lastRenderTime < minFrameMs) return
+    }
+    this.lastRenderTime = time
+
     const delta = this.previousTime ? (time - this.previousTime) / 1000 : 0
     this.previousTime = time
 
@@ -735,7 +855,7 @@ export class Experience {
               this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion.set(r.x, r.y, r.z, r.w), 'YXZ')
               this.tmpDemoPos.set(t.x, t.y, t.z)
               const bay = this.evaluateBay?.(this.tmpDemoPos, this.tmpEuler.y)
-              const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(this.tmpDemoPos, this.tmpEuler.y) ?? false
+              const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(this.tmpDemoPos, this.tmpEuler.y, this.carState.speed) ?? false
               this.examDemo.step(
                 dt,
                 this.tmpDemoPos,
@@ -767,7 +887,8 @@ export class Experience {
     this.world?.update(delta)
     this.examGrounds?.update(delta)
     if (this.examTraffic && this.examGrounds) {
-      this.examTraffic.update(delta, this.studio.vehicle.position, this.examGrounds.signalPhase)
+      this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion, 'YXZ')
+      this.examTraffic.update(delta, this.studio.vehicle.position, this.examGrounds.signalPhase, this.tmpEuler.y, this.carState.speed)
     }
 
     if (this.cameras) this.cameras.update(delta)
@@ -813,7 +934,7 @@ export class Experience {
       this.tmpEuler.setFromQuaternion(this.studio.vehicle.quaternion, 'YXZ')
       const bay = this.evaluateBay?.(this.studio.vehicle.position, this.tmpEuler.y)
       if (this.examScoring && this.examGrounds) {
-        const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(this.studio.vehicle.position, this.tmpEuler.y) ?? false
+        const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(this.studio.vehicle.position, this.tmpEuler.y, this.carState.speed) ?? false
         this.examScoring.update(
           delta,
           this.studio.vehicle.position,

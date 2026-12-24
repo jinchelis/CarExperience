@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three'
 import type { CarState, IndicatorSide } from '../car/CarState.ts'
-import { sCurveControlPoints, smoothHillY, type BayHelperReading } from '../world/ExamCourseData.ts'
+import { sCurveControlPoints, smoothHillY, type BayHelperReading, type ExamStationId } from '../world/ExamCourseData.ts'
 import type { TrafficSignalPhase } from '../world/ExamGrounds.ts'
 import type { EmergencyPhase } from './ExamScoring.ts'
 
@@ -16,6 +16,10 @@ interface DemoWaypoint {
   mirrorDip?: boolean
   radius?: number
   parkBay?: 'vertical' | 'parallel'
+  /** Marks the exact forward-entry waypoint corresponding to a station's spawn point. */
+  stationEntry?: ExamStationId
+  /** Textbook Vietnamese driving-school technique: come to a FULL STOP before cranking wheel to this target steer angle! */
+  stopAndSteer?: number
   /** Textbook Vietnamese 4-stage vertical parking: 45° right pull-up -> R full left -> parallel straight back! */
   verticalManeuver?: boolean
   /** Textbook Vietnamese 4-stage parallel parking: mirror at curb -> D full left 45° -> R straight to line -> R full left in -> straighten! */
@@ -42,27 +46,27 @@ function buildExamDemoRoute(): DemoWaypoint[] {
   const sCurvePoints: DemoWaypoint[] = sCurveControlPoints.map(([x, z]) => ({
     x,
     z,
-    speedKmh: 8.0,
-    radius: 1.5,
+    speedKmh: 6.8,
+    radius: 1.15,
   }))
 
   return [
     // 1. Bài 1 — Xuất phát (East straight x = 59.8 heading -Z, left signal ON across z = 36!)
-    { x: 59.8, z: 32.5, speedKmh: 10.0, signal: 'left', radius: 1.6 },
+    { x: 59.8, z: 32.5, speedKmh: 10.0, signal: 'left', radius: 1.6, stationEntry: 'start' },
 
     // 2. Bài 2 — Nhường người đi bộ (align Cột B over YELLOW line z = +22.0 -> bumper ~23cm before WHITE line +19.55!)
-    { x: 59.8, z: 21.95, speedKmh: 7.5, signal: 'none', holdSec: 0.65, radius: 0.35 },
+    { x: 59.8, z: 21.95, speedKmh: 7.5, signal: 'none', holdSec: 0.65, radius: 0.35, stationEntry: 'pedestrian' },
 
     // 3. Bài 3 — Dốc Đề-pa cao 2.15m (~13.4%, align Cột B over YELLOW line z = +1.0 -> handbrake 0.9s -> strong climb!)
-    { x: 59.8, z: 10.5, speedKmh: 16.0, radius: 1.8 },
+    { x: 59.8, z: 10.5, speedKmh: 16.0, radius: 1.8, stationEntry: 'hill-start' },
     { x: 59.8, z: 0.95, speedKmh: 7.5, holdSec: 0.9, handbrakeHold: true, radius: 0.38 },
     { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
-    // North-East corner -> Bài 4B (Creep West on z = -44.2 to white shoulder line x = 27.35 -> FULL LEFT 90° directly into x = 24.79 center of 7.5m Đôi đũa!)
+    // North-East corner -> Bài 4B (Creep West on z = -44.2 to white shoulder line -> FULL STOP + crank FULL LEFT +1.0 -> slot dead-center into Đôi đũa!)
     { x: 56.5, z: -43.5, speedKmh: 10.0, radius: 1.8 },
     { x: 34.0, z: -44.2, speedKmh: 15.0, radius: 1.8 },
-    { x: 27.35, z: -44.2, speedKmh: 6.0, radius: 0.55 },
+    { x: 27.35, z: -44.2, speedKmh: 5.5, stopAndSteer: 1.0, radius: 0.45, stationEntry: 'wheel-track-z' },
     { x: 24.79, z: -37.2, speedKmh: 6.5, radius: 0.9 },
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 7.5m đôi đũa (z ∈ [-32.0, -24.5])!
     { x: 24.79, z: -32.0, speedKmh: 7.2, radius: 0.85 },
@@ -76,12 +80,12 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 14.5, z: 0.2, speedKmh: 15.0, radius: 1.8 },
 
     // 5. Bài 5 — Straight West through Crossroads 5 (stop line x = +5.8, zero S-jog!)
-    { x: 9.2, z: 0.2, speedKmh: 9.5, waitRedLight: true, radius: 1.3 },
+    { x: 9.2, z: 0.2, speedKmh: 9.5, waitRedLight: true, radius: 1.3, stationEntry: 'intersection' },
     { x: 0.0, z: 0.2, speedKmh: 14.0, radius: 2.0 },
     { x: -24.0, z: -2.0, speedKmh: 16.0, radius: 2.0 },
 
     // 6. Bài 6B — Open-asphalt approach over GIANT "B" marker (-46.8, -16.2) -> Hậu Giang S-curve -> turn RIGHT straight into Crossroads 5!
-    { x: -44.0, z: -3.2, speedKmh: 11.0, radius: 1.8 },
+    { x: -44.0, z: -3.2, speedKmh: 11.0, radius: 1.8, stationEntry: 's-curve' },
     { x: -48.0, z: -9.5, speedKmh: 8.5, radius: 1.6 },
     { x: -46.8, z: -16.0, speedKmh: 7.8, radius: 1.5 },
     ...sCurvePoints,
@@ -92,12 +96,12 @@ function buildExamDemoRoute(): DemoWaypoint[] {
 
     // 7. Bài 7B — Authentic 2-Court Vertical Bay Parking (YouTube Short layout) into Court 1 vertical-1 (-32.225, 33.0, yaw = -PI/2):
     // Turn RIGHT onto Westbound approach (z = 14.6) -> turn LEFT Southbound into Court 1 (x = -36.68 hugging East bay curb)
-    // -> stop at bay-center white line (z = 32.65) -> 45° full RIGHT toward SW corner -> R full LEFT straight over twin yellow sensor lines!
+    // -> FULL STOP at bay-center white line (z = 32.85) + crank FULL RIGHT (-1) -> 45° SW -> FULL STOP + shift R + crank FULL LEFT (+1) -> straight back!
     { x: -6.5, z: 14.6, speedKmh: 9.0, radius: 1.6 },
     { x: -34.0, z: 14.6, speedKmh: 12.0, radius: 1.8 },
     { x: -36.68, z: 22.5, speedKmh: 8.0, radius: 1.4 },
-    { x: -36.68, z: 27.5, speedKmh: 6.8, mirrorDip: true, radius: 1.0 },
-    { x: -36.68, z: 32.85, speedKmh: 4.8, mirrorDip: true, holdSec: 0.20, radius: 0.40 },
+    { x: -36.68, z: 27.5, speedKmh: 6.8, mirrorDip: true, radius: 1.0, stationEntry: 'vertical-parking' },
+    { x: -36.68, z: 32.85, speedKmh: 4.8, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
     { x: -32.225, z: 33.0, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: -Math.PI / 2, holdSec: 0.85, radius: 0.45 },
 
     // Exit vertical-1 (facing West -X) -> pull straight out -> TURN RIGHT Northbound up Court 1 (x = -38.4)
@@ -114,12 +118,12 @@ function buildExamDemoRoute(): DemoWaypoint[] {
 
     // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto North straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
     { x: -3.0, z: -45.5, speedKmh: 10.0, signal: 'none', radius: 1.6 },
-    { x: -15.95, z: -45.5, speedKmh: 7.5, holdSec: 0.65, radius: 0.35 },
+    { x: -15.95, z: -45.5, speedKmh: 7.5, holdSec: 0.65, radius: 0.35, stationEntry: 'rail-crossing' },
     { x: -53.5, z: -45.5, speedKmh: 22.0, radius: 2.2 },
 
     // 9. Bài 9 — Tăng tốc đường bằng (West straight heading +Z with 3 overhead gantries directly ahead!)
     { x: -59.5, z: -40.5, speedKmh: 10.5, radius: 1.8 },
-    { x: -59.5, z: -22.0, speedKmh: 22.0, radius: 2.2 },
+    { x: -59.5, z: -22.0, speedKmh: 22.0, radius: 2.2, stationEntry: 'speed-change' },
     { x: -59.5, z: 8.0, speedKmh: 28.0, radius: 2.5 },
     { x: -59.5, z: 22.0, speedKmh: 14.0, radius: 2.0 },
     { x: -59.5, z: 40.5, speedKmh: 18.0, radius: 2.0 },
@@ -130,9 +134,9 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 13.70, z: 41.5, speedKmh: 9.0, radius: 1.6 },
 
     // 10. Bài 10B — Textbook Vietnamese Parallel Parking into flush parallel-1 (cx = 16.0, cz = 32.0, yaw = PI):
-    // Pull closely alongside (x = 13.70) until mirror aligns with front curb (z = 29.0) -> D full left 45° -> R straight back to red/yellow line -> R full left in -> straighten!
-    { x: 13.70, z: 35.5, speedKmh: 8.0, mirrorDip: true, radius: 1.2 },
-    { x: 13.70, z: 29.0, speedKmh: 5.5, mirrorDip: true, holdSec: 0.25, radius: 0.55 },
+    // Pull closely alongside (x = 13.70) until mirror aligns with front curb (z = 29.0) -> FULL STOP + crank FULL LEFT (+1) -> 37° NW -> FULL STOP + R straight -> FULL STOP + R full left -> straighten!
+    { x: 13.70, z: 35.5, speedKmh: 8.0, mirrorDip: true, radius: 1.2, stationEntry: 'parallel-parking' },
+    { x: 13.70, z: 29.0, speedKmh: 5.5, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.55 },
     { x: 16.0, z: 32.0, speedKmh: 3.8, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.4 },
 
     // Clean full-left roll-out from parallel-1 -> Bài 10B Exit Traffic Light (z = 9.8) with RIGHT SIGNAL (R) -> Finish straight (x = 28.5)!
@@ -142,8 +146,8 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 25.0, z: 7.2, speedKmh: 10.5, signal: 'right', radius: 1.6 },
     { x: 28.5, z: 11.5, speedKmh: 10.0, signal: 'right', radius: 1.6 },
 
-    // 11. Bài 11 — Kết thúc (Right signal ON blinking + clicking straight South along x = 28.5 across z = +26.0 -> 100/100 THI ĐẠT!)
-    { x: 28.5, z: 39.5, speedKmh: 17.0, signal: 'right', radius: 1.8 },
+    // 11. Bài 11 — Kết thúc (Right signal ON blinking + clicking straight South along x = 28.5 across z = +35.0 -> 100/100 THI ĐẠT!)
+    { x: 28.5, z: 39.5, speedKmh: 17.0, signal: 'right', radius: 1.8, stationEntry: 'finish' },
 
     // Wide LEFT turn in front of NHÀ ĐIỀU HÀNH (PA speakers!) back to Start right curb (59.8, 41.0)!
     { x: 33.0, z: 45.2, speedKmh: 11.0, signal: 'left', radius: 1.8 },
@@ -174,6 +178,13 @@ export class ExamDemoDriver {
   private bayInsideHold = 0
   private verticalStage: 0 | 1 | 2 = 0
   private parallelStage: 0 | 1 | 2 | 3 = 0
+  private syncedStation?: ExamStationId
+  private syncedPos?: { x: number; z: number }
+
+  // Stationary stop-then-steer state ("Dừng hẳn -> Đánh lái xong -> Mới lăn bánh chuẩn điểm canh!")
+  private stationarySteerTarget: number | null = null
+  private stationaryDesiredGear: 'D' | 'R' | null = null
+  private stationaryAdvanceAfter = false
 
   // Human self-correction state machines
   private adjustTimer = 0
@@ -197,22 +208,37 @@ export class ExamDemoDriver {
     return this.index > 0 && this.index < this.route.length
   }
 
-  start(state: CarState) {
-    this.active = true
-    this.index = 0
+  private resetTransientState() {
     this.holdElapsed = 0
     this.bayInsideHold = 0
     this.verticalStage = 0
     this.parallelStage = 0
+    this.stationarySteerTarget = null
+    this.stationaryDesiredGear = null
+    this.stationaryAdvanceAfter = false
     this.adjustTimer = 0
     this.adjustCountForWp = 0
     this.stallTimer = 0
     this.lastSteerCmd = 0
     this.lastProgressX = Number.NaN
     this.lastProgressZ = Number.NaN
-    this.mirrorDipRequested = false
     this.overrideStatusVi = ''
     this.overrideStatusEn = ''
+  }
+
+  private requestStationarySteer(targetSteer: number, gear: 'D' | 'R' | null = null, advanceAfter = false) {
+    this.stationarySteerTarget = targetSteer
+    this.stationaryDesiredGear = gear
+    this.stationaryAdvanceAfter = advanceAfter
+  }
+
+  start(state: CarState) {
+    this.active = true
+    this.index = 0
+    this.syncedStation = undefined
+    this.syncedPos = undefined
+    this.resetTransientState()
+    this.mirrorDipRequested = false
     state.transmission = 'B1'
     state.clutch = 0
     state.steeringHoldMode = true
@@ -222,44 +248,129 @@ export class ExamDemoDriver {
   }
 
   /**
-   * Resume Auto-Demo cleanly right from the car's current position (without teleporting back to Bài 1!).
-   * Picks the nearest sensible route waypoint near `pos` so pausing or taking over manually never loses progress.
+   * Aligns the Auto-Demo route pointer directly to the forward entry of a selected station (when user picks from dropdown).
+   * Prevents the model from U-turning or driving backward to an earlier waypoint!
    */
-  resumeInPlace(pos: Vector3, state: CarState) {
-    let bestIdx = this.index
-    let bestDist = Number.POSITIVE_INFINITY
-    const searchStart = this.hasProgress ? Math.max(0, this.index - 3) : 0
-    const searchEnd = this.hasProgress ? Math.min(this.route.length - 1, this.index + 8) : this.route.length - 1
-    for (let i = searchStart; i <= searchEnd; i++) {
-      const wp = this.route[i]!
-      const d = Math.hypot(wp.x - pos.x, wp.z - pos.z)
-      if (d < bestDist) {
-        bestDist = d
-        bestIdx = i
-      }
+  syncToStation(stationId: ExamStationId, spawnPos?: Vector3) {
+    const idx = this.route.findIndex(w => w.stationEntry === stationId)
+    if (idx >= 0) {
+      this.index = idx
+      this.syncedStation = stationId
+      this.syncedPos = spawnPos ? { x: spawnPos.x, z: spawnPos.z } : undefined
+      this.resetTransientState()
+      this.mirrorDipRequested = stationId === 'vertical-parking' || stationId === 'parallel-parking'
     }
-    // If very close to a plain waypoint, step straight to the next waypoint ahead so it drives forward smoothly
-    const picked = this.route[bestIdx]
-    if (picked && bestDist < 2.2 && !picked.holdSec && !picked.parkBay && bestIdx + 1 < this.route.length) {
-      bestIdx++
+  }
+
+  /** Starts Auto-Demo directly from the selected station moving forward cleanly through the rest of the course. */
+  startFromStation(stationId: ExamStationId, state: CarState, spawnPos?: Vector3) {
+    if (stationId === 'start') {
+      this.start(state)
+      return
     }
-    this.index = bestIdx
     this.active = true
-    this.holdElapsed = 0
-    this.bayInsideHold = 0
-    this.adjustTimer = 0
-    this.adjustCountForWp = 0
-    this.stallTimer = 0
-    this.lastProgressX = pos.x
-    this.lastProgressZ = pos.z
-    this.overrideStatusVi = ''
-    this.overrideStatusEn = ''
+    this.syncToStation(stationId, spawnPos)
     state.transmission = 'B1'
     state.clutch = 0
     state.steeringHoldMode = true
     state.handbrake = false
     const wp = this.route[this.index]
-    if (wp?.gear === 'R' && !wp.verticalManeuver) state.setGear('R')
+    state.setGear(wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver ? 'R' : 'D')
+    state.setCruiseIndicator(wp?.signal && wp.signal !== 'none' ? wp.signal : undefined)
+  }
+
+  /**
+   * Resume Auto-Demo cleanly right from the car's current position & heading (without U-turning backwards!).
+   * - If the user just selected a station and clicked "Tiếp MP", locks straight onto that station's forward entry.
+   * - Otherwise scores ALL route waypoints by BOTH distance AND heading alignment, rejecting behind/opposite-direction waypoints!
+   */
+  resumeInPlace(pos: Vector3, state: CarState, yaw?: number) {
+    // 1. If we were explicitly synced to a chosen station and the car is still right near that spawn, go straight forward!
+    if (this.syncedStation) {
+      const stillAtSpawn = !this.syncedPos || Math.hypot(pos.x - this.syncedPos.x, pos.z - this.syncedPos.z) < 4.5
+      if (stillAtSpawn && this.index < this.route.length) {
+        this.active = true
+        this.resetTransientState()
+        this.lastProgressX = pos.x
+        this.lastProgressZ = pos.z
+        state.transmission = 'B1'
+        state.clutch = 0
+        state.steeringHoldMode = true
+        state.handbrake = false
+        const wp = this.route[this.index]
+        if (wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver) state.setGear('R')
+        else state.setGear('D')
+        return
+      }
+      this.syncedStation = undefined
+      this.syncedPos = undefined
+    }
+
+    const hasYaw = typeof yaw === 'number' && Number.isFinite(yaw)
+    const sinY = hasYaw ? Math.sin(yaw) : 0
+    const cosY = hasYaw ? Math.cos(yaw) : 1
+
+    // Always search the full route when the car may have teleported or driven far from previous index
+    const currentWp = this.route[this.index]
+    const farFromCurrent = !this.hasProgress || !currentWp || Math.hypot(currentWp.x - pos.x, currentWp.z - pos.z) > 12.0
+    const searchStart = farFromCurrent ? 0 : Math.max(0, this.index - 2)
+    const searchEnd = farFromCurrent ? this.route.length - 1 : Math.min(this.route.length - 1, this.index + 10)
+
+    let bestIdx = this.index
+    let bestScore = Number.POSITIVE_INFINITY
+
+    for (let i = searchStart; i <= searchEnd; i++) {
+      const wp = this.route[i]!
+      if (wp.parkBay && Math.hypot(wp.x - pos.x, wp.z - pos.z) > 4.5) continue
+      const dx = wp.x - pos.x
+      const dz = wp.z - pos.z
+      const d = Math.hypot(dx, dz)
+
+      let score = d
+      if (hasYaw) {
+        const localFwd = dx * sinY + dz * cosY
+        const prev = this.route[Math.max(0, i - 1)] ?? wp
+        const next = this.route[Math.min(this.route.length - 1, i + 1)] ?? wp
+        const segDx = next !== wp ? next.x - wp.x : wp.x - prev.x
+        const segDz = next !== wp ? next.z - wp.z : wp.z - prev.z
+        const segYaw = Math.hypot(segDx, segDz) > 0.1 ? Math.atan2(segDx, segDz) : yaw
+        const headingDot = Math.cos(wrapAngle(segYaw - yaw))
+
+        // Strongly penalize opposite-direction passes (e.g. Crossroads 5 crossed 3 ways!) and waypoints behind the car!
+        if (headingDot < 0.25) score += 28.0 + (0.25 - headingDot) * 20.0
+        else score += (1 - headingDot) * 6.5
+        if (localFwd < -1.0 && d > 1.8) score += 16.0
+      }
+
+      if (score < bestScore) {
+        bestScore = score
+        bestIdx = i
+      }
+    }
+
+    // If very close to a plain waypoint (or already slightly past it), step straight to the next waypoint ahead!
+    const picked = this.route[bestIdx]
+    if (picked && !picked.holdSec && !picked.parkBay && !picked.stopAndSteer && bestIdx + 1 < this.route.length) {
+      const dx = picked.x - pos.x
+      const dz = picked.z - pos.z
+      const d = Math.hypot(dx, dz)
+      const behind = hasYaw && (dx * sinY + dz * cosY) < 0.8
+      if (d < 2.2 || (d < 5.0 && behind)) {
+        bestIdx++
+      }
+    }
+
+    this.index = bestIdx
+    this.active = true
+    this.resetTransientState()
+    this.lastProgressX = pos.x
+    this.lastProgressZ = pos.z
+    state.transmission = 'B1'
+    state.clutch = 0
+    state.steeringHoldMode = true
+    state.handbrake = false
+    const wp = this.route[this.index]
+    if (wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver) state.setGear('R')
     else state.setGear('D')
   }
 
@@ -310,6 +421,9 @@ export class ExamDemoDriver {
     this.overrideStatusVi = ''
     this.overrideStatusEn = ''
     this.adjustTimer = 0
+    this.stationarySteerTarget = null
+    this.stationaryDesiredGear = null
+    this.stationaryAdvanceAfter = false
     state.driveDemand = 0
     state.brake = 0
     state.steeringInput = 0
@@ -377,18 +491,52 @@ export class ExamDemoDriver {
     else if (wp.signal) state.setCruiseIndicator(wp.signal)
     if (wp.mirrorDip !== undefined) this.mirrorDipRequested = wp.mirrorDip
 
+    // 0c. STATIONARY STOP-THEN-STEER PHASE ("Dừng hẳn tại điểm canh -> đánh lái xong -> mới lăn bánh!")
+    if (this.stationarySteerTarget !== null) {
+      this.stallTimer = 0
+      state.handbrake = false
+      state.driveDemand = 0
+      state.brake = 0.94
+      const stopped = Math.abs(state.speed) < 0.08
+      if (stopped) {
+        if (this.stationaryDesiredGear && state.gear !== this.stationaryDesiredGear) {
+          state.setGear(this.stationaryDesiredGear)
+        }
+        state.steeringInput = this.stationarySteerTarget
+        this.lastSteerCmd = this.stationarySteerTarget
+        if (Math.abs(state.steering - this.stationarySteerTarget) < 0.07) {
+          const advanceAfter = this.stationaryAdvanceAfter
+          this.stationarySteerTarget = null
+          this.stationaryDesiredGear = null
+          this.stationaryAdvanceAfter = false
+          if (this.overrideStatusVi.includes('Dừng hẳn')) {
+            this.overrideStatusVi = ''
+            this.overrideStatusEn = ''
+          }
+          if (advanceAfter) {
+            this.advance()
+          }
+          return
+        }
+      }
+      this.overrideStatusVi = 'Mô Phỏng · Dừng hẳn & đánh lái chuẩn điểm canh...'
+      this.overrideStatusEn = 'Auto Demo · Full stop & pre-steering on sightline...'
+      return
+    }
+
     // 1. ACTIVE HUMAN SELF-CORRECTION MANEUVER (2-beat pull-forward away from tight side then straighten!)
     if (this.adjustTimer > 0) {
       this.adjustTimer -= dt
       state.handbrake = false
       if (state.gear !== this.adjustGear) {
-        if (Math.abs(state.speed) > 0.22) {
+        if (Math.abs(state.speed) > 0.08) {
           state.driveDemand = 0
-          state.brake = 0.9
-          state.steeringInput = 0
+          state.brake = 0.94
           return
         }
         state.setGear(this.adjustGear)
+        this.requestStationarySteer(this.adjustSteer, this.adjustGear, false)
+        return
       }
       // First half steers away from the tight wall to open lateral gap; second half counter-steers to square up!
       state.steeringInput = this.adjustTimer > 0.9 ? this.adjustSteer : -this.adjustSteer * 0.75
@@ -423,7 +571,12 @@ export class ExamDemoDriver {
       if (Math.abs(state.speed) < 0.20) {
         this.bayInsideHold += dt
         if (this.bayInsideHold >= (wp.holdSec ?? 0.8)) {
+          const nextWp = this.route[this.index + 1]
           this.advance()
+          // When exiting a parallel bay, full-stop + shift D + crank full left (+1) BEFORE rolling out!
+          if (nextWp?.parallelExit) {
+            this.requestStationarySteer(1.0, 'D', false)
+          }
         }
       }
       return
@@ -444,18 +597,19 @@ export class ExamDemoDriver {
         this.adjustTimer = 2.1
         if (bayReading.leftCm < bayReading.rightCm) {
           this.adjustSteer = -0.85
-          this.overrideStatusVi = 'Mô Phỏng · Hẹp trái chuồng — đang tiến sửa lái'
-          this.overrideStatusEn = 'Auto Demo · Tight left — pulling forward to realign'
+          this.overrideStatusVi = 'Mô Phỏng · Hẹp trái chuồng — dừng & đánh lái tiến sửa'
+          this.overrideStatusEn = 'Auto Demo · Tight left — stopping to pre-steer & realign'
         } else {
           this.adjustSteer = 0.85
-          this.overrideStatusVi = 'Mô Phỏng · Hẹp phải chuồng — đang tiến sửa lái'
-          this.overrideStatusEn = 'Auto Demo · Tight right — pulling forward to realign'
+          this.overrideStatusVi = 'Mô Phỏng · Hẹp phải chuồng — dừng & đánh lái tiến sửa'
+          this.overrideStatusEn = 'Auto Demo · Tight right — stopping to pre-steer & realign'
         }
+        this.requestStationarySteer(this.adjustSteer, 'D', false)
         return
       }
     }
 
-    // 4. CHECK ARRIVAL / HOLD CONDITION
+    // 4. CHECK ARRIVAL / HOLD CONDITION / STOP-AND-STEER SIGHTLINE POINT
     const canArrive = (!wp.parallelManeuver || this.parallelStage >= 3) && (!wp.verticalManeuver || this.verticalStage >= 2)
     if (canArrive && dist <= radius) {
       this.stallTimer = 0
@@ -468,9 +622,17 @@ export class ExamDemoDriver {
           this.holdElapsed += dt
           if (this.holdElapsed >= wp.holdSec) {
             state.handbrake = false
-            this.advance()
+            if (wp.stopAndSteer !== undefined) {
+              this.requestStationarySteer(wp.stopAndSteer, 'D', true)
+            } else {
+              this.advance()
+            }
           }
         }
+        return
+      }
+      if (wp.stopAndSteer !== undefined) {
+        this.requestStationarySteer(wp.stopAndSteer, 'D', true)
         return
       }
       this.advance()
@@ -486,13 +648,12 @@ export class ExamDemoDriver {
       return
     }
 
-    // 6. GEAR SHIFTING SAFETY (come to brief stop before switching D <-> R)
+    // 6. GEAR SHIFTING SAFETY (come to full stop before switching D <-> R)
     state.handbrake = false
     if (state.gear !== desiredGear) {
-      if (Math.abs(state.speed) > 0.25) {
+      if (Math.abs(state.speed) > 0.12) {
         state.driveDemand = 0
-        state.brake = 0.9
-        state.steeringInput = 0
+        state.brake = 0.94
         return
       }
       state.setGear(desiredGear)
@@ -517,8 +678,9 @@ export class ExamDemoDriver {
           this.adjustGear = desiredGear === 'D' ? 'R' : 'D'
           this.adjustSteer = Math.abs(this.lastSteerCmd) > 0.2 ? -Math.sign(this.lastSteerCmd) * 0.85 : 0.7
           this.adjustTimer = 1.65
-          this.overrideStatusVi = 'Mô Phỏng · Hẹp góc / chạm vỉa — đang sửa lái'
-          this.overrideStatusEn = 'Auto Demo · Tight corner — backing out to adjust'
+          this.overrideStatusVi = 'Mô Phỏng · Hẹp góc / chạm vỉa — dừng sửa lái'
+          this.overrideStatusEn = 'Auto Demo · Tight corner — stopping to adjust'
+          this.requestStationarySteer(this.adjustSteer, this.adjustGear, false)
           return
         } else {
           this.advance()
@@ -527,7 +689,7 @@ export class ExamDemoDriver {
       }
     }
 
-    // 8. STEERING CONTROLLER (Forward Pure-Pursuit / Calibrated Parallel 3-Step / Reverse Stanley Centering)
+    // 8. STEERING CONTROLLER (Forward Pure-Pursuit / Calibrated Stop-Then-Steer Vertical & Parallel / Reverse Stanley)
     const sinY = Math.sin(yaw)
     const cosY = Math.cos(yaw)
     const localFwd = dx * sinY + dz * cosY
@@ -536,16 +698,17 @@ export class ExamDemoDriver {
     let steerCmd = 0
     if (wp.verticalManeuver) {
       // Exact 1-Shot Kinematic Vietnamese Vertical Parking into Court 1 vertical-1 (-32.225, 33.0, yaw = -PI/2):
-      // From (-36.68, 32.65) heading South (yaw = 0):
-      // Stage 0 (D): Full RIGHT lock (-1) until 45° SW (|yawErrFromBay| <= 0.785) -> opens cleanly toward SW court corner!
-      // Stage 1 (R): Full LEFT lock (+1) -> single clean uninterrupted arc straight into bay mouth center (-35.0, 33.0, yaw = -PI/2)!
-      // Stage 2 (R): Straighten & glide smoothly East (+X) over the two parallel yellow rear sensor lines until "Bính boong!"
+      // Stage 0 (D): Full RIGHT lock (-1) until 45° SW (|yawErrFromBay| <= 0.785) -> FULL STOP + shift R + crank FULL LEFT (+1)!
+      // Stage 1 (R): Full LEFT lock (+1) -> clean uninterrupted arc straight into bay -> FULL STOP + straighten (0)!
+      // Stage 2 (R): Straighten & glide smoothly East (+X) over twin yellow rear sensor lines until "Bính boong!"
       const bayYaw = wp.alignYaw ?? -Math.PI / 2
       const yawErrFromBay = wrapAngle(bayYaw - yaw)
       if (this.verticalStage === 0) {
         steerCmd = -1
         if (Math.abs(yawErrFromBay) <= 0.785 || pos.x <= -40.2) {
           this.verticalStage = 1
+          this.requestStationarySteer(1.0, 'R', false)
+          return
         }
       } else if (this.verticalStage === 1) {
         const tightLeftCorner = pos.z > 33.42 && pos.x > -35.8 && pos.x < -34.2 && Math.abs(yawErrFromBay) > 0.20
@@ -562,6 +725,8 @@ export class ExamDemoDriver {
           this.verticalStage = 2
           this.overrideStatusVi = ''
           this.overrideStatusEn = ''
+          this.requestStationarySteer(0, 'R', false)
+          return
         }
       } else {
         const latErr = pos.z - wp.z
@@ -569,20 +734,29 @@ export class ExamDemoDriver {
       }
     } else if (wp.parallelManeuver) {
       // Exact Textbook Vietnamese Parallel Parking into flush parallel-1 (cx = +16.0, cz = +32.0, yaw = PI):
-      // Stage 0 (D): Starting with mirror at front curb (13.70, 29.0) -> FULL LEFT lock (+1) forward until ~37° NW (rear aligned with bay inner corner!)
-      // Stage 1 (R): STRAIGHTEN wheel (0) -> reverse straight back until rear-left tire hits yellow/red bay line (pos.x >= 14.92)!
-      // Stage 2 (R): FULL LEFT lock (+1) -> reverse-swing smoothly until dead parallel inside bay (yawFromNorth <= 0.05)!
-      // Stage 3 (R): STRAIGHTEN & fine-trim gently until "Bính boong!" (if tight, human self-correction nudges forward slightly!)
+      // Every stage transition comes to a FULL STOP & turns steering wheel cleanly before rolling!
       const yawFromNorth = wrapAngle(yaw - Math.PI)
       if (this.parallelStage === 0) {
         steerCmd = 1
-        if (yawFromNorth >= 0.64) this.parallelStage = 1
+        if (yawFromNorth >= 0.64) {
+          this.parallelStage = 1
+          this.requestStationarySteer(0, 'R', false)
+          return
+        }
       } else if (this.parallelStage === 1) {
         steerCmd = 0
-        if (pos.x >= 14.92) this.parallelStage = 2
+        if (pos.x >= 14.92) {
+          this.parallelStage = 2
+          this.requestStationarySteer(1.0, 'R', false)
+          return
+        }
       } else if (this.parallelStage === 2) {
         steerCmd = 1
-        if (yawFromNorth <= 0.05) this.parallelStage = 3
+        if (yawFromNorth <= 0.05) {
+          this.parallelStage = 3
+          this.requestStationarySteer(0, 'R', false)
+          return
+        }
       } else {
         const latErr = pos.x - wp.x
         steerCmd = Math.max(-0.6, Math.min(0.6, latErr * 0.55 + yawFromNorth * 1.7))
@@ -603,10 +777,10 @@ export class ExamDemoDriver {
     state.steeringInput = steerCmd
     this.lastSteerCmd = steerCmd
 
-    // 9. SPEED CONTROLLER (Brisk on long straights, smooth slowdown into stops & tight turns)
+    // 9. SPEED CONTROLLER (Brisk on long straights, smooth slowdown into stops & stop-and-steer sightline points)
     let targetKmh = wp.speedKmh
-    if (wp.holdSec && dist < 7.5) {
-      targetKmh = Math.min(targetKmh, Math.max(3.2, dist * 1.9))
+    if ((wp.holdSec || wp.stopAndSteer !== undefined) && dist < 7.5) {
+      targetKmh = Math.min(targetKmh, Math.max(3.0, dist * 1.85))
     }
     if (Math.abs(steerCmd) > 0.65 && desiredGear === 'D') {
       targetKmh = Math.min(targetKmh, 8.8)
@@ -634,6 +808,8 @@ export class ExamDemoDriver {
 
   private advance() {
     this.index++
+    this.syncedStation = undefined
+    this.syncedPos = undefined
     this.holdElapsed = 0
     this.bayInsideHold = 0
     this.verticalStage = 0

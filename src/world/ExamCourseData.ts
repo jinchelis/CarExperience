@@ -146,7 +146,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '5. Traffic Light Junction (7s Green)',
     tipVi: 'Đèn xanh chỉ 7 giây! Canh dừng trước biển báo bên cạnh & vạch vàng khi đèn đỏ/cuối vàng, đi thẳng khi xanh.',
     tipEn: 'Green lasts 7s! Stop before the roadside sign & yellow line on red, proceed smoothly on green.',
-    spawn: { x: 9.8, y: 0.05, z: 0.2, yaw: -Math.PI / 2 },
+    spawn: { x: 12.2, y: 0.05, z: 0.2, yaw: -Math.PI / 2 },
   },
   {
     id: 's-curve',
@@ -175,7 +175,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '8. Railway Crossing',
     tipVi: 'Chuẩn sân Thăng Bình: Giữ Z (90° trái) canh cột B & vai NGANG CỌC TRÁI & VẠCH ĐEN-TRẮNG / VẠCH VÀNG (gương trái trùng vạch trắng) → cản trước dừng cách ray > 5m!',
     tipEn: 'Hold Z (exact 90° left) to align B-pillar directly with the LEFT pole & yellow line — front bumper stops > 5m clear of rails!',
-    spawn: { x: -6.0, y: 0.05, z: -45.8, yaw: -Math.PI / 2 },
+    spawn: { x: -6.0, y: 0.05, z: -45.5, yaw: -Math.PI / 2 },
   },
   {
     id: 'speed-change',
@@ -184,7 +184,7 @@ export const examStations: readonly ExamStation[] = [
     nameEn: '9. Straight Speed Change',
     tipVi: 'Nhìn cổng biển báo ngay TRƯỚC MẶT! Qua biển BẮT ĐẦU TĂNG SỐ đạp ga (W) vượt 20 km/h (mở giới hạn 32 km/h), rồi giảm dưới 20 trước biển 20!',
     tipEn: 'Watch the overhead gantries straight ahead! Accelerate > 20 km/h after START (limit lifts to 32 km/h), then brake < 20 before END!',
-    spawn: { x: -59.8, y: 0.05, z: -32.0, yaw: 0 },
+    spawn: { x: -59.5, y: 0.05, z: -32.0, yaw: 0 },
   },
   {
     id: 'parallel-parking',

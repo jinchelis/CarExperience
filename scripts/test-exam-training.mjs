@@ -7,6 +7,8 @@ import { TrainingSteering, formatSteeringTurns } from '../src/car/TrainingSteeri
 import { VehiclePhysics } from '../src/car/VehiclePhysics.ts'
 import { ExamDemoDriver } from '../src/exam/ExamDemoDriver.ts'
 import { ExamScoring } from '../src/exam/ExamScoring.ts'
+import { shouldYieldToVehicle } from '../src/exam/ExamTrafficCars.ts'
+import { GRAPHICS_PROFILES, classifyGpuPreset } from '../src/core/GraphicsSettings.ts'
 import {
   B_PILLAR_STOP_LEAD,
   evaluateNearestBay,
@@ -439,6 +441,87 @@ demoPhysics.dispose()
   const pipeBay = evaluateNearestBay(pipePos, -Math.PI / 2)
   pipeTest.update(0.1, pipePos, -Math.PI / 2, idleCar, 'G', pipeBay)
   assert.equal(pipeTest.score, 95, '2D wheel-vs-segment sensor pipe touch inside bay must deduct 5 points')
+
+  // 9. Vietnam Intersection Right-of-Way & Anti-Deadlock (Bài 4 exit + Crossroads 5 rules)
+  // 9a. Car exiting Bài 4 heading West on z=+0.2 MUST NOT wait for an adjacent/opposing car on z=+4.5 or x=+12!
+  assert.equal(
+    shouldYieldToVehicle(
+      { x: 18.0, z: 0.2, yaw: -Math.PI / 2, speedMs: 1.5, priorityRank: 0 },
+      { x: 11.5, z: 4.2, yaw: Math.PI / 2, speedMs: 2.0, priorityRank: 1 },
+    ),
+    false,
+    'Exiting Bài 4 must NOT wait for an opposing car in an adjacent lane',
+  )
+  // 9b. Car ALREADY INSIDE intersection has absolute priority over car outside!
+  assert.equal(
+    shouldYieldToVehicle(
+      { x: 1.0, z: 2.0, yaw: -Math.PI / 2, speedMs: 2.0, priorityRank: 1 },
+      { x: -2.2, z: -6.5, yaw: 0, speedMs: 2.0, priorityRank: 0 },
+    ),
+    false,
+    'Car already inside intersection box must NEVER yield to a car still outside',
+  )
+  assert.equal(
+    shouldYieldToVehicle(
+      { x: -2.2, z: -6.5, yaw: 0, speedMs: 2.0, priorityRank: 0 },
+      { x: 1.0, z: 2.0, yaw: -Math.PI / 2, speedMs: 2.0, priorityRank: 1 },
+    ),
+    true,
+    'Car outside intersection MUST yield to a car already inside the intersection box',
+  )
+  // 9c. Right-hand rule when approaching simultaneously: car coming from RIGHT has priority over car on LEFT!
+  // Self at (8.0, 0.2) heading West (-PI/2): right side is North (-Z). Other at (-2.2, -6.2) heading South (0) approaches from our RIGHT!
+  assert.equal(
+    shouldYieldToVehicle(
+      { x: 8.0, z: 0.2, yaw: -Math.PI / 2, speedMs: 1.5, priorityRank: 0 },
+      { x: 2.2, z: -6.2, yaw: 0, speedMs: 2.0, priorityRank: 1 },
+    ),
+    true,
+    'Car approaching intersection must yield to vehicle approaching from its RIGHT',
+  )
+  assert.equal(
+    shouldYieldToVehicle(
+      { x: 2.2, z: -6.2, yaw: 0, speedMs: 2.0, priorityRank: 1 },
+      { x: 8.0, z: 0.2, yaw: -Math.PI / 2, speedMs: 1.5, priorityRank: 0 },
+    ),
+    false,
+    'Car with clear right side must NOT yield to vehicle coming from its LEFT (breaks mutual deadlock!)',
+  )
+  // 9d. Two opposing straight cars at Crossroads 5 (x=+2.2 heading North vs x=-2.2 heading South, 4.4m apart) pass freely!
+  assert.equal(
+    shouldYieldToVehicle(
+      { x: 2.2, z: 7.5, yaw: Math.PI, speedMs: 2.0, priorityRank: 0 },
+      { x: -2.2, z: -3.5, yaw: 0, speedMs: 2.0, priorityRank: 1 },
+    ),
+    false,
+    'Opposing straight cars in separate right-hand lanes must pass each other without deadlocking',
+  )
+
+  // 10. Station-selection sync: jumping to Bài 5 & starting/resuming Auto-Demo must NOT fail sequence or reverse!
+  const jumpScorer = new ExamScoring()
+  jumpScorer.startFromStation('intersection')
+  assert.equal(jumpScorer.completed.has('wheel-track-z'), true, 'startFromStation(intersection) must pre-complete prerequisite Bài 4')
+  jumpScorer.update(0.1, new Vector3(0, 0, 2.0), -Math.PI / 2, idleCar, 'G')
+  assert.equal(jumpScorer.status, 'running', 'Crossing Bài 5 after selecting Bài 5 must NOT trigger wrong-sequence Game Over')
+
+  const jumpDemo = new ExamDemoDriver()
+  const stPose5 = getStationPose('intersection')
+  jumpDemo.syncToStation('intersection', stPose5.position)
+  jumpDemo.resumeInPlace(stPose5.position, idleCar, -Math.PI / 2)
+  assert.equal(jumpDemo.active, true, 'resumeInPlace after station selection must activate cleanly')
+
+  // 11. Weak GPU auto-detection & 3-tier Graphics Profiles (mirrors MUST stay active in all 3 tiers!)
+  assert.equal(classifyGpuPreset('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))'), 'ultra-low')
+  assert.equal(classifyGpuPreset('Intel(R) HD Graphics 4000'), 'ultra-low')
+  assert.equal(classifyGpuPreset('Intel(R) UHD Graphics 630'), 'low')
+  assert.equal(classifyGpuPreset('ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU Direct3D11)'), 'default')
+  for (const key of ['default', 'low', 'ultra-low']) {
+    const p = GRAPHICS_PROFILES[key]
+    assert.ok(p.mirrorRes[0] >= 128 && p.mirrorRes[1] >= 80, `${key} preset must preserve readable wing mirrors`)
+  }
+  assert.equal(GRAPHICS_PROFILES.low.shadows, false, 'Low preset must disable real-time shadows')
+  assert.equal(GRAPHICS_PROFILES['ultra-low'].antialias, false, 'Ultra-Low preset must disable antialiasing')
+  assert.equal(GRAPHICS_PROFILES['ultra-low'].hideDecorativeFoliage, true, 'Ultra-Low preset must hide decorative foliage')
 }
 
-console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)
+console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

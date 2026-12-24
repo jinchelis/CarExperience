@@ -10,6 +10,7 @@ export interface ExamVoiceOutput {
   playPenaltyBeep(): void
   playEmergencySiren?(): void
   playEmergencyClearBeep?(): void
+  announceWelcome?(): void
   announceStart(): void
   announceStation(station: ExamStationId): void
   announceBayAccepted(kind: 'vertical' | 'parallel'): void
@@ -150,9 +151,10 @@ export class ExamVoice implements ExamVoiceOutput {
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume().catch(() => {})
     }
-    // Pre-warm the most frequent opening clips silently so Bài 1 & Bài 2 play with 0ms latency!
+    // Pre-warm the most frequent opening clips silently so Staging & Start play with 0ms latency!
     if (this.language === 'vi') {
-      void this.loadClip('start')
+      void this.loadClip('welcome')
+      void this.loadClip('start-go')
       void this.loadClip('pedestrian')
     }
   }
@@ -467,9 +469,19 @@ export class ExamVoice implements ExamVoiceOutput {
     try { synth.speak(u) } catch { /* ignore headless browser errors */ }
   }
 
+  /** Spoken when entering the staging lane before lining up straight at the Start line. */
+  announceWelcome() {
+    this.playClipOrSpeak(
+      'welcome',
+      'Xe số 01. Xin chào mừng bạn đến với hệ thống sát hạch lái xe tự động. Xin mời bạn đưa xe ra vạch xuất phát.',
+      'Car number 01, welcome to the automated driving exam. Please pull up and stop straight before the start line.',
+      0.08,
+    )
+  }
+
+  /** Spoken ONLY once the candidate is stopped straight before the Start line ("Bắt đầu thi!"). */
   announceStart() {
-    const s = stationAnnouncements.start
-    this.playClipOrSpeak('start', s.vi, s.en, 0.08)
+    this.playClipOrSpeak('start-go', 'Bắt đầu thi!', 'Exam begins!', 0.08)
   }
 
   announceStation(station: ExamStationId) {

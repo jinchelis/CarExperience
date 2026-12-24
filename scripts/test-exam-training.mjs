@@ -303,7 +303,7 @@ demoPhysics.reset(demoCar, getStationPose('start'))
 
 const demoScorer = new ExamScoring(mockVoice)
 const demoDriver = new ExamDemoDriver()
-demoScorer.startExam()
+demoScorer.startExam(true)
 demoDriver.start(demoCar)
 
 const euler = new Euler(0, 0, 0, 'YXZ')
@@ -333,6 +333,7 @@ assert.equal(demoScorer.status, 'passed', `Auto-Demo must pass exam, got ${demoS
 assert.equal(demoScorer.score, 100, `Auto-Demo must score 100/100, got ${demoScorer.score} (${JSON.stringify(demoScorer.deductions)})`)
 assert.equal(demoScorer.completed.size, 11, `Auto-Demo must complete all 11 stations, got ${demoScorer.completed.size}`)
 assert.ok(demoSec < 450, `Auto-Demo should finish briskly well under 18 min, took ${Math.round(demoSec)}s`)
+assert.ok(pos.x >= 38 && pos.x <= 48 && pos.z >= 44 && pos.z <= 50, `Auto-Demo must park beside Driving School hall after Finish (not return to Start line), ended at (${pos.x.toFixed(1)}, ${pos.z.toFixed(1)})`)
 
 // 5b. In-Place Demo Resume & Unstick Recovery Pose checks
 const resumeTestDriver = new ExamDemoDriver()
@@ -571,6 +572,24 @@ demoPhysics.dispose()
   parPhys.dispose()
   assert.equal(parParked, true, 'South-straight entry into Bài 10B must park cleanly inside parallel bay')
   assert.equal(parAdjusts, 0, `South-straight entry into Bài 10B must succeed in 1 shot with 0 adjustments, got ${parAdjusts}`)
+
+  // 13. Authentic Start-Line Straight-Stop Trigger ("đứng thẳng trước vạch xuất phát mới hô Bắt đầu thi!")
+  let lineupStartedCount = 0
+  const lineupScorer = new ExamScoring({
+    ...mockVoice,
+    announceWelcome() {},
+    announceStart() { lineupStartedCount++ },
+  })
+  lineupScorer.startExam(true)
+  assert.equal(lineupStartedCount, 0, 'startExam(true) must NOT play "Bắt đầu thi!" before lining up straight at Start')
+  // Waiting back at staging z=44.2 or crooked (yaw = PI + 0.5) must NOT trigger start or tick 20s timer
+  for (let i = 0; i < 10; i++) lineupScorer.update(0.2, new Vector3(59.8, 0, 44.2), Math.PI, idleCar, 'G')
+  for (let i = 0; i < 10; i++) lineupScorer.update(0.2, new Vector3(59.8, 0, 39.8), Math.PI + 0.5, idleCar, 'G')
+  assert.equal(lineupStartedCount, 0, 'Must NOT trigger start while back at staging or crooked')
+  assert.equal(lineupScorer.elapsedSec, 0, 'Exam clock must stay at 0 while waiting to line up straight')
+  // Pull up straight & stop at z=39.8 for 0.5s -> triggers "Bắt đầu thi!"
+  for (let i = 0; i < 5; i++) lineupScorer.update(0.12, new Vector3(59.8, 0, 39.8), Math.PI, idleCar, 'G')
+  assert.equal(lineupStartedCount, 1, 'Stopping straight before Start line must trigger "Bắt đầu thi!"')
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

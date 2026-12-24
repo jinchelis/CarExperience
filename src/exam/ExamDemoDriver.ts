@@ -51,8 +51,9 @@ function buildExamDemoRoute(): DemoWaypoint[] {
   }))
 
   return [
-    // 1. Bài 1 — Xuất phát (East straight x = 59.8 heading -Z, left signal ON across z = 36!)
-    { x: 59.8, z: 32.5, speedKmh: 10.0, signal: 'left', radius: 1.6, stationEntry: 'start' },
+    // 1. Bài 1 — Line up straight before START line (z = 39.8) & stop briefly to trigger "Bắt đầu thi!" -> Left signal ON across z = 36!
+    { x: 59.8, z: 39.8, speedKmh: 6.5, signal: 'none', holdSec: 0.60, radius: 0.45, stationEntry: 'start' },
+    { x: 59.8, z: 32.5, speedKmh: 10.0, signal: 'left', radius: 1.6 },
 
     // 2. Bài 2 — Nhường người đi bộ (align Cột B over YELLOW line z = +22.0 -> bumper ~23cm before WHITE line +19.55!)
     { x: 59.8, z: 21.95, speedKmh: 7.5, signal: 'none', holdSec: 0.65, radius: 0.35, stationEntry: 'pedestrian' },
@@ -154,13 +155,12 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 25.0, z: 7.2, speedKmh: 10.5, signal: 'right', radius: 1.6 },
     { x: 28.5, z: 11.5, speedKmh: 10.0, signal: 'right', radius: 1.6 },
 
-    // 11. Bài 11 — Kết thúc (Right signal ON blinking + clicking straight South along x = 28.5 across z = +35.0 -> 100/100 THI ĐẠT!)
+    // 11. Bài 11 — Kết thúc (Right signal ON straight South along x = 28.5 across z = +35.0 -> 100/100 THI ĐẠT!)
     { x: 28.5, z: 39.5, speedKmh: 17.0, signal: 'right', radius: 1.8, stationEntry: 'finish' },
 
-    // Wide LEFT turn in front of NHÀ ĐIỀU HÀNH (PA speakers!) back to Start right curb (59.8, 41.0)!
-    { x: 33.0, z: 45.2, speedKmh: 11.0, signal: 'left', radius: 1.8 },
-    { x: 55.5, z: 45.2, speedKmh: 14.0, signal: 'left', radius: 1.8 },
-    { x: 59.8, z: 41.2, speedKmh: 6.5, signal: 'none', holdSec: 0.5, handbrakeHold: true, radius: 0.9 },
+    // Authentic post-exam finish: turn left gently and park cleanly at "ĐỖ TRẢ XE" right in front of NHÀ ĐIỀU HÀNH (school hall) — do NOT enter Start line!
+    { x: 33.2, z: 46.8, speedKmh: 9.5, signal: 'left', radius: 1.6 },
+    { x: 43.0, z: 47.6, speedKmh: 6.5, signal: 'none', holdSec: 0.5, handbrakeHold: true, radius: 0.8 },
   ]
 }
 
@@ -252,7 +252,7 @@ export class ExamDemoDriver {
     state.steeringHoldMode = true
     state.handbrake = false
     state.setGear('D')
-    state.setCruiseIndicator('left')
+    state.setCruiseIndicator(undefined)
   }
 
   /**

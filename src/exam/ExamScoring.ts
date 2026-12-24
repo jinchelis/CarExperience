@@ -107,6 +107,9 @@ export class ExamScoring {
 
   private prevX = Number.NaN
   private prevZ = Number.NaN
+  private startLinedUp = true
+  private startLineupHold = 0
+  private idleLineupHold = 0
   private startElapsedSec = 0
   private start20sPenalized = false
   private pedStopHold = 0
@@ -140,13 +143,20 @@ export class ExamScoring {
     this.voice = voice
   }
 
-  startExam() {
+  startExam(waitForLineup = false) {
     this.resetInternal()
     this.status = 'running'
     this.currentStation = 'start'
-    this.lastEventVi = 'Bắt đầu thi! Bật xi-nhan trái (Q) qua vạch XUẤT PHÁT'
-    this.lastEventEn = 'Exam started! Turn on left signal (Q) across START'
-    this.voice?.announceStart()
+    this.startLinedUp = !waitForLineup
+    if (waitForLineup) {
+      this.lastEventVi = 'Đưa xe tới trước vạch XUẤT PHÁT, dừng thẳng xe để nghe loa "Bắt đầu thi!"'
+      this.lastEventEn = 'Pull up before START and stop straight to hear "Exam begins!"'
+      this.voice?.announceWelcome?.()
+    } else {
+      this.lastEventVi = 'Bắt đầu thi! Bật xi-nhan trái (Q) qua vạch XUẤT PHÁT'
+      this.lastEventEn = 'Exam started! Turn on left signal (Q) across START'
+      this.voice?.announceStart()
+    }
   }
 
   /**
@@ -227,6 +237,9 @@ export class ExamScoring {
     this.sensorCooldown.clear()
     this.prevX = Number.NaN
     this.prevZ = Number.NaN
+    this.startLinedUp = true
+    this.startLineupHold = 0
+    this.idleLineupHold = 0
     this.startElapsedSec = 0
     this.start20sPenalized = false
     this.pedStopHold = 0
@@ -332,6 +345,15 @@ export class ExamScoring {
     }
   }
 
+  private isStoppedStraightBeforeStart(x: number, z: number, yaw: number, absSpeed: number): boolean {
+    if (absSpeed >= 0.22) return false
+    if (x < 57.2 || x > 62.2 || z < 36.8 || z > 41.8) return false
+    let err = yaw - Math.PI
+    while (err > Math.PI) err -= Math.PI * 2
+    while (err < -Math.PI) err += Math.PI * 2
+    return Math.abs(err) <= 0.22
+  }
+
   update(
     dt: number,
     pos: Vector3,
@@ -341,9 +363,53 @@ export class ExamScoring {
     bayReading?: BayHelperReading,
     waitingForTrafficAhead = false,
   ) {
-    if (this.status !== 'running' || !Number.isFinite(dt) || dt <= 0) return
+    if (!Number.isFinite(dt) || dt <= 0) return
 
     const absSpeed = Math.abs(state.speed)
+
+    // Authentic driving-school trigger: in Free Practice or after parking from a passed run,
+    // pulling up & stopping straight before the START line automatically triggers "Bắt đầu thi!"
+    if (this.status === 'idle' || this.status === 'passed') {
+      if (this.isStoppedStraightBeforeStart(pos.x, pos.z, yaw, absSpeed)) {
+        this.idleLineupHold += dt
+        if (this.idleLineupHold >= 0.55) {
+          this.startExam(false)
+        }
+      } else {
+        this.idleLineupHold = 0
+      }
+      return
+    }
+    if (this.status !== 'running') return
+
+    // If waiting for candidate to pull up straight before START line, pause exam timers until lined up!
+    if (!this.startLinedUp && !this.completed.has('start')) {
+      if (this.isStoppedStraightBeforeStart(pos.x, pos.z, yaw, absSpeed)) {
+        this.startLineupHold += dt
+        if (this.startLineupHold >= 0.40) {
+          this.startLinedUp = true
+          this.startLineupHold = 0
+          this.lastEventVi = 'BẮT ĐẦU THI! Bật xi-nhan trái (Q) qua vạch XUẤT PHÁT'
+          this.lastEventEn = 'EXAM BEGINS! Turn on left signal (Q) across START'
+          this.voice?.announceStart()
+        }
+      } else {
+        this.startLineupHold = 0
+        // If candidate drove right across START without stopping first, unlock scoring cleanly
+        if (pos.x > 53.5 && pos.x < 63.5 && pos.z <= 35.5) {
+          this.startLinedUp = true
+        } else {
+          this.prevX = pos.x
+          this.prevZ = pos.z
+          return
+        }
+      }
+      if (!this.startLinedUp) {
+        this.prevX = pos.x
+        this.prevZ = pos.z
+        return
+      }
+    }
     // Authentic exam rule: pause exam clock while queued behind another candidate finishing a station!
     this.waitingForTraffic = waitingForTrafficAhead && absSpeed < 0.35 && this.emergencyPhase !== 'alarm' && this.emergencyPhase !== 'holding'
     if (!this.waitingForTraffic) {
@@ -774,11 +840,11 @@ export class ExamScoring {
         const passed = this.score >= PASS_THRESHOLD
         this.status = passed ? 'passed' : 'failed'
         this.lastEventVi = passed
-          ? `THI ĐẠT ${this.score}/100! Cua trái trước Nhà điều hành về Xuất phát`
-          : `THI TRƯỢT (${this.score}/100) · Đưa xe về bãi đỗ`
+          ? `THI ĐẠT ${this.score}/100! Đỗ gọn xe vào lề trước Nhà điều hành (bên trường)`
+          : `THI TRƯỢT (${this.score}/100) · Đưa xe về bãi đỗ bên trường`
         this.lastEventEn = passed
-          ? `PASSED ${this.score}/100! Turn left past Admin Hall back to Start`
-          : `FAILED (${this.score}/100) · Return to staging area`
+          ? `PASSED ${this.score}/100! Park cleanly beside the Driving School hall`
+          : `FAILED (${this.score}/100) · Return car to school parking`
         this.voice?.announceResult(passed, this.score)
       }
     }

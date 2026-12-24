@@ -1208,6 +1208,12 @@ export class ExamGrounds {
     this.addLoudspeakerPole(53.0, 38.5, Math.PI / 2)
     this.addLoudspeakerPole(21.5, 31.0, Math.PI / 2)
     this.addLoudspeakerPole(39.0, 50.2, Math.PI)
+
+    // Designated post-exam Return/Park curbside box right in front of NHÀ ĐIỀU HÀNH (x = 43.0, z = 47.6)
+    this.addLine(39.0, 46.2, 47.0, 46.2, 0.14, this.materials.white, 0.017)
+    this.addLine(39.0, 46.2, 39.0, 49.2, 0.14, this.materials.white, 0.017)
+    this.addLine(47.0, 46.2, 47.0, 49.2, 0.14, this.materials.white, 0.017)
+    this.addRoadStencil('ĐỖ TRẢ XE', 43.0, 47.7, 5.2, 1.4, Math.PI / 2)
   }
 
   private flushBatches() {

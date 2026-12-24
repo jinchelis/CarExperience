@@ -105,9 +105,9 @@ export const examStations: readonly ExamStation[] = [
     number: 1,
     nameVi: '1. Xuất phát',
     nameEn: '1. Start Line',
-    tipVi: 'Nghe loa Nhà điều hành báo danh! Bật xi-nhan trái (Q), hạ phanh tay (Space), chọn số D tiến qua vạch XUẤT PHÁT.',
-    tipEn: 'Listen for PA start call! Left signal (Q), release handbrake (Space), shift to D and roll across START.',
-    spawn: { x: 59.8, y: 0.05, z: 41.0, yaw: Math.PI },
+    tipVi: 'Tiến nhẹ tới trước vạch XUẤT PHÁT rồi dừng thẳng xe để nghe loa hô "Bắt đầu thi!" → bật xi-nhan trái (Q), hạ phanh tay (Space), tiến qua vạch XUẤT PHÁT.',
+    tipEn: 'Roll up before START and stop straight to hear "Exam begins!" → left signal (Q), release handbrake (Space), roll across START.',
+    spawn: { x: 59.8, y: 0.05, z: 44.2, yaw: Math.PI },
     featured: true,
   },
   {
@@ -199,10 +199,10 @@ export const examStations: readonly ExamStation[] = [
   {
     id: 'finish',
     number: 11,
-    nameVi: '11. Kết thúc & Về Nhà điều hành',
-    nameEn: '11. Finish & Admin Return',
-    tipVi: 'Bật xi-nhan phải (R) đi thẳng dài qua vạch KẾT THÚC (z = 35) → cua trái rộng trước Nhà điều hành về Xuất phát! (Bên phải làn về đích có thêm 1 chuồng Ghép ngang tập tự do ngoài bài thi!)',
-    tipEn: 'Right signal (R) straight down the extended FINISH lane (z = 35) → wide left turn past Admin Hall to Start! (Bonus free-practice parallel bay sits on the right side!)',
+    nameVi: '11. Kết thúc & Đỗ xe bên trường',
+    nameEn: '11. Finish & Park at School',
+    tipVi: 'Bật xi-nhan phải (R) đi thẳng qua vạch KẾT THÚC (z = 35) → cua trái đỗ gọn vào lề trước Nhà điều hành (bên trường) trả xe! (Muốn thi vòng mới chỉ cần lái lên trước vạch Xuất phát đứng thẳng xe.)',
+    tipEn: 'Right signal (R) straight across FINISH (z = 35) → turn left and park cleanly beside the Driving School hall! (To start a new run, drive up and stop straight before START.)',
     spawn: { x: 28.5, y: 0.05, z: 12.0, yaw: 0 },
   },
 ]

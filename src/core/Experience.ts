@@ -712,17 +712,18 @@ export class Experience {
       return
     }
 
-    // 3. Starting a brand-new full 11-station demonstration from Bài 1
+    // 3. Starting a brand-new full 11-station demonstration from staging before Bài 1
     this.currentStation = 'start'
     this.drivingInput?.trainingSteering.reset()
     this.physics.reset(this.carState, this.examGrounds.getStationPose('start'))
+    this.examTraffic?.clearAround(this.examGrounds.getStationPose('start').position)
     if (this.practiceRig) this.practiceRig.mirrors.parkingDip = false
-    this.examScoring.startExam()
+    this.examScoring.startExam(true)
     this.examDemo.start(this.carState)
     this.overlay.showToast(
       this.language === 'vi'
-        ? 'Đang chạy Mô Phỏng 11 bài (100/100) · Nhấn W/A/S/D để tự lái'
-        : 'Running 11-station Auto Demo · Press W/A/S/D to take over',
+        ? 'Mô Phỏng: tiến vào vạch Xuất phát, đứng thẳng nghe loa "Bắt đầu thi!" rồi chạy 11 bài'
+        : 'Auto Demo: lining up straight before Start for PA "Exam begins!"',
     )
   }
 
@@ -758,11 +759,11 @@ export class Experience {
     this.physics.reset(this.carState, this.examGrounds.getStationPose('start'))
     if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
     if (this.practiceRig) this.practiceRig.mirrors.parkingDip = false
-    this.examScoring.startExam()
+    this.examScoring.startExam(true)
     this.overlay.showToast(
       this.language === 'vi'
-        ? 'Bắt đầu chấm điểm 100/100 · Bật xi-nhan trái (Q) xuất phát!'
-        : '100-Point Exam Started · Left signal (Q) to start!',
+        ? 'Đưa xe tới trước vạch Xuất phát, đứng thẳng xe để nghe loa "Bắt đầu thi!"'
+        : 'Pull up & stop straight before START to hear "Exam begins!"',
     )
   }
 

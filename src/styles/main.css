@@ -3349,3 +3349,8 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   .onboarding-drop-alert,
   .prestart-hero-media { transition: none; }
 }
+
+/* Photo Mode (Shift+H): hide all HUD overlays for clean pure-3D cinematic screenshots */
+html.photo-mode #app > :not(canvas) {
+  display: none !important;
+}

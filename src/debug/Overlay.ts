@@ -1021,10 +1021,12 @@ export class Overlay {
     const exHb = this.hudRoot.querySelector<HTMLElement>('[data-veh-exam="handbrake"]')
     if (exLights) exLights.setAttribute('aria-pressed', String(state.headlights))
     if (exHb) exHb.setAttribute('aria-pressed', String(state.handbrake))
-    const anyPanelOpen = state.trainingMode
+    const engineOn = state.engineRunning || state.ignition === 'STARTING'
+    const warningOn = state.trainingMode
       ? (state.hazardLights || state.handbrake)
       : (state.leftDoor.targetOpen || state.rightDoor.targetOpen || state.hood.targetOpen || state.trunk.targetOpen || state.hazardLights)
-    this.vehicleDot.hidden = !anyPanelOpen
+    this.vehicleDot.hidden = !(engineOn || warningOn)
+    this.vehicleDot.dataset.state = warningOn ? 'warn' : engineOn ? 'engine' : 'off'
 
     // Interaction feedback toasts on state transitions
     if (this.snapshotReady && this.hudRoot.dataset.visible === 'true') {

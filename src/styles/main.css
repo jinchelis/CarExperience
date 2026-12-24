@@ -674,6 +674,10 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   background: var(--amber);
   box-shadow: 0 0 6px var(--amber);
 }
+.icon-indicator.vehicle-dot[data-state="engine"] {
+  background: var(--emerald);
+  box-shadow: 0 0 6px var(--emerald);
+}
 
 .hud-popover {
   position: relative;

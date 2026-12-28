@@ -990,6 +990,31 @@ demoPhysics.dispose()
   hillB2Phys.dispose()
   assert.equal(hillB2Car.engineRunning, false, 'Dumping clutch to 0% on 12% hill from dead stop with 0 gas must STALL the engine!')
   assert.equal(stallScorer.score, 95, `Engine stall on 12% hill must deduct 5 pts, got ${stallScorer.score}`)
+
+  // 21. Full B2 (Manual) Auto-Demo Half-Clutch Verification: Hill Start + Braking + Bài 9 Gear 1->2->1 with ZERO stalls & 100/100!
+  const b2DemoPhys = await VehiclePhysics.create(viosSpec, [], getStationPose('hill-start'))
+  b2DemoPhys.world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(hillB2Pos), new Uint32Array(hillB2Idx)).setFriction(0.95))
+  const b2DemoCar = new CarState()
+  b2DemoCar.trainingMode = true; b2DemoCar.setTransmission('B2'); b2DemoCar.steeringHoldMode = true; b2DemoCar.toggleEngine()
+  for (let i = 0; i < 120; i++) b2DemoCar.update(1 / 60)
+  b2DemoPhys.reset(b2DemoCar, getStationPose('hill-start'))
+  const b2DemoScorer = new ExamScoring(mockVoice)
+  b2DemoScorer.startFromStation('hill-start')
+  const b2DemoDriver = new ExamDemoDriver()
+  b2DemoDriver.startFromStation('hill-start', b2DemoCar, getStationPose('hill-start').position)
+  assert.equal(b2DemoCar.transmission, 'B2', 'Auto-Demo must preserve B2 manual mode instead of forcing B1')
+  for (let step = 0; step < 60 * 35; step++) {
+    const t = b2DemoPhys.body.translation(), r = b2DemoPhys.body.rotation()
+    pos.set(t.x, t.y, t.z); quat.set(r.x, r.y, r.z, r.w); euler.setFromQuaternion(quat, 'YXZ')
+    b2DemoCar.speedLimitKmh = 22.5
+    b2DemoPhys.update(1 / 60, b2DemoCar, dt => b2DemoDriver.step(dt, pos, euler.y, b2DemoCar, 'G'))
+    b2DemoScorer.update(1 / 60, pos, euler.y, b2DemoCar, 'G')
+    if (b2DemoScorer.completed.has('hill-start')) break
+  }
+  b2DemoPhys.dispose()
+  assert.equal(b2DemoCar.stallCount, 0, `B2 Auto-Demo on 12% hill must use 50% half-clutch with ZERO stalls, got ${b2DemoCar.stallCount}`)
+  assert.equal(b2DemoScorer.completed.has('hill-start'), true, 'B2 Auto-Demo must clear Bài 3 12% Hill cleanly')
+  assert.equal(b2DemoScorer.score, 100, `B2 Auto-Demo on Bài 3 Hill must score 100/100, got ${b2DemoScorer.score} (${JSON.stringify(b2DemoScorer.deductions)})`)
 }
 
 console.log(`PASS B1/B2 physics, 11 stations (Image 1 & 2), 100-pt ExamScoring + QCVN time limits, intersection right-of-way, graphics auto-detect, full 11/11 Auto-Demo (${Math.round(demoSec)}s, 100/100) & human bay self-correction`)

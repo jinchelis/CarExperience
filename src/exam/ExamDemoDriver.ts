@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three'
-import type { CarState, IndicatorSide } from '../car/CarState.ts'
+import type { CarState, GearPosition, IndicatorSide } from '../car/CarState.ts'
 import { sCurveControlPoints, smoothHillY, type BayHelperReading, type ExamStationId } from '../world/ExamCourseData.ts'
 import type { TrafficSignalPhase } from '../world/ExamGrounds.ts'
 import type { EmergencyPhase } from './ExamScoring.ts'
@@ -71,9 +71,9 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 35.0, z: -42.5, speedKmh: 12.0, radius: 1.8 },
     { x: 28.15, z: -42.5, speedKmh: 4.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
     { x: 24.79, z: -37.2, speedKmh: 5.2, radius: 0.9 },
-    // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 5.0m đôi đũa (z ∈ [-31.0, -26.0])!
-    { x: 24.79, z: -31.2, speedKmh: 5.8, radius: 0.85 },
-    { x: 24.79, z: -25.8, speedKmh: 5.5, radius: 0.85 },
+    // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 3.8m đôi đũa (z ∈ [-28.8, -25.0])!
+    { x: 24.79, z: -29.0, speedKmh: 5.8, radius: 0.85 },
+    { x: 24.79, z: -24.8, speedKmh: 5.5, radius: 0.85 },
     // Authentic crisp 4.2m Chữ Z (90° LEFT -> short leg -> 90° RIGHT): hug outer wall & pre-steer cleanly BEFORE reaching wall (ZERO bumper bumps, ZERO reversing!)
     { x: 24.79, z: -21.55, speedKmh: 4.2, stopAndSteer: 1.0, radius: 0.45 },
     { x: 28.8, z: -19.55, speedKmh: 4.8, radius: 0.95 },
@@ -250,6 +250,48 @@ export class ExamDemoDriver {
     this.stationaryAdvanceAfter = advanceAfter
   }
 
+  /** Maps logical Auto-Demo gear ('D'|'R'|'P') to the active B1 (auto) or B2 (manual R/N/1/2) gearbox! */
+  private resolveGear(state: CarState, logical: 'D' | 'R' | 'P', wantGear2 = false): GearPosition {
+    if (state.transmission !== 'B2') return logical
+    if (logical === 'P') return 'N'
+    if (logical === 'R') return 'R'
+    return wantGear2 ? '2' : '1'
+  }
+
+  /**
+   * Authentic B2 Manual Half-Clutch (50% "Nửa côn") manager for Auto-Demo:
+   * - Uses 50% half-clutch whenever braking, stopping, waiting, shifting gears, or launching on the 12% hill
+   *   so manual-mode Auto-Demo NEVER stalls the engine!
+   * - Smoothly releases clutch to 0% once rolling cleanly in Gear 1 or Gear 2.
+   */
+  private syncManualClutch(dt: number, state: CarState, pos: Vector3, shifting: boolean) {
+    if (state.transmission !== 'B2') {
+      state.clutch = 0
+      return
+    }
+    // Auto-restart if engine was off/stalled before entering Auto-Demo
+    if (!state.engineRunning && state.ignition === 'OFF') {
+      state.clutch = 0.50
+      state.toggleEngine()
+    }
+    const absSpeed = Math.abs(state.speed)
+    const onHillLaunch = pos.x > 53.5 && pos.x < 63.0 && pos.z < 10.2 && pos.z > -6.5 && state.speed < 1.35
+    const needHalfClutch =
+      shifting ||
+      state.brake > 0.12 ||
+      state.handbrake ||
+      state.gear === 'N' ||
+      absSpeed < 0.85 ||
+      onHillLaunch
+    const target = needHalfClutch ? 0.50 : 0
+    if (needHalfClutch && state.clutch < 0.35) {
+      state.clutch = 0.35
+    }
+    const rate = needHalfClutch ? 1.8 : 0.75
+    const diff = target - state.clutch
+    state.clutch = Math.abs(diff) <= rate * dt ? target : state.clutch + Math.sign(diff) * rate * dt
+  }
+
   start(state: CarState) {
     this.active = true
     this.index = 0
@@ -257,11 +299,10 @@ export class ExamDemoDriver {
     this.syncedPos = undefined
     this.resetTransientState()
     this.mirrorDipRequested = false
-    state.transmission = 'B1'
-    state.clutch = 0
+    state.clutch = state.transmission === 'B2' ? 0.50 : 0
     state.steeringHoldMode = true
     state.handbrake = false
-    state.setGear('D')
+    state.setGear(this.resolveGear(state, 'D'))
     state.setCruiseIndicator(undefined)
   }
 
@@ -276,7 +317,7 @@ export class ExamDemoDriver {
       this.syncedStation = stationId
       this.syncedPos = spawnPos ? { x: spawnPos.x, z: spawnPos.z } : undefined
       this.resetTransientState()
-      this.mirrorDipRequested = stationId === 'vertical-parking' || stationId === 'parallel-parking'
+      this.mirrorDipRequested = false
     }
   }
 
@@ -288,12 +329,12 @@ export class ExamDemoDriver {
     }
     this.active = true
     this.syncToStation(stationId, spawnPos)
-    state.transmission = 'B1'
-    state.clutch = 0
+    state.clutch = state.transmission === 'B2' ? 0.50 : 0
     state.steeringHoldMode = true
     state.handbrake = false
     const wp = this.route[this.index]
-    state.setGear(wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver ? 'R' : 'D')
+    const logical = wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver ? 'R' : 'D'
+    state.setGear(this.resolveGear(state, logical))
     state.setCruiseIndicator(wp?.signal && wp.signal !== 'none' ? wp.signal : undefined)
   }
 
@@ -311,13 +352,12 @@ export class ExamDemoDriver {
         this.resetTransientState()
         this.lastProgressX = pos.x
         this.lastProgressZ = pos.z
-        state.transmission = 'B1'
-        state.clutch = 0
+        state.clutch = state.transmission === 'B2' ? 0.50 : 0
         state.steeringHoldMode = true
         state.handbrake = false
         const wp = this.route[this.index]
-        if (wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver) state.setGear('R')
-        else state.setGear('D')
+        const logical = wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver ? 'R' : 'D'
+        state.setGear(this.resolveGear(state, logical))
         return
       }
       this.syncedStation = undefined
@@ -383,13 +423,12 @@ export class ExamDemoDriver {
     this.resetTransientState()
     this.lastProgressX = pos.x
     this.lastProgressZ = pos.z
-    state.transmission = 'B1'
-    state.clutch = 0
+    state.clutch = state.transmission === 'B2' ? 0.50 : 0
     state.steeringHoldMode = true
     state.handbrake = false
     const wp = this.route[this.index]
-    if (wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver) state.setGear('R')
-    else state.setGear('D')
+    const logical = wp?.gear === 'R' && !wp.verticalManeuver && !wp.parallelManeuver ? 'R' : 'D'
+    state.setGear(this.resolveGear(state, logical))
   }
 
   /**
@@ -462,6 +501,21 @@ export class ExamDemoDriver {
     waitingForTrafficAhead = false,
   ) {
     if (!this.active) return
+    const prevGear = state.gear
+    this.stepCore(dt, pos, yaw, state, signalPhase, bayReading, emergencyPhase, waitingForTrafficAhead)
+    this.syncManualClutch(dt, state, pos, state.gear !== prevGear)
+  }
+
+  private stepCore(
+    dt: number,
+    pos: Vector3,
+    yaw: number,
+    state: CarState,
+    signalPhase: TrafficSignalPhase,
+    bayReading?: BayHelperReading,
+    emergencyPhase: EmergencyPhase = 'idle',
+    waitingForTrafficAhead = false,
+  ) {
 
     // 0. HUMAN-LIKE EMERGENCY STOP RESPONSE ("Tình huống khẩn cấp — phản ứng tự nhiên ~1.3s -> dừng hẳn & bật Hazard H -> chờ 10s Tút -> tắt sau ~1.1s!")
     if (emergencyPhase !== this.lastEmergencyPhase) {
@@ -520,7 +574,7 @@ export class ExamDemoDriver {
       state.driveDemand = 0
       state.brake = 0.8
       state.steeringInput = 0
-      state.setGear('P')
+      state.setGear(this.resolveGear(state, 'P'))
       state.handbrake = true
       state.setCruiseIndicator(undefined)
       this.overrideStatusVi = ''
@@ -541,8 +595,9 @@ export class ExamDemoDriver {
       state.brake = 0.94
       const stopped = Math.abs(state.speed) < 0.08
       if (stopped) {
-        if (this.stationaryDesiredGear && state.gear !== this.stationaryDesiredGear) {
-          state.setGear(this.stationaryDesiredGear)
+        if (this.stationaryDesiredGear) {
+          const targetG = this.resolveGear(state, this.stationaryDesiredGear)
+          if (state.gear !== targetG) state.setGear(targetG)
         }
         state.steeringInput = this.stationarySteerTarget
         this.lastSteerCmd = this.stationarySteerTarget
@@ -570,13 +625,14 @@ export class ExamDemoDriver {
     if (this.adjustTimer > 0) {
       this.adjustTimer -= dt
       state.handbrake = false
-      if (state.gear !== this.adjustGear) {
+      const adjTarget = this.resolveGear(state, this.adjustGear)
+      if (state.gear !== adjTarget) {
         if (Math.abs(state.speed) > 0.08) {
           state.driveDemand = 0
           state.brake = 0.94
           return
         }
-        state.setGear(this.adjustGear)
+        state.setGear(adjTarget)
         this.requestStationarySteer(this.adjustSteer, this.adjustGear, false)
         return
       }
@@ -690,15 +746,21 @@ export class ExamDemoDriver {
       return
     }
 
-    // 6. GEAR SHIFTING SAFETY (come to full stop before switching D <-> R)
+    // 6. GEAR SHIFTING SAFETY (come to full stop before switching R <-> Forward; shift 1 <-> 2 smoothly on the fly with 50% half-clutch in Bài 9!)
     state.handbrake = false
-    if (state.gear !== desiredGear) {
-      if (Math.abs(state.speed) > 0.12) {
+    const wantGear2 = desiredGear === 'D' && pos.x < -64.2 && pos.z > -18.0 && pos.z < 9.5
+    const actualDesiredGear = this.resolveGear(state, desiredGear, wantGear2)
+    if (state.gear !== actualDesiredGear) {
+      const changingDirection = (state.gear === 'R') !== (actualDesiredGear === 'R')
+      if (changingDirection && Math.abs(state.speed) > 0.12) {
         state.driveDemand = 0
         state.brake = 0.94
         return
       }
-      state.setGear(desiredGear)
+      if (state.transmission === 'B2' && state.clutch < 0.35) {
+        state.clutch = 0.50
+      }
+      state.setGear(actualDesiredGear)
     }
 
     // 7. HUMAN STALL / CURB-CONTACT UNSTICK DETECTION ("Bị kẹt vỉa — tự lùi/tiến sửa lái!")

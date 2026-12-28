@@ -889,13 +889,13 @@ export class ExamGrounds {
     this.addPole(27.50, 0, -39.7, 1.45, true)
     this.addBox([27.50, 0.09, -39.9], [0.36, 0.18, 0.36], this.materials.curbBlack)
 
-    // Crisp yellow entry threshold line right before the 5.0m Đôi đũa rails (6.6m straight approach BEFORE + 4.9m straight run-out AFTER before Chữ Z!)
-    this.addBox([25.5, 0.019, -31.2], [4.4, 0.014, 0.22], this.materials.yellow)
-    // Balanced 0.62m "Đôi đũa" channel (center x = 24.05, rails x = 23.74 & 24.36, z ∈ [-31.0, -26.0])!
-    this.addBox([23.74, 0.024, -28.5], [0.09, 0.036, 5.0], this.materials.sensorBlack)
-    this.addBox([24.36, 0.024, -28.5], [0.09, 0.036, 5.0], this.materials.sensorBlack)
-    this.addLine(23.74, -31.0, 23.74, -26.0, 0.07, this.materials.yellow, 0.024)
-    this.addLine(24.36, -31.0, 24.36, -26.0, 0.07, this.materials.yellow, 0.024)
+    // Crisp yellow entry threshold line right before the 3.8m Đôi đũa rails (9.0m straight approach BEFORE for easy alignment + 3.9m run-out AFTER before Chữ Z!)
+    this.addBox([25.5, 0.019, -29.0], [4.4, 0.014, 0.22], this.materials.yellow)
+    // Compact 0.62m × 3.8m "Đôi đũa" channel (center x = 24.05, rails x = 23.74 & 24.36, z ∈ [-28.8, -25.0])!
+    this.addBox([23.74, 0.024, -26.9], [0.09, 0.036, 3.8], this.materials.sensorBlack)
+    this.addBox([24.36, 0.024, -26.9], [0.09, 0.036, 3.8], this.materials.sensorBlack)
+    this.addLine(23.74, -28.8, 23.74, -25.0, 0.07, this.materials.yellow, 0.024)
+    this.addLine(24.36, -28.8, 24.36, -25.0, 0.07, this.materials.yellow, 0.024)
 
     // Yellow dashed entry & exit threshold lines framing Đường hẹp vuông góc (Chữ Z)
     for (let x = 23.6; x <= 27.4; x += 0.85) {

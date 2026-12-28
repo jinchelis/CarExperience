@@ -1085,7 +1085,10 @@ export class Experience {
       const bay = this.evaluateBay?.(this.studio.vehicle.position, this.tmpEuler.y)
       if (this.examScoring && this.examGrounds) {
         const waitingAhead = this.examTraffic?.isPlayerWaitingForTraffic(this.studio.vehicle.position, this.tmpEuler.y, this.carState.speed) ?? false
-        this.examScoring.update(
+        if (this.examScoring && this.practiceRig) {
+        this.examScoring.seatOffsetZ = this.practiceRig.cockpitEye.z
+      }
+      this.examScoring.update(
           delta,
           this.studio.vehicle.position,
           this.tmpEuler.y,

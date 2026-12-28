@@ -359,9 +359,9 @@ export const examParkingBays: readonly ParkingBayZone[] = [
   // so exiting ALWAYS turns RIGHT (South out court -> RIGHT West along South road -> RIGHT North up inner West lane)!
   { id: 'vertical-1', kind: 'vertical', cx: -40.775, cz: 26.0, width: 2.65, depth: 5.55, yaw: Math.PI / 2 },
   { id: 'vertical-2', kind: 'vertical', cx: -21.275, cz: 29.6, width: 2.65, depth: 5.55, yaw: Math.PI / 2 },
-  { id: 'parallel-1', kind: 'parallel', side: 'right', cx: 16.0, cz: 32.5, width: 2.40, depth: 7.40, yaw: Math.PI },
-  { id: 'parallel-2', kind: 'parallel', side: 'right', cx: 16.0, cz: 21.5, width: 2.40, depth: 7.40, yaw: Math.PI },
-  { id: 'practice-parallel', kind: 'parallel', side: 'right', practiceOnly: true, cx: 21.8, cz: 22.0, width: 2.40, depth: 7.40, yaw: 0 },
+  { id: 'parallel-1', kind: 'parallel', side: 'right', cx: 16.0, cz: 33.0, width: 2.40, depth: 8.40, yaw: Math.PI },
+  { id: 'parallel-2', kind: 'parallel', side: 'right', cx: 16.0, cz: 21.0, width: 2.40, depth: 8.40, yaw: Math.PI },
+  { id: 'practice-parallel', kind: 'parallel', side: 'right', practiceOnly: true, cx: 21.8, cz: 22.0, width: 2.40, depth: 8.40, yaw: 0 },
 ]
 
 /** All FULL-WIDTH (7.4m across both lanes!) yellow stop lines matching Image 1. */
@@ -661,9 +661,9 @@ export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperRe
 
   // Authentic QCVN bay acceptance:
   // - Vertical bay: all 4 corners inside inner yellow/black bounds + rear wheels past twin yellow acceptance lines (<= 8°).
-  // - Parallel bay (7.40m × 2.40m): back deep past the rear yellow acceptance lines (backCm ∈ [2, 58] cm, angle <= 7°)!
+  // - Parallel bay (8.40m × 2.40m): must straighten wheel & back straight ~1.2m past the lowered rear yellow lines (backCm ∈ [2, 45] cm, angle <= 8°)!
   const fullyInside = bestBay.kind === 'parallel'
-    ? leftCm >= 5 && rightCm >= 5 && backCm >= 2 && backCm <= 58 && frontCm >= 5 && angleErrorDeg <= 7
+    ? leftCm >= 5 && rightCm >= 5 && backCm >= 2 && backCm <= 45 && frontCm >= 5 && angleErrorDeg <= 8
     : leftCm >= 0 && rightCm >= 0 && backCm >= 0 && frontCm >= 0 && angleErrorDeg <= 8
   return {
     bayId: bestBay.id,

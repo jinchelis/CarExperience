@@ -332,10 +332,10 @@ addIslandBox(-51.35, 29.2, 14.3, 18.8)
 addIslandBox(-27.8, 29.2, 6.2, 18.8)
 addIslandBox(-8.6, 29.2, 5.6, 18.8)
 
-// Add parallel-1 flush bay curbs (cx = 16.0, cz = 32.5, depth = 7.40 -> front 28.54, rear 36.46) matching ExamGrounds!
-addCurbCollider(17.48, 28.54, 17.48, 36.46)
+// Add parallel-1 flush bay curbs (cx = 16.0, cz = 33.0, depth = 8.40 -> front 28.54, rear 37.46) matching ExamGrounds!
+addCurbCollider(17.48, 28.54, 17.48, 37.46)
 addCurbCollider(14.76, 28.54, 17.48, 28.54)
-addCurbCollider(14.76, 36.46, 17.48, 36.46)
+addCurbCollider(14.76, 37.46, 17.48, 37.46)
 
 const demoCar = new CarState()
 demoCar.trainingMode = true
@@ -371,7 +371,7 @@ for (let step = 0; step < 60 * 500; step++) {
   demoCar.speedLimitKmh = isInSpeedChangeZone(pos.x, pos.z) ? 32 : 22.5
   demoPhysics.update(1 / 60, demoCar, dt => demoDriver.step(dt, pos, euler.y, demoCar, signalPhase, bay, demoScorer.emergencyPhase))
   demoScorer.update(1 / 60, pos, euler.y, demoCar, signalPhase, bay)
-  const inParkingZone = (pos.x < -10 && pos.z > 18) || (pos.x > 9 && pos.x < 19 && pos.z > 18 && pos.z < 38)
+  const inParkingZone = (pos.x < -10 && pos.z > 18) || (pos.x > 9 && pos.x < 19 && pos.z > 18 && pos.z < 39.2)
   if (demoCar.gear === 'R' && !inParkingZone) {
     nonBayReverseSteps++
     if (!firstNonBayR) firstNonBayR = `(${pos.x.toFixed(1)}, ${pos.z.toFixed(1)}) at ${demoSec.toFixed(1)}s`
@@ -600,9 +600,9 @@ demoPhysics.dispose()
     addC(cx + w / 2, cz + d / 2, cx - w / 2, cz + d / 2)
     addC(cx - w / 2, cz + d / 2, cx - w / 2, cz - d / 2)
   }
-  addC(17.48, 28.54, 17.48, 36.46)
+  addC(17.48, 28.54, 17.48, 37.46)
   addC(14.84, 28.54, 17.48, 28.54)
-  addC(14.84, 36.46, 17.48, 36.46)
+  addC(14.84, 37.46, 17.48, 37.46)
   addB(5.7, 24.9, 2.2, 28.2)
   addB(18.9, 26.2, 3.0, 25.4)
   const parCar = new CarState()
@@ -727,7 +727,7 @@ demoPhysics.dispose()
   const pBay = examParkingBays.find(b => b.id === 'parallel-1')
   const pShallow = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz), pBay.yaw)
   assert.ok(pShallow && !pShallow.fullyInside, `Car at shallow center of parallel-1 before lowered rear yellow line must NOT pass yet: ${JSON.stringify(pShallow)}`)
-  const pDeep = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz + 1.25), pBay.yaw)
+  const pDeep = evaluateNearestBay(new Vector3(pBay.cx, 0, pBay.cz + 1.75), pBay.yaw)
   assert.ok(pDeep && pDeep.fullyInside, `Car backed deep past lowered rear yellow line inside parallel-1 must pass: ${JSON.stringify(pDeep)}`)
 
   // Single-station scored practice via startFromStation -> immediately 100/100 running!

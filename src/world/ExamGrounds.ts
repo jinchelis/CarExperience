@@ -1148,9 +1148,9 @@ export class ExamGrounds {
         const mFront = toWorld(mouthX, hd), mRear = toWorld(mouthX, -hd)
         this.addLine(bRear[0], bRear[1], bFront[0], bFront[1], 0.16, this.materials.yellow, 0.019)
         this.addLine(mRear[0], mRear[1], mFront[0], mFront[1], 0.13, this.materials.yellow, 0.019)
-        // Authentic QCVN yellow REAR WHEEL ACCEPTANCE SENSOR LINES pushed deeper toward the rear curb
-        // so learners back cleanly near the rear end of the 7.40m parallel bay to trigger "Bính boong!"
-        for (const sensorZ of [-2.95, -3.30]) {
+        // Authentic QCVN yellow REAR WHEEL ACCEPTANCE SENSOR LINES pushed deep near the rear curb of the 8.40m parallel bay
+        // so learners MUST straighten the wheel and back straight ~1.2m across them to trigger "Bính boong!"
+        for (const sensorZ of [-3.45, -3.80]) {
           const sl = toWorld(hw - 0.08, sensorZ)
           const sr = toWorld(-hw + 0.08, sensorZ)
           this.addLine(sl[0], sl[1], sr[0], sr[1], 0.16, this.materials.yellow, 0.022)

@@ -144,14 +144,14 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 3.0, z: 46.4, speedKmh: 18.0, radius: 2.0 },
     { x: 8.4, z: 46.4, speedKmh: 6.0, stopAndSteer: 1.0, radius: 0.45 },
     { x: 12.8, z: 41.2, speedKmh: 7.0, radius: 1.2 },
-    { x: 13.30, z: 37.6, speedKmh: 7.5, radius: 1.0 },
+    { x: 13.25, z: 38.2, speedKmh: 7.5, radius: 1.0 },
 
-    // 10. Bài 10B — Textbook 1-Shot Vietnamese Parallel Parking into lengthened 7.40m parallel-1 (cx = 16.0, cz = 32.5, yaw = PI):
+    // 10. Bài 10B — Textbook 1-Shot Vietnamese Parallel Parking into lengthened 8.40m parallel-1 (cx = 16.0, cz = 33.0, yaw = PI):
     // Roll straight along x = 13.55 until mirror aligns with front curb (z = 28.8) -> FULL STOP + crank FULL LEFT (+1) -> 37° NW
-    // -> FULL STOP + R straight -> FULL STOP + R full left -> straighten & BACK smoothly (z = 33.45, backCm ≈ 58cm) across rear yellow lines!
+    // -> FULL STOP + R straight -> FULL STOP + R full left -> straighten & BACK STRAIGHT ~1.2m (z = 34.75, backCm ≈ 28cm) across rear yellow lines!
     { x: 13.55, z: 34.8, speedKmh: 7.5, mirrorDip: true, radius: 1.0, stationEntry: 'parallel-parking' },
-    { x: 13.55, z: 28.8, speedKmh: 5.2, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.50 },
-    { x: 16.0, z: 33.75, speedKmh: 3.6, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.18 },
+    { x: 13.55, z: 28.80, speedKmh: 5.2, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.50 },
+    { x: 16.0, z: 34.65, speedKmh: 2.8, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.18 },
 
     // Clean full-left roll-out from parallel-1 -> Bài 10B Exit Traffic Light (z = 9.8) with RIGHT SIGNAL (R) -> Finish straight (x = 28.5)!
     { x: 12.6, z: 25.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, parallelExit: true, radius: 1.5 },
@@ -629,7 +629,7 @@ export class ExamDemoDriver {
     // 3. HUMAN CLOSED-LOOP BAY SELF-CORRECTION ("Sửa hẹp trái / hẹp phải / lệch góc chuồng!")
     if (wp.parkBay && bayReading?.kind === wp.parkBay && this.adjustCountForWp < 4) {
       const finishedEntryArc = (!wp.parallelManeuver || this.parallelStage >= 3) && (!wp.verticalManeuver || this.verticalStage >= 2)
-      const tightSide = (bayReading.leftCm < 6 || bayReading.rightCm < 6) && bayReading.distanceM < 2.6 && finishedEntryArc
+      const tightSide = (bayReading.leftCm < 2 || bayReading.rightCm < 2) && bayReading.distanceM < 2.6 && finishedEntryArc
       const crookedDeep = bayReading.angleErrorDeg > 10 && bayReading.distanceM < 2.0 && finishedEntryArc
       const backedTooFar = bayReading.backCm < 3 && !bayReading.fullyInside && finishedEntryArc
 
@@ -792,7 +792,7 @@ export class ExamDemoDriver {
         }
       } else if (this.parallelStage === 1) {
         steerCmd = 0
-        if (pos.x >= 14.70) {
+        if (pos.x >= 14.62) {
           this.parallelStage = 2
           this.requestStationarySteer(1.0, 'R', false)
           return
@@ -806,7 +806,7 @@ export class ExamDemoDriver {
         }
       } else {
         const latErr = pos.x - wp.x
-        steerCmd = Math.max(-0.6, Math.min(0.6, latErr * 0.55 + yawFromNorth * 1.7))
+        steerCmd = Math.max(-0.55, Math.min(0.55, -latErr * 0.72 + yawFromNorth * 1.55))
       }
     } else if (wp.parallelExit && pos.x > 14.0) {
       // Right after "Bính boong!" inside parallel bay -> hold FULL LEFT (+1) while rolling forward out of bay so front-right never clips curb!

@@ -114,8 +114,6 @@ export class ExamScoring {
   private readonly wheels2D = new Float64Array(8)
   private readonly sensorCooldown = new Map<string, number>()
   private lastStallCount = -1
-  /** Forward/back driver seat eye offset (local +Z meters from car center) so adjusting "Chỉnh ghế" keeps shoulder/eye sightline centered at 0 cm! */
-  seatOffsetZ = 0
 
   private prevX = Number.NaN
   private prevZ = Number.NaN
@@ -690,7 +688,7 @@ export class ExamScoring {
       if (z > 19.0 && z < 26.0 && absSpeed < 0.20) {
         this.pedStopHold += dt
         if (this.pedStopHold >= 0.25) {
-          const bPillarZ = z - (CAR_BPILLAR_OFFSET + this.seatOffsetZ)
+          const bPillarZ = z - CAR_BPILLAR_OFFSET
           const overshoot = 22.0 - bPillarZ // positive if passed past +22.0 toward -Z
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
@@ -731,7 +729,7 @@ export class ExamScoring {
           this.hillStopped = true
           this.hillDepartElapsedSec = 0
           this.stationElapsedSec = 0
-          const bPillarZ = z - (CAR_BPILLAR_OFFSET + this.seatOffsetZ)
+          const bPillarZ = z - CAR_BPILLAR_OFFSET
           const overshoot = 1.5 - bPillarZ
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
@@ -922,8 +920,8 @@ export class ExamScoring {
       if (x > -19.0 && x < -12.0 && absSpeed < 0.20) {
         this.railStopHold += dt
         if (this.railStopHold >= 0.25) {
-          const bPillarX = x - (CAR_BPILLAR_OFFSET + this.seatOffsetZ) // heading -X: local +Z eye offset shifts world X toward -X
-          const overshoot = -16.0 - bPillarX      // positive if eye/shoulder passed past -16.0 toward rails (-24.5)
+          const bPillarX = x - CAR_BPILLAR_OFFSET // physical chassis/bumper sensor on asphalt (independent of seat adjustment!)
+          const overshoot = -16.0 - bPillarX      // positive if car passed past -16.0 toward rails (-24.5)
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
           if (overshoot < -0.50) {

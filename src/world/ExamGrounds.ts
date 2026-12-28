@@ -884,10 +884,10 @@ export class ExamGrounds {
     this.addRedWhiteCurb(33.8, -2.4, 14.0, -2.4)
     this.addRedWhiteCurb(38.4, 2.8, 22.0, 2.8)
 
-    // Exact Rapier-calibrated 1-shot WHITE shoulder turn-in line at x = 27.50 + crisp red-white reference pole:
-    this.addLine(27.50, -44.4, 27.50, -40.1, 0.24, this.materials.white, 0.020)
-    this.addPole(27.50, 0, -39.7, 1.45, true)
-    this.addBox([27.50, 0.09, -39.9], [0.36, 0.18, 0.36], this.materials.curbBlack)
+    // Exact Rapier-calibrated 1-shot WHITE shoulder turn-in line at x = 28.25 + crisp red-white reference pole (B-pillar / shoulder dead-on -> full left straight into Đôi đũa!):
+    this.addLine(28.25, -44.4, 28.25, -40.1, 0.24, this.materials.white, 0.020)
+    this.addPole(28.25, 0, -39.7, 1.45, true)
+    this.addBox([28.25, 0.09, -39.9], [0.36, 0.18, 0.36], this.materials.curbBlack)
 
     // Crisp yellow entry threshold line right before the 3.8m Đôi đũa rails (9.0m straight approach BEFORE for easy alignment + 3.9m run-out AFTER before Chữ Z!)
     this.addBox([25.5, 0.019, -29.0], [4.4, 0.014, 0.22], this.materials.yellow)

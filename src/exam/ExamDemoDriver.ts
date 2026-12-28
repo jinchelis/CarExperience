@@ -57,19 +57,19 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 59.8, z: 39.8, speedKmh: 7.5, signal: 'none', holdSec: 0.55, radius: 0.45, stationEntry: 'start' },
     { x: 59.8, z: 32.5, speedKmh: 16.5, signal: 'left', radius: 1.6 },
 
-    // 2. Bài 2 — Nhường người đi bộ (align Cột B over YELLOW line z = +22.0 -> bumper ~23cm before WHITE line +19.55!)
-    { x: 59.8, z: 21.95, speedKmh: 9.0, signal: 'none', holdSec: 0.55, radius: 0.35, stationEntry: 'pedestrian' },
+    // 2. Bài 2 — Nhường người đi bộ (align Cột B / shoulder DEAD-ON YELLOW line z = +22.0 & left red-white pole!)
+    { x: 59.8, z: 22.0, speedKmh: 7.0, signal: 'none', holdSec: 0.55, radius: 0.14, stationEntry: 'pedestrian' },
 
-    // 3. Bài 3 — Dốc Đề-pa chuẩn QCVN 10% (15m lên dốc cao 1.50m, rộng 7m · align Cột B over YELLOW line z = +1.5 -> handbrake 0.8s -> climb!)
+    // 3. Bài 3 — Dốc Đề-pa (align Cột B / shoulder DEAD-ON YELLOW line z = +1.5 & left red-white pole -> handbrake 0.8s -> climb!)
     { x: 59.8, z: 10.5, speedKmh: 19.0, radius: 1.8, stationEntry: 'hill-start' },
-    { x: 59.8, z: 1.45, speedKmh: 8.5, holdSec: 0.8, handbrakeHold: true, radius: 0.38 },
+    { x: 59.8, z: 1.50, speedKmh: 6.8, holdSec: 0.8, handbrakeHold: true, radius: 0.14 },
     { x: 59.8, z: -12.0, speedKmh: 19.5, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
-    // North-East corner -> Bài 4B (Creep West on crisp 4.5m single-lane z = -42.5 -> FULL STOP cleanly at x = 28.15 + crank FULL LEFT +1.0 -> dead-center into Đôi đũa with ZERO reversing!)
+    // North-East corner -> Bài 4B (Creep West on crisp 4.5m single-lane z = -42.5 -> FULL STOP with B-pillar/shoulder DEAD-ON white line & pole at x = 28.25 -> crank FULL LEFT +1.0!)
     { x: 56.5, z: -42.4, speedKmh: 11.5, radius: 1.8 },
     { x: 35.0, z: -42.5, speedKmh: 17.5, radius: 1.8 },
-    { x: 28.15, z: -42.5, speedKmh: 5.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
+    { x: 28.25, z: -42.5, speedKmh: 5.0, stopAndSteer: 1.0, radius: 0.16, stationEntry: 'wheel-track-z' },
     { x: 24.79, z: -37.2, speedKmh: 6.2, radius: 0.9 },
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 3.8m đôi đũa (z ∈ [-28.8, -25.0])!
     { x: 24.79, z: -29.0, speedKmh: 7.2, radius: 0.85 },
@@ -126,9 +126,9 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 2.2, z: -1.5, speedKmh: 14.0, signal: 'left', radius: 1.8 },
     { x: 2.2, z: -40.5, speedKmh: 21.5, signal: 'left', radius: 2.2 },
 
-    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto crisp 4.5m North single-lane straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
+    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto crisp 4.5m North single-lane straight heading -X: align Cột B / shoulder DEAD-ON YELLOW line x = -16.0!)
     { x: -3.0, z: -42.35, speedKmh: 12.0, signal: 'none', radius: 1.6 },
-    { x: -15.95, z: -42.35, speedKmh: 9.0, holdSec: 0.55, radius: 0.35, stationEntry: 'rail-crossing' },
+    { x: -16.0, z: -42.35, speedKmh: 7.0, holdSec: 0.55, radius: 0.14, stationEntry: 'rail-crossing' },
     { x: -62.5, z: -42.35, speedKmh: 21.5, radius: 2.2 },
 
     // 9. Bài 9 — Tăng tốc đường bằng on crisp 4.5m OUTER WEST single lane (x = -66.55, left of yellow divider x = -64.3, heading +Z South!)

@@ -87,13 +87,13 @@ export class DrivingInput {
   }
 
   /** Called every fixed physics tick in training mode to advance hold-angle steering smoothly. */
-  stepTraining = (dt: number) => {
+  stepTraining = (dt: number, skipClutch = false) => {
     const s = this.state
     if (!s.trainingMode) return
     const keyAxis = Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft')) - Number(this.keys.has('KeyD') || this.keys.has('ArrowRight'))
     s.steeringInput = this.trainingSteering.update(dt, keyAxis, s.speed, s.steeringHoldMode)
-    // In manual (Hạng B) mode: ShiftLeft = full clutch (95%), Ctrl = smooth slow-ramp 46% half-clutch ("kéo từ từ lên")!
-    if (s.transmission === 'B2') {
+    // In manual (Hạng B) mode: ShiftLeft = full clutch (95%), Ctrl = smooth slow-ramp 50% half-clutch ("kéo từ từ lên")!
+    if (s.transmission === 'B2' && !skipClutch) {
       const target = this.keys.has('ShiftLeft')
         ? 0.95
         : (this.virtualClutch ?? 0)

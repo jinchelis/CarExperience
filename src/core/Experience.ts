@@ -1015,7 +1015,7 @@ export class Experience {
               )
               if (this.practiceRig) this.practiceRig.mirrors.parkingDip = this.examDemo.mirrorDipRequested
             } else {
-              if (!controllerActive) this.drivingInput?.stepTraining(dt)
+              if (!controllerActive) this.drivingInput?.stepTraining(dt, this.gamepadInput?.ownsClutch ?? false)
               else this.drivingInput?.trainingSteering.setDirect(this.carState.steeringInput)
               this.drivingInput?.indicatorCancel.update(this.carState)
             }

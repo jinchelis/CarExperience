@@ -78,9 +78,14 @@ export class GamepadInput {
   private smoothSteer = 0
   private autoCenter = false
   private halfClutchLatch = false
+  private clutchOwned = false
   private lastGlance: 'front' | 'left-bpillar' | 'right-mirror' = 'front'
   private lastWarnRumbleMs = -1000
   private lastCurbRumbleMs = -1000
+
+  get ownsClutch(): boolean {
+    return this.clutchOwned
+  }
 
   constructor(state: CarState, callbacks: GamepadCallbacks = {}) {
     this.state = state
@@ -292,45 +297,17 @@ export class GamepadInput {
       steerTarget = this.filteredStick
     }
 
-    // 2. Progressive Analog Gas, Brake & Clutch
-    let gas = 0
-    let brake = 0
-    let clutch: number | undefined
-
-    if (isWheel) {
-      const trigGas = shapeTrigger(pad.buttons[7]?.value ?? 0, 0.02, 1.15)
-      const trigBrake = shapeTrigger(pad.buttons[6]?.value ?? 0, 0.02, 1.15)
-      const axisGas = this.readAxisPedal(pad, 2)
-      const axisBrake = Math.max(this.readAxisPedal(pad, 5), pad.axes.length <= 4 ? this.readAxisPedal(pad, 1) : 0)
-      const axisClutch = pad.axes.length >= 6 ? this.readAxisPedal(pad, 1) : this.readAxisPedal(pad, 3)
-      gas = Math.max(trigGas, axisGas)
-      brake = Math.max(trigBrake, axisBrake)
-      if (s.transmission === 'B2' && axisClutch > 0.02) clutch = axisClutch
-    } else {
-      // Progressive trigger curves make 1–4 km/h creeping & smooth yellow-line stops effortless on Machenike G5 / Xbox!
-      gas = shapeTrigger(pad.buttons[7]?.value ?? 0, 0.03, 1.45)
-      brake = shapeTrigger(pad.buttons[6]?.value ?? 0, 0.03, 1.35)
-      if (s.transmission === 'B2') {
-        const stickClutch = shapeTrigger(Math.max(0, pad.axes[3] ?? 0), 0.10, 1.2)
-        const latchClutch = this.halfClutchLatch ? 0.50 : 0
-        if (stickClutch > 0.02 || latchClutch > 0) {
-          clutch = Math.max(stickClutch, latchClutch)
-        }
-      } else {
-        this.halfClutchLatch = false
-      }
-    }
-
-    // 3. Edge-triggered button actions
+    // 2. Edge-triggered button actions (run BEFORE pedal/clutch calculation so A half-clutch & L3 Start react on the exact same tick, even mid-turn!)
     const justPressed = (idx: number) => Boolean(pad.buttons[idx]?.pressed && !this.prevButtons[idx])
     if (justPressed(4)) s.toggleIndicator('left')      // LB / Left Paddle: Left signal
     if (justPressed(5)) s.toggleIndicator('right')     // RB / Right Paddle: Right signal
     if (justPressed(1)) { s.toggleHandbrake(); this.rumble('click') } // B / Circle: Handbrake
     if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
     if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
-    // A (button 0): Toggle 50% Half-Clutch ("Nửa côn") in manual Hạng B mode — jumps 0% -> 35% then glides to 50%!
+    // A (button 0): Toggle 50% Half-Clutch ("Nửa côn") in manual Hạng B mode — works seamlessly even while steering/braking!
     if (justPressed(0) && s.transmission === 'B2') {
       this.halfClutchLatch = !this.halfClutchLatch
+      this.clutchOwned = true
       if (this.halfClutchLatch && s.clutch < 0.35) s.clutch = 0.35
       this.rumble('click')
     }
@@ -343,8 +320,8 @@ export class GamepadInput {
       this.autoCenter = true
       this.cb.onStraighten?.()
     }
-    if (justPressed(12) || justPressed(3)) { this.cb.onShiftGear?.(1); this.rumble('click') }  // D-Pad Up / Y: Shift up (P->R->N->D)
-    if (justPressed(13) || justPressed(2)) { this.cb.onShiftGear?.(-1); this.rumble('click') } // D-Pad Down / X: Shift down (D->N->R->P)
+    if (justPressed(12) || justPressed(3)) { this.cb.onShiftGear?.(1); this.rumble('click') }  // D-Pad Up / Y: Shift up (P->R->N->D / R->N->1->2)
+    if (justPressed(13) || justPressed(2)) { this.cb.onShiftGear?.(-1); this.rumble('click') } // D-Pad Down / X: Shift down
 
     // Hold D-Pad Left / Right for 90° B-Pillar / Right Mirror glance
     const glance: 'front' | 'left-bpillar' | 'right-mirror' =
@@ -356,6 +333,50 @@ export class GamepadInput {
     }
 
     this.prevButtons = pad.buttons.map(b => b.pressed)
+
+    // 3. Progressive Analog Gas, Brake & Clutch (independent of steering so A half-clutch ALWAYS engages & releases smoothly!)
+    let gas = 0
+    let brake = 0
+    let clutch: number | undefined
+
+    if (isWheel) {
+      const trigGas = shapeTrigger(pad.buttons[7]?.value ?? 0, 0.02, 1.15)
+      const trigBrake = shapeTrigger(pad.buttons[6]?.value ?? 0, 0.02, 1.15)
+      const axisGas = this.readAxisPedal(pad, 2)
+      const axisBrake = Math.max(this.readAxisPedal(pad, 5), pad.axes.length <= 4 ? this.readAxisPedal(pad, 1) : 0)
+      const axisClutch = pad.axes.length >= 6 ? this.readAxisPedal(pad, 1) : this.readAxisPedal(pad, 3)
+      gas = Math.max(trigGas, axisGas)
+      brake = Math.max(trigBrake, axisBrake)
+      if (s.transmission === 'B2' && (axisClutch > 0.02 || this.clutchOwned)) {
+        this.clutchOwned = axisClutch > 0.02 || s.clutch > 0.002
+        clutch = axisClutch
+      }
+    } else {
+      // Progressive trigger curves make 1–4 km/h creeping & smooth yellow-line stops effortless on Machenike G5 / Xbox!
+      gas = shapeTrigger(pad.buttons[7]?.value ?? 0, 0.03, 1.45)
+      brake = shapeTrigger(pad.buttons[6]?.value ?? 0, 0.03, 1.35)
+      if (s.transmission === 'B2') {
+        const stickClutch = shapeTrigger(Math.max(0, pad.axes[3] ?? 0), 0.10, 1.2)
+        if (stickClutch > 0.02 || this.halfClutchLatch) this.clutchOwned = true
+        if (this.clutchOwned) {
+          clutch = Math.max(stickClutch, this.halfClutchLatch ? 0.50 : 0)
+        }
+      } else {
+        this.halfClutchLatch = false
+        this.clutchOwned = false
+      }
+    }
+
+    // Always advance gamepad-owned clutch smoothly (even if steering/gas/brake are active OR completely idle!)
+    if (clutch !== undefined) {
+      const rate = clutch >= 0.85 ? 1.8 : 0.42
+      const diff = clutch - s.clutch
+      s.clutch = Math.abs(diff) <= rate * dt ? clutch : s.clutch + Math.sign(diff) * rate * dt
+      if (!this.halfClutchLatch && clutch <= 0.002 && s.clutch <= 0.002) {
+        s.clutch = 0
+        this.clutchOwned = false
+      }
+    }
 
     // 4. Smooth zero-jump ownership takeover & authentic Toyota Vios ±1.5-turn (3 turns lock-to-lock = ±540°) steering!
     const holdViosTurns = !isWheel && s.trainingMode && s.steeringHoldMode
@@ -425,11 +446,6 @@ export class GamepadInput {
       s.steeringInput = this.smoothSteer
       s.driveDemand = gas > 0.015 ? gas : 0
       s.brake = brake > 0.015 ? brake : 0
-      if (clutch !== undefined) {
-        const rate = clutch >= 0.85 ? 1.8 : 0.42
-        const diff = clutch - s.clutch
-        s.clutch = Math.abs(diff) <= rate * dt ? clutch : s.clutch + Math.sign(diff) * rate * dt
-      }
       const stillUnwinding = holdViosTurns && absSpeed > 0.28 && Math.abs(this.smoothSteer) > 0.004
       if (!hasMotion && !stillUnwinding && (holdViosTurns || Math.abs(this.smoothSteer) < 0.004)) {
         if (!holdViosTurns) {

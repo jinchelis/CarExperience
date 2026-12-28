@@ -725,11 +725,30 @@ export class ExamGrounds {
     // Separates 5.2m North lane (z=41.2 Westbound Bài 7) & 5.2m South lane (z=46.4 Eastbound Bài 9->10B)!
     // Leave Bài 10B mouth, Bài 11 Finish exit & BÃI ĐỖ XE SW entrance cleanly dashed!
     this.addLine(-58.3, 43.8, 4.2, 43.8, 0.18, this.materials.yellow, 0.017)
-    this.addDashedLaneDivider(6.0, 45.2, 56, 45.2)
-    this.addDashedLaneDivider(6.5, 40.1, 18.0, 40.1, 0.015)
-    this.addLine(18.2, 40.1, 23.2, 40.1, 0.12, this.materials.yellow)
-    this.addDashedLaneDivider(23.5, 40.1, 43.5, 40.1, 0.015)
+    this.addDashedLaneDivider(6.0, 45.2, 17.4, 45.2)
+    this.addDashedLaneDivider(24.0, 45.2, 56, 45.2)
+    this.addDashedLaneDivider(6.5, 40.1, 17.8, 40.1, 0.015)
+    this.addDashedLaneDivider(23.6, 40.1, 43.5, 40.1, 0.015)
     this.addLine(43.5, 40.1, 50.5, 40.1, 0.12, this.materials.yellow)
+    // QCVN 4.2 Diagonal Hatched No-Entry Island ("Vạch chéo kênh hóa") separating Bài 10B Ghép ngang from Bài 11 Kết thúc!
+    {
+      const hx0 = 18.0, hx1 = 23.4, hz0 = 39.2, hz1 = 48.8
+      this.addLine(hx0, hz0, hx1, hz0, 0.16, this.materials.white, 0.017)
+      this.addLine(hx0, hz1, hx1, hz1, 0.16, this.materials.white, 0.017)
+      this.addLine(hx0, hz0, hx0, hz1, 0.16, this.materials.white, 0.017)
+      this.addLine(hx1, hz0, hx1, hz1, 0.16, this.materials.white, 0.017)
+      // 45° diagonal white hatch bars clipped cleanly inside [hx0, hx1] x [hz0, hz1]
+      for (let d = 0.8; d < (hx1 - hx0) + (hz1 - hz0) - 0.6; d += 1.05) {
+        const xStart = Math.max(hx0 + 0.12, hx0 + d - (hz1 - hz0) + 0.12)
+        const zStart = hz0 + d - (xStart - hx0)
+        const xEnd = Math.min(hx1 - 0.12, hx0 + d - 0.12)
+        const zEnd = hz0 + d - (xEnd - hx0)
+        if (xEnd > xStart + 0.25 && zStart >= hz0 + 0.08 && zEnd <= hz1 - 0.08) {
+          this.addLine(xStart, zStart, xEnd, zEnd, 0.22, this.materials.white, 0.017)
+        }
+      }
+    }
+    this.addGroundLetter('↰', 10.5, 46.4, 2.6, Math.PI / 2)
     this.addGroundLetter('↰', -34.6, 41.2, 2.6, Math.PI / 2)
     this.addGroundLetter('↰', -15.1, 41.2, 2.6, Math.PI / 2)
 

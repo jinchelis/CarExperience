@@ -2871,10 +2871,11 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   .trans-btn, .handbrake-btn { padding: 2px 6px; font-size: 9.5px; }
   .gear-btn { height: 24px; font-size: 10.5px; }
   .clutch-row { gap: 3px; }
-  .virtual-deck { left: 10px; right: 10px; bottom: 138px; }
-  .vwheel-wrap { width: 88px; height: 88px; }
-  .vwheel-disc { width: 78px; height: 78px; }
-  .vpedal { width: 48px; height: 64px; font-size: 9.5px; }
+  .virtual-deck { left: 10px; right: 10px; bottom: 164px; }
+  .vwheel-wrap { width: 76px; height: 76px; }
+  .vwheel-disc { width: 68px; height: 68px; }
+  .vpedal { width: 46px; height: 58px; font-size: 9px; }
+  .hud[data-exp-mode="exam"] .hud-toast { display: none; }
 }
 
 

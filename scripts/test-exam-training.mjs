@@ -443,7 +443,7 @@ demoPhysics.dispose()
   hillTest.startExam()
   hillTest.completed.add('start')
   hillTest.completed.add('pedestrian')
-  const hillPos = new Vector3(59.8, 1.0, 1.0)
+  const hillPos = new Vector3(59.8, smoothHillY(1.45), 1.45)
   for (let i = 0; i < 5; i++) hillTest.update(0.1, hillPos, Math.PI, idleCar, 'G') // stop held >= 0.25s
   assert.equal(hillTest.status, 'running', 'Clean hill stop should keep exam running')
   for (let i = 0; i < 31; i++) hillTest.update(1, hillPos, Math.PI, idleCar, 'G')

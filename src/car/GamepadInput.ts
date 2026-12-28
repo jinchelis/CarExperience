@@ -386,7 +386,7 @@ export class GamepadInput {
         if (hasStick) {
           this.autoCenter = false
           const speedWeight = 1 - Math.min(0.28, absSpeed / 22)
-          const spinRate = 1.40 * speedWeight
+          const spinRate = 1.65 * speedWeight
           this.smoothSteer = MathUtils.clamp(this.smoothSteer + steerTarget * spinRate * dt, -1, 1)
         } else if (this.autoCenter) {
           const step = 2.40 * dt

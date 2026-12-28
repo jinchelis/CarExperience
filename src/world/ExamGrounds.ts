@@ -700,7 +700,7 @@ export class ExamGrounds {
     this.addDashedLaneDivider(58, 42, 58, 10)
     this.addDashedLaneDivider(58, -30, 58, -42)
     this.addLine(54.1, 42, 54.1, 10, 0.12, this.materials.yellow)
-    this.addLine(54.1, -30, 54.1, -42, 0.12, this.materials.yellow)
+    this.addLine(54.1, -30, 54.1, -40.1, 0.12, this.materials.yellow)
 
     // North crisp 6.1m single-lane straight (z ∈ [-46.2, -40.1], center -43.2, NO white dashed centerline — solid yellow borders only!)
     // Break solid yellow edge cleanly at Bài 4B entry (x ∈ [22.4, 28.6]) AND Crossroads 5 North junction (x ∈ [-5.2, +5.2])

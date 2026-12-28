@@ -486,7 +486,7 @@ export class ExamScoring {
     let mountedCurb = !onHillRamp && pos.y > 0.34
     if (!mountedCurb) {
       for (let w = 0; w < 4; w++) {
-        if (isWheelOnGrassIsland2D(this.wheels2D[w * 2]!, this.wheels2D[w * 2 + 1]!, 0.30)) {
+        if (isWheelOnGrassIsland2D(this.wheels2D[w * 2]!, this.wheels2D[w * 2 + 1]!, 0.25)) {
           mountedCurb = true
           break
         }
@@ -522,7 +522,7 @@ export class ExamScoring {
       'solid-yellow-line',
       this.currentStation,
       solidYellowDividerSegments2D,
-      0.14,
+      0.16,
       'Bánh xe cán vạch vàng nét liền phân làn',
       'Wheel crossed solid yellow divider line',
     )
@@ -663,9 +663,9 @@ export class ExamScoring {
           const overshoot = 22.0 - bPillarZ // positive if passed past +22.0 toward -Z
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
-          if (overshoot < -0.50) {
+          if (overshoot < -0.45) {
             this.deduct(5, 'pedestrian', `Dừng non trước vạch người đi bộ (${errSign} cm)`, `Stopped too early before yellow line (${errSign} cm)`)
-          } else if (overshoot > 0.50) {
+          } else if (overshoot > 0.45) {
             this.deduct(5, 'pedestrian', `Dừng lố quá vạch người đi bộ (${errSign} cm)`, `Stopped past pedestrian stop line (${errSign} cm)`)
           }
           if (this.status === 'running') {
@@ -704,10 +704,10 @@ export class ExamScoring {
           const overshoot = 1.5 - bPillarZ
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
-          if (overshoot < -0.50) {
+          if (overshoot < -0.45) {
             // Vùng 1 — Dừng chưa tới vạch quy định: chỉ trừ 5 điểm, vẫn được đi tiếp!
             this.deduct(5, 'hill-start', `Dừng ngang dốc chưa tới vạch (${errSign} cm)`, `Stopped too early on hill (${errSign} cm)`)
-          } else if (overshoot > 0.50) {
+          } else if (overshoot > 0.45) {
             // Vùng 2 — Dừng vượt quá vạch quy định ngang dốc: LOẠI TRỰC TIẾP (về 0 điểm)!
             this.deduct(100, 'hill-start', `Dừng ngang dốc quá vạch quy định (${errSign} cm) — Truất quyền thi`, `Stopped past hill stop line (${errSign} cm) — Disqualified`, true)
             this.prevX = x
@@ -767,13 +767,13 @@ export class ExamScoring {
           this.prevZ = z
           return
         }
-        if (rightWheelX < 23.68 || rightWheelX > 24.42) {
+        if (rightWheelX < 23.72 || rightWheelX > 24.38) {
           this.wheelTrackPenalized = true
           this.deduct(5, 'wheel-track-z', 'Bánh xe đè vạch đôi đũa (vệt bánh xe)', 'Right wheel touched wheel-track rails')
         }
       }
       if (this.wheelTrackEntered && x > 23.0 && x < 38.6 && z > -22.2 && z < -5.8) {
-        this.checkSensorLines2D('z-turn-pipe', 'wheel-track-z', zTurnSensorSegments2D, 0.13, 'Bánh xe đè vạch ống hơi đường hẹp vuông góc (chữ Z)', 'Wheel touched Z-turn sensor pipe')
+        this.checkSensorLines2D('z-turn-pipe', 'wheel-track-z', zTurnSensorSegments2D, 0.17, 'Bánh xe đè vạch ống hơi đường hẹp vuông góc (chữ Z)', 'Wheel touched Z-turn sensor pipe')
       }
       if (this.wheelTrackEntered && x <= 16.0 && x > 6.5 && z > -3.0 && z < 3.5) {
         this.completeStation('wheel-track-z', 'intersection', 'Qua bài 4B Chữ Z! Đi thẳng qua đèn tín hiệu ngã tư', 'Z-turn cleared! Go straight through the traffic light')
@@ -812,17 +812,16 @@ export class ExamScoring {
       this.completeStation('intersection', 's-curve', 'Qua ngã tư an toàn! Tiếp theo: Đường vòng 6B (Bo phải 180°)', 'Junction cleared! Next: S-Curve 6B')
     }
 
-    // 6. Bài 6B — Đường vòng quanh co (True Letter "S": AABB trigger activates lightweight 2D XZ "ống hơi" sensor check!)
+    // 6. Bài 6B — Đường vòng quanh co (True Letter "S": ALWAYS active inside S_CURVE_BLOCK so touching yellow/red border immediately deducts -5 pts!)
     if (!this.completed.has('s-curve')) {
-      if (x > S_CURVE_BLOCK.minX && x < -26 && z > -14.5 && z < -8.5) this.sCurveEntered = true
-      if (
-        this.sCurveEntered &&
+      const insideSBlock =
         x > S_CURVE_BLOCK.minX &&
         x < S_CURVE_BLOCK.maxX &&
         z > S_CURVE_BLOCK.minZ &&
         z < S_CURVE_BLOCK.maxZ
-      ) {
-        this.checkSensorLines2D('s-curve-pipe', 's-curve', sCurveSensorSegments2D, 0.13, 'Bánh xe đè vạch ống hơi đường vòng chữ S', 'Wheel touched S-curve sensor pipe')
+      if (insideSBlock) {
+        this.sCurveEntered = true
+        this.checkSensorLines2D('s-curve-pipe', 's-curve', sCurveSensorSegments2D, 0.20, 'Bánh xe đè vạch ống hơi đường vòng chữ S', 'Wheel touched S-curve sensor pipe')
       }
       if (this.sCurveEntered && x > -9.5 && x < 2 && z > -37.5 && z < -26.0) {
         this.completeStation('s-curve', 'vertical-parking', 'Qua vòng Chữ S 6B! Bo phải đi thẳng đèn đỏ vào Ghép dọc 7B', 'S-Curve 6B cleared! Turn right straight through signal to Vertical Parking 7B')
@@ -854,7 +853,7 @@ export class ExamScoring {
         if (bayReading?.kind === 'vertical' && bayReading.distanceM < 3.3 && Math.min(bayReading.leftCm, bayReading.rightCm, bayReading.backCm) < 12) {
           const segs = baySensorSegments2D.get(bayReading.bayId)
           if (segs) {
-            this.checkSensorLines2D(`bay-${bayReading.bayId}`, 'vertical-parking', segs, 0.13, 'Bánh xe đè vạch ống hơi chuồng ghép dọc', 'Wheel crossed vertical bay sensor pipe')
+            this.checkSensorLines2D(`bay-${bayReading.bayId}`, 'vertical-parking', segs, 0.16, 'Bánh xe đè vạch ống hơi chuồng ghép dọc', 'Wheel crossed vertical bay sensor pipe')
           }
         }
       }
@@ -896,9 +895,9 @@ export class ExamScoring {
           const overshoot = -16.0 - bPillarX      // positive if B-pillar passed past -16.0 toward rails (-24.5)
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
-          if (overshoot < -0.50) {
+          if (overshoot < -0.45) {
             this.deduct(5, 'rail-crossing', `Dừng non trước vạch đường sắt (${errSign} cm)`, `Stopped too far from railway yellow line (${errSign} cm)`)
-          } else if (overshoot > 0.50) {
+          } else if (overshoot > 0.45) {
             this.deduct(5, 'rail-crossing', `Dừng lố quá vạch đường sắt (${errSign} cm)`, `Stopped past railway stop line (${errSign} cm)`)
           }
           if (this.status === 'running') {
@@ -924,7 +923,7 @@ export class ExamScoring {
         if (this.speedZonePeakKmh < 20) {
           this.deduct(5, 'speed-change', 'Không đạt tốc độ trên 20 km/h ở bài tăng tốc', 'Did not exceed 20 km/h in speed zone')
         }
-        if (speedKmh > 22) {
+        if (speedKmh > 20.5) {
           this.deduct(5, 'speed-change', 'Chưa giảm tốc độ dưới 20 km/h trước biển kết thúc', 'Did not slow below 20 km/h before end sign')
         }
         if (this.status === 'running') {
@@ -960,7 +959,7 @@ export class ExamScoring {
         if (nearScoredBay && bayReading.distanceM < 3.4 && Math.min(bayReading.leftCm, bayReading.rightCm, bayReading.backCm) < 12) {
           const segs = baySensorSegments2D.get(bayReading.bayId)
           if (segs) {
-            this.checkSensorLines2D(`bay-${bayReading.bayId}`, 'parallel-parking', segs, 0.13, 'Bánh xe đè vạch ống hơi chuồng ghép ngang', 'Wheel crossed parallel bay sensor pipe')
+            this.checkSensorLines2D(`bay-${bayReading.bayId}`, 'parallel-parking', segs, 0.16, 'Bánh xe đè vạch ống hơi chuồng ghép ngang', 'Wheel crossed parallel bay sensor pipe')
           }
         }
       }

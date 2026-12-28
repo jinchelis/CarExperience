@@ -17,11 +17,11 @@ export class TrainingSteering {
   /** Progressive hold timer so short taps make micro-adjustments while holding spins briskly like real hand-over-hand steering! */
   private holdDuration = 0
   private lastKeyAxis = 0
-  /** Base & peak wheel turn rates: starts gentle (0.58 norm/s), ramps smoothly to 1.22 norm/s (~1.1s center-to-lock). */
-  readonly minKeyTurnRate = 0.58
-  readonly maxKeyTurnRate = 1.22
-  /** Natural human hand-over-hand sweep rate for 1-tap Straighten (F) or Full Lock (~0.54s center-to-lock, ~1.08s lock-to-lock). */
-  readonly quickSweepRate = 1.85
+  /** Base & peak wheel turn rates: starts crisp (0.68 norm/s), ramps smoothly to 1.45 norm/s (~0.9s center-to-lock). */
+  readonly minKeyTurnRate = 0.68
+  readonly maxKeyTurnRate = 1.45
+  /** Natural human hand-over-hand sweep rate for 1-tap Straighten (F) or Full Lock (~0.48s center-to-lock). */
+  readonly quickSweepRate = 2.10
 
   get fullLockSide(): 'left' | 'right' | undefined {
     return this.lockedSide

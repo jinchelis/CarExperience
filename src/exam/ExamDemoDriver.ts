@@ -57,12 +57,12 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 59.8, z: 39.8, speedKmh: 7.5, signal: 'none', holdSec: 0.55, radius: 0.45, stationEntry: 'start' },
     { x: 59.8, z: 32.5, speedKmh: 16.5, signal: 'left', radius: 1.6 },
 
-    // 2. Bài 2 — Nhường người đi bộ (align Cột B / shoulder DEAD-ON YELLOW line z = +22.0 & left red-white pole!)
-    { x: 59.8, z: 22.0, speedKmh: 7.0, signal: 'none', holdSec: 0.55, radius: 0.14, stationEntry: 'pedestrian' },
+    // 2. Bài 2 — Nhường người đi bộ (align 3D Cột B DEAD-ON YELLOW line z = +22.0 -> carZ = 21.76, bumper 4cm before white line!)
+    { x: 59.8, z: 21.76, speedKmh: 7.0, signal: 'none', holdSec: 0.55, radius: 0.14, stationEntry: 'pedestrian' },
 
-    // 3. Bài 3 — Dốc Đề-pa (align Cột B / shoulder DEAD-ON YELLOW line z = +1.5 & left red-white pole -> handbrake 0.8s -> climb!)
+    // 3. Bài 3 — Dốc Đề-pa (align 3D Cột B DEAD-ON YELLOW line z = +1.5 -> carZ = 1.26, bumper 4cm before white line -> handbrake 0.8s -> climb!)
     { x: 59.8, z: 10.5, speedKmh: 19.0, radius: 1.8, stationEntry: 'hill-start' },
-    { x: 59.8, z: 1.50, speedKmh: 6.8, holdSec: 0.8, handbrakeHold: true, radius: 0.14 },
+    { x: 59.8, z: 1.26, speedKmh: 6.8, holdSec: 0.8, handbrakeHold: true, radius: 0.14 },
     { x: 59.8, z: -12.0, speedKmh: 19.5, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
@@ -126,9 +126,9 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: 2.2, z: -1.5, speedKmh: 14.0, signal: 'left', radius: 1.8 },
     { x: 2.2, z: -40.5, speedKmh: 21.5, signal: 'left', radius: 2.2 },
 
-    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto crisp 4.5m North single-lane straight heading -X: align Cột B / shoulder DEAD-ON YELLOW line x = -16.0!)
+    // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto crisp 4.5m North single-lane straight heading -X: align 3D Cột B DEAD-ON YELLOW line x = -16.0 -> carX = -16.24!)
     { x: -3.0, z: -42.35, speedKmh: 12.0, signal: 'none', radius: 1.6 },
-    { x: -16.0, z: -42.35, speedKmh: 7.0, holdSec: 0.55, radius: 0.14, stationEntry: 'rail-crossing' },
+    { x: -16.24, z: -42.35, speedKmh: 7.0, holdSec: 0.55, radius: 0.14, stationEntry: 'rail-crossing' },
     { x: -62.5, z: -42.35, speedKmh: 21.5, radius: 2.2 },
 
     // 9. Bài 9 — Tăng tốc đường bằng on crisp 4.5m OUTER WEST single lane (x = -66.55, left of yellow divider x = -64.3, heading +Z South!)

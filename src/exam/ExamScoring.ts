@@ -54,8 +54,9 @@ export interface ExamSnapshot {
 
 const PASS_THRESHOLD = 80
 const MAX_EXAM_SECONDS = 18 * 60
-// Exact Corolla E180 upright exam driver shoulder/eye center (aligned with cockpitEye z=+0.10 & B-pillar z=-0.10 -> 0.00!)
-const CAR_BPILLAR_OFFSET = 0.00
+// Exact Corolla E180 physical 3D B-pillar (trụ B giữa cửa trước & cửa sau) at local z = -0.24m behind car center:
+// When B-pillar sits dead-on the yellow line (e.g. 22.0), front bumper (2.41m ahead) stops ~4cm before the white stop line (19.55)!
+const CAR_BPILLAR_OFFSET = -0.24
 const CAR_HALF_TRACK = 0.74
 
 interface RedLightGate {

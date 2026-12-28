@@ -181,17 +181,17 @@ scorer.update(0.1, new Vector3(59.8, 0, 35.0), Math.PI, car, 'G')
 assert.equal(scorer.score, 95, 'missing left signal at Start should deduct 5 pts')
 assert.equal(scorer.currentStation, 'pedestrian')
 
-// Bài 2: Aligning B-pillar directly over YELLOW line (z = +22.0) -> clean 0-deduction stop!
+// Bài 2: Aligning 3D B-pillar (-0.24m) directly over YELLOW line (z = +22.0 -> carZ = 21.76) -> clean 0-deduction stop!
 car.speed = 0
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(59.8, 0, 21.95), Math.PI, car, 'G')
+  scorer.update(0.1, new Vector3(59.8, 0, 21.76), Math.PI, car, 'G')
 }
 assert.equal(scorer.score, 95, 'B-pillar stop over yellow line +22.0 must pass Bài 2 with 0 deduction')
 assert.equal(scorer.currentStation, 'hill-start')
 
-// Bài 3: Clean stop with B-pillar directly over hill YELLOW line (z = +1.5, >6m up from foot +10) then climb over 1.50m crest (-8.5)
+// Bài 3: Clean stop with 3D B-pillar directly over hill YELLOW line (z = +1.5 -> carZ = 1.26) then climb over crest (-8.5)
 for (let i = 0; i < 4; i++) {
-  scorer.update(0.1, new Vector3(59.8, smoothHillY(1.45), 1.45), Math.PI, car, 'G')
+  scorer.update(0.1, new Vector3(59.8, smoothHillY(1.26), 1.26), Math.PI, car, 'G')
 }
 car.speed = 1.2
 scorer.update(0.1, new Vector3(59.8, 1.5, -8.5), Math.PI, car, 'G')
@@ -776,20 +776,20 @@ demoPhysics.dispose()
   const f2 = new ExamScoring(mockVoice)
   f2.startFromStation('pedestrian')
   auditCar.speed = 0
-  for (let i = 0; i < 4; i++) f2.update(0.1, new Vector3(59.8, 0, 22.55), Math.PI, auditCar, 'G')
-  assert.equal(f2.score, 95, 'Stopping 55 cm before Bài 2 yellow line must deduct 5 pts under strict ±50cm rule')
+  for (let i = 0; i < 4; i++) f2.update(0.1, new Vector3(59.8, 0, 22.35), Math.PI, auditCar, 'G')
+  assert.equal(f2.score, 95, 'Stopping 59 cm before Bài 2 yellow line must deduct 5 pts under strict ±50cm rule')
 
   // 17c. Bài 3 Dốc Đề-pa — 2 distinct sensor zones per official QCVN law:
   // - Zone 1 (stopped early before yellow line >50cm): -5 pts only, STILL RUNNING!
   const f3Early = new ExamScoring(mockVoice)
   f3Early.startFromStation('hill-start')
-  for (let i = 0; i < 4; i++) f3Early.update(0.1, new Vector3(59.8, smoothHillY(2.05), 2.05), Math.PI, auditCar, 'G')
-  assert.equal(f3Early.score, 95, 'Stopping 55 cm BEFORE Bài 3 hill yellow line must deduct 5 pts only')
+  for (let i = 0; i < 4; i++) f3Early.update(0.1, new Vector3(59.8, smoothHillY(1.85), 1.85), Math.PI, auditCar, 'G')
+  assert.equal(f3Early.score, 95, 'Stopping 59 cm BEFORE Bài 3 hill yellow line must deduct 5 pts only')
   assert.equal(f3Early.status, 'running', 'Stopping early on hill must allow continuing exam')
   // - Zone 2a (stopped PAST yellow line >50cm): IMMEDIATE DISQUALIFICATION (0 pts)!
   const f3Past = new ExamScoring(mockVoice)
   f3Past.startFromStation('hill-start')
-  for (let i = 0; i < 4; i++) f3Past.update(0.1, new Vector3(59.8, smoothHillY(0.95), 0.95), Math.PI, auditCar, 'G')
+  for (let i = 0; i < 4; i++) f3Past.update(0.1, new Vector3(59.8, smoothHillY(0.70), 0.70), Math.PI, auditCar, 'G')
   assert.equal(f3Past.status, 'failed', 'Stopping >50 cm PAST Bài 3 hill line must immediately disqualify')
   assert.equal(f3Past.score, 0, 'Immediate disqualification on hill must drop score to 0/100')
   // - Zone 2b (drove straight over hill WITHOUT stopping): IMMEDIATE DISQUALIFICATION (0 pts)!
@@ -852,7 +852,7 @@ demoPhysics.dispose()
   assert.equal(fMulti.score, 85, 'Missing left signal after Bài 7B must deduct 5 pts')
   // Stop 55cm early at Bài 8 Railway (-5 -> 80)
   auditCar.speed = 0
-  for (let i = 0; i < 4; i++) fMulti.update(0.1, new Vector3(-15.45, 0, -42.35), -Math.PI / 2, auditCar, 'G')
+  for (let i = 0; i < 4; i++) fMulti.update(0.1, new Vector3(-15.65, 0, -42.35), -Math.PI / 2, auditCar, 'G')
   assert.equal(fMulti.score, 80, 'Stopping 55cm early at Bài 8 Railway must deduct 5 pts')
   // Cross Bài 11 Finish without right signal (-5 -> 75 -> FAILED!)
   fMulti.completed.add('speed-change')

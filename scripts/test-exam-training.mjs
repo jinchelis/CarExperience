@@ -825,6 +825,15 @@ demoPhysics.dispose()
   fCenterYellow.startFromStation('vertical-parking')
   fCenterYellow.update(0.1, new Vector3(-0.70, 0, 20.0), 0, auditCar, 'G') // left wheel at +0.04 touches x = 0 solid yellow!
   assert.equal(fCenterYellow.score, 95, 'Touching new x = 0 solid yellow centerline must deduct 5 pts')
+  // Hatched no-entry island between Bài 10B & Bài 11 -> -5 pts on touch (still running), driving past into Bài 11 before Bài 10B -> 0 pts FAIL!
+  const fHatch = new ExamScoring(mockVoice)
+  fHatch.startFromStation('parallel-parking')
+  fHatch.update(0.1, new Vector3(20.5, 0, 44.0), Math.PI / 2, auditCar, 'G')
+  assert.equal(fHatch.score, 95, 'Entering hatched no-entry island must deduct 5 pts')
+  assert.equal(fHatch.status, 'running', 'Touching hatched zone alone must deduct 5 pts without instant fail')
+  fHatch.update(0.1, new Vector3(28.5, 0, 36.5), 0, auditCar, 'G')
+  assert.equal(fHatch.status, 'failed', 'Driving past hatched zone into Bài 11 before completing Bài 10B must immediately fail')
+  assert.equal(fHatch.score, 0, 'Wrong sequence into Bài 11 must drop score to 0/100')
 
   // 17e. Bài 5: Running red light (-10 pts) + Bài 7B missing left signal (-5) + Bài 8 stopping 55cm early (-5) + Bài 11 missing right signal (-5) -> 75/100 FAIL!
   const fMulti = new ExamScoring(mockVoice)

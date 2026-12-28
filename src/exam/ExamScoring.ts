@@ -6,6 +6,7 @@ import {
   examEmergencySpots,
   examSequenceTriggerZones,
   examStations,
+  hatchedNoEntryZone2D,
   isInSpeedChangeZone,
   isWheelOnGrassIsland2D,
   projectFourWheels2D,
@@ -530,6 +531,30 @@ export class ExamScoring {
       'Bánh xe cán vạch vàng nét liền phân làn',
       'Wheel crossed solid yellow divider line',
     )
+    // QCVN 4.2 Hatched No-Entry Island between Bài 10B & Bài 11 (-5 pts on touch, repeats every 5s; driving past into Bài 11 triggers wrong-sequence FAIL!)
+    {
+      let wheelInHatch = false
+      for (let w = 0; w < 4; w++) {
+        const wx = this.wheels2D[w * 2]!
+        const wz = this.wheels2D[w * 2 + 1]!
+        if (
+          wx >= hatchedNoEntryZone2D.minX &&
+          wx <= hatchedNoEntryZone2D.maxX &&
+          wz >= hatchedNoEntryZone2D.minZ &&
+          wz <= hatchedNoEntryZone2D.maxZ
+        ) {
+          wheelInHatch = true
+          break
+        }
+      }
+      if (wheelInHatch) {
+        const lastPen = this.sensorCooldown.get('hatched-no-entry') ?? -999
+        if (this.elapsedSec - lastPen >= 5.0) {
+          this.sensorCooldown.set('hatched-no-entry', this.elapsedSec)
+          this.deduct(5, this.currentStation, 'Bánh xe đè vạch chéo kênh hóa dòng xe (vùng cấm đi vào)', 'Wheel entered hatched no-entry island')
+        }
+      }
+    }
     if (this.status !== 'running') {
       this.prevX = x
       this.prevZ = z

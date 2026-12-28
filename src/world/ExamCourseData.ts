@@ -568,6 +568,9 @@ export const solidYellowDividerSegments2D: readonly Segment2D[] = [
   [-68.8, 49.0, -68.8, -44.6],
 ]
 
+/** QCVN 4.2 Diagonal Hatched No-Entry Island separating Bài 10B Ghép ngang & Bài 11 Kết thúc (touching deducts -5 pts!). */
+export const hatchedNoEntryZone2D = { minX: 18.0, maxX: 23.4, minZ: 39.2, maxZ: 48.8 } as const
+
 /** Precomputed 2D XZ black rubber sensor pipe ("ống hơi") segments for widened Bài 4B Đường hẹp vuông góc (Chữ Z, 4.6m curb-to-curb -> 4.24m clear). */
 export const zTurnSensorSegments2D: readonly Segment2D[] = [
   // Inner/outer 90° Z-alley pipes (inset 0.18m from red-white curbs -> 4.24m clear width)

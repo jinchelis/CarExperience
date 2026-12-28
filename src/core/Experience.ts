@@ -919,10 +919,7 @@ export class Experience {
     }
     // Keep engine running when jumping between practice stations
     if (!this.carState.engineRunning && this.carState.ignition === 'OFF') this.carState.toggleEngine()
-    // Auto-dip mirrors when jumping straight to Vertical or Parallel Parking bays!
-    if (this.practiceRig) {
-      this.practiceRig.mirrors.parkingDip = id === 'vertical-parking' || id === 'parallel-parking'
-    }
+    // Keep mirrors under user's manual control (do NOT auto-dip when entering/selecting parking bays!)
     const station = this.examGrounds.stations.find(s => s.id === id)
     if (station) {
       this.overlay.showToast(

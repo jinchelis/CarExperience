@@ -750,8 +750,8 @@ export class ExamGrounds {
     }
     // Dual QCVN sightlines (heading -Z):
     // - YELLOW B-pillar line at z = +22.0 with LEFT-SIDE red-white-black B-pillar sightline pole + curb mark (x = 53.9!) for exact 90° Z-glance!
-    // - WHITE front-bumper line 2.45m ahead at z = +19.55 ("ngó gương trái trùng vạch trắng"!)
-    this.addBox([58.0, 0.015, 22.0 - B_PILLAR_STOP_LEAD], [7.4, 0.014, 0.28], this.materials.white, Math.PI)
+    // - WHITE front-bumper line 2.45m ahead at z = +19.55 extended across left yellow border (54.1) to left curb!
+    this.addBox([57.7, 0.015, 22.0 - B_PILLAR_STOP_LEAD], [8.6, 0.014, 0.28], this.materials.white, Math.PI)
     this.addPole(53.85, 0, 22.0, 1.45, true)
     this.addBox([54.05, 0.09, 22.0], [0.35, 0.18, 0.42], this.materials.curbBlack)
     this.addBox([54.05, 0.09, 22.42], [0.35, 0.18, 0.36], this.materials.white)
@@ -1113,8 +1113,8 @@ export class ExamGrounds {
         this.addLine(br[0], br[1], fr[0], fr[1], 0.07, this.materials.sensorBlack, 0.026)
         this.addLine(bl[0], bl[1], br[0], br[1], 0.07, this.materials.sensorBlack, 0.026)
 
-        // Authentic TWO PARALLEL YELLOW REAR SENSOR LINES inside each vertical bay (matching video step_18.png!)
-        for (const sensorZ of [-1.15, -1.65]) {
+        // Authentic TWO PARALLEL YELLOW REAR SENSOR LINES pushed deeper toward the rear curb of each vertical bay!
+        for (const sensorZ of [-1.70, -2.15]) {
           const sl = toWorld(hw - 0.08, sensorZ)
           const sr = toWorld(-hw + 0.08, sensorZ)
           this.addLine(sl[0], sl[1], sr[0], sr[1], 0.16, this.materials.yellow, 0.022)
@@ -1253,10 +1253,10 @@ export class ExamGrounds {
       this.root.add(armGroup)
     }
 
-    // Yellow B-pillar stop line (x = -16.0) + LEFT-SIDE B-pillar sightline pole & black-white curb band (z = -39.4, directly visible via 90° Z-glance!) + white bumper line (-18.45)!
+    // Yellow B-pillar stop line (x = -16.0) & WHITE bumper line (-18.45) extended past left yellow border (-40.1) to left curb (-39.3) for easy cockpit sightline!
     const yellowX = -16.0
     const whiteX = yellowX - B_PILLAR_STOP_LEAD
-    this.addBox([whiteX, 0.015, -42.35], [4.4, 0.014, 0.28], this.materials.white, -Math.PI / 2)
+    this.addBox([whiteX, 0.015, -41.95], [5.3, 0.014, 0.28], this.materials.white, -Math.PI / 2)
     this.addPole(yellowX, 0, -39.2, 1.45, true)
     this.addBox([yellowX, 0.09, -39.4], [0.42, 0.18, 0.35], this.materials.curbBlack)
     this.addBox([yellowX + 0.42, 0.09, -39.4], [0.36, 0.18, 0.35], this.materials.white)

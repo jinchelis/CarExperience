@@ -109,7 +109,7 @@ function buildExamDemoRoute(): DemoWaypoint[] {
     { x: -36.32, z: 37.5, speedKmh: 7.2, radius: 1.3 },
     { x: -36.32, z: 31.5, speedKmh: 5.5, mirrorDip: true, radius: 1.0, stationEntry: 'vertical-parking' },
     { x: -36.32, z: 26.05, speedKmh: 3.8, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
-    { x: -40.775, z: 26.0, speedKmh: 3.5, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI / 2, holdSec: 0.85, radius: 0.45 },
+    { x: -41.05, z: 26.0, speedKmh: 3.5, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI / 2, holdSec: 0.85, radius: 0.18 },
 
     // Exit vertical-1 (facing East +X): pull straight out East until shoulder aligns with bay mouth curb (x = -36.5) -> FULL STOP + crank FULL RIGHT (-1) -> creep slowly South!
     { x: -36.5, z: 26.0, speedKmh: 4.2, gear: 'D', mirrorDip: false, stopAndSteer: -1.0, radius: 0.45 },

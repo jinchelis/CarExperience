@@ -174,8 +174,9 @@ export class PreStartDirector {
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">LB / RB</kbd><span data-px-vi="Xi-nhan Trái / Phải" data-px-en="Left / Right signals">Xi-nhan Trái / Phải</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">Menu</kbd><span data-px-vi="Đèn khẩn cấp (Hazard)" data-px-en="Hazard lights">Đèn khẩn cấp (Hazard)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">◀ / ▶</kbd><span data-px-vi="Liếc 90° Cột B / Gương P" data-px-en="90° B-Pillar / Right mirror">Liếc 90° Cột B / Gương P</span></div>
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-px-vi="Nửa côn 50% (Bật/Tắt)" data-px-en="Half-Clutch 50% (Toggle)">Nửa côn 50% (Bật/Tắt)</span></div>
-                <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓ / A</kbd><span data-px-vi="Rà côn (Số sàn)" data-px-en="Manual clutch">Rà côn (Số sàn)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">A</kbd><span data-px-vi="Nửa côn 50% (Số sàn)" data-px-en="Half-Clutch 50% (Manual)">Nửa côn 50% (Số sàn)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">L3</kbd><span data-px-vi="Đề nổ / Tắt máy (Start)" data-px-en="Engine Start / Stop">Đề nổ / Tắt máy (Start)</span></div>
+                <div class="veh-xbox-row"><kbd class="kbd-xbox">RS↓</kbd><span data-px-vi="Rà côn tuyến tính (Số sàn)" data-px-en="Analog clutch (Manual)">Rà côn tuyến tính (Số sàn)</span></div>
                 <div class="veh-xbox-row"><kbd class="kbd-xbox">View</kbd><span data-px-vi="Đổi góc camera" data-px-en="Switch camera">Đổi góc camera</span></div>
               </div>
               <p class="prestart-xbox-note"></p>

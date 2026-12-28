@@ -367,8 +367,8 @@ export const examParkingBays: readonly ParkingBayZone[] = [
 /** All FULL-WIDTH (7.4m across both lanes!) yellow stop lines matching Image 1. */
 export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-start', station: 'start', x: 58.0, y: 0, z: 36.0, width: 7.4, yaw: Math.PI, poleOffsetBack: 0 },
-  // Bài 2 Pedestrian (East straight heading -Z): yellow B-pillar line z = +22.0, white bumper line z = +19.55
-  { id: 'stop-pedestrian', station: 'pedestrian', x: 58.0, y: 0, z: 22.0, width: 7.4, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  // Bài 2 Pedestrian (East straight heading -Z): yellow B-pillar line z = +22.0 extended past left yellow border to left curb!
+  { id: 'stop-pedestrian', station: 'pedestrian', x: 57.7, y: 0, z: 22.0, width: 8.6, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
   // Bài 3 QCVN 10% Hill (15m climb -> 1.50m crest, 7m wide): yellow B-pillar line z = +1.5 (8.5m up from foot +10 -> rear bumper 6.33m past foot!), white bumper line z = -0.95
   { id: 'stop-hill', station: 'hill-start', x: 58.0, y: smoothHillY(1.5), z: 1.5, width: 6.8, yaw: Math.PI, poleOffsetBack: B_PILLAR_STOP_LEAD },
   // Bài 5 Center Crossroads (0, +2) — compact realistic Vietnamese exam intersection!
@@ -378,8 +378,8 @@ export const examStopLines: readonly StopLineSensor[] = [
   { id: 'stop-int-w', station: 'intersection', x: -5.8, y: 0, z: 2.0, width: 7.0, yaw: Math.PI / 2, poleOffsetBack: 0 },
   // Bài 10B exit traffic light (aligned with rightward-shifted driving lane x = +12.2!)
   { id: 'stop-parallel-exit', station: 'parallel-parking', x: 12.2, y: 0, z: 9.8, width: 7.0, yaw: Math.PI, poleOffsetBack: 0 },
-  // Bài 8 Railway crossing (crisp 4.5m single-lane North straight z ∈ [-44.6, -40.1], heading -X): yellow B-pillar line x = -16.0
-  { id: 'stop-rail', station: 'rail-crossing', x: -16.0, y: 0, z: -42.35, width: 4.4, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
+  // Bài 8 Railway crossing (crisp 4.5m single-lane North straight, extended across left yellow line -40.1 to left curb -39.3 for cockpit sightline!)
+  { id: 'stop-rail', station: 'rail-crossing', x: -16.0, y: 0, z: -41.95, width: 5.3, yaw: -Math.PI / 2, poleOffsetBack: B_PILLAR_STOP_LEAD },
   // Bài 11 Extended Finish straight (shifted rightward to x = +28.5 and extended South to z = +35.0!)
   { id: 'stop-finish', station: 'finish', x: 28.5, y: 0, z: 35.0, width: 7.4, yaw: 0, poleOffsetBack: 0 },
 ]
@@ -660,11 +660,11 @@ export function evaluateNearestBay(carPos: Vector3, carYaw: number): BayHelperRe
   const angleErrorDeg = Math.round(Math.abs(deltaYaw) * 180 / Math.PI)
 
   // Authentic QCVN bay acceptance:
-  // - Vertical bay: all 4 corners inside inner yellow/black bounds + rear wheels past twin yellow acceptance lines (<= 8°).
+  // - Vertical bay (5.55m × 2.65m): all 4 corners inside inner yellow/black bounds + rear wheels past deeper twin yellow lines (backCm ∈ [2, 65] cm, <= 8°).
   // - Parallel bay (8.40m × 2.40m): must straighten wheel & back straight ~1.2m past the lowered rear yellow lines (backCm ∈ [2, 45] cm, angle <= 8°)!
   const fullyInside = bestBay.kind === 'parallel'
     ? leftCm >= 5 && rightCm >= 5 && backCm >= 2 && backCm <= 45 && frontCm >= 5 && angleErrorDeg <= 8
-    : leftCm >= 0 && rightCm >= 0 && backCm >= 0 && frontCm >= 0 && angleErrorDeg <= 8
+    : leftCm >= 0 && rightCm >= 0 && backCm >= 2 && backCm <= 65 && frontCm >= 0 && angleErrorDeg <= 8
   return {
     bayId: bestBay.id,
     kind: bestBay.kind,

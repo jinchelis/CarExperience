@@ -312,10 +312,9 @@ export class GamepadInput {
       brake = shapeTrigger(pad.buttons[6]?.value ?? 0, 0.03, 1.35)
       if (s.transmission === 'B2') {
         const stickClutch = shapeTrigger(Math.max(0, pad.axes[3] ?? 0), 0.10, 1.2)
-        const btnClutch = pad.buttons[0]?.pressed ? 0.92 : 0
         const latchClutch = this.halfClutchLatch ? 0.50 : 0
-        if (stickClutch > 0.02 || btnClutch > 0 || latchClutch > 0) {
-          clutch = Math.max(stickClutch, btnClutch, latchClutch)
+        if (stickClutch > 0.02 || latchClutch > 0) {
+          clutch = Math.max(stickClutch, latchClutch)
         }
       } else {
         this.halfClutchLatch = false
@@ -329,10 +328,15 @@ export class GamepadInput {
     if (justPressed(1)) { s.toggleHandbrake(); this.rumble('click') } // B / Circle: Handbrake
     if (justPressed(9)) s.toggleHazards()              // Menu / Start: Hazards
     if (justPressed(8)) this.cb.onSwitchCamera?.()     // View / Select: Switch Camera
-    // L3 (button 10): Toggle 50% Half-Clutch ("Nửa côn") — jumps past free-play to 35% then glides smoothly to 50%!
-    if (justPressed(10) && s.transmission === 'B2') {
+    // A (button 0): Toggle 50% Half-Clutch ("Nửa côn") in manual Hạng B mode — jumps 0% -> 35% then glides to 50%!
+    if (justPressed(0) && s.transmission === 'B2') {
       this.halfClutchLatch = !this.halfClutchLatch
       if (this.halfClutchLatch && s.clutch < 0.35) s.clutch = 0.35
+      this.rumble('click')
+    }
+    // L3 (button 10, nhấn analog trái): Start / Stop Engine (Đề nổ / Tắt máy)!
+    if (justPressed(10)) {
+      s.toggleEngine()
       this.rumble('click')
     }
     if (justPressed(11)) {                             // R3: Fast Smooth Straighten back to 0° (Toyota Vios center)

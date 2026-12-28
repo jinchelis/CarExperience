@@ -129,20 +129,28 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   position: relative;
   width: min(760px, 84vw);
   height: min(440px, 50vh);
-  border-radius: 4px;
-  border: 1px solid rgba(223, 211, 188, 0.28);
-  /* Massive gallery mat around the transparent live 3D aperture */
+  border-radius: 3px;
+  /* Museum gilded gold frame inspired by starrynightrider.com ("Step into the Painting") */
+  border: 11px solid transparent;
+  background:
+    linear-gradient(#0b0f16, #0b0f16) padding-box,
+    linear-gradient(135deg, #f3dc97 0%, #c9a14a 24%, #8d6822 50%, #e7cb7b 76%, #b28735 100%) border-box;
+  /* Massive dark gallery wall around the gilded aperture */
   box-shadow:
-    0 0 0 100vmax rgba(8, 11, 17, 0.94),
-    inset 0 0 42px rgba(6, 9, 15, 0.38),
-    0 0 0 1px rgba(255, 255, 255, 0.05);
-  transition: opacity 0.85s ease, transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+    0 0 0 100vmax rgba(12, 14, 24, 0.96),
+    0 24px 68px rgba(0, 0, 0, 0.72),
+    inset 0 0 28px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(247, 226, 162, 0.35);
+  will-change: transform, opacity;
+  transition:
+    transform 1.38s cubic-bezier(0.32, 0.02, 0.16, 1),
+    opacity 0.95s ease 0.42s;
 }
 
 .prestart[data-phase="flyin"] .prestart-frame,
 .prestart[data-phase="active"] .prestart-frame {
   opacity: 0;
-  transform: scale(1.22);
+  transform: scale(2.65);
 }
 
 .prestart-corner {
@@ -2975,16 +2983,17 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 
 
 /* ==========================================================================
-   Pre-Start Real Automotive Hero Photograph inside Editorial Frame
+   Pre-Start Full-Map Museum Painting inside Gilded Frame ("Step into the Painting")
    ========================================================================== */
 .prestart-hero-media {
   position: absolute;
   inset: 0;
   margin: 0;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 1px;
   background: #0b0f16;
-  transition: opacity 0.65s ease;
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.48);
+  transition: opacity 0.88s ease 0.32s;
 }
 .prestart[data-phase="flyin"] .prestart-hero-media,
 .prestart[data-phase="active"] .prestart-hero-media {
@@ -2995,8 +3004,13 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 54%;
-  filter: contrast(1.03) saturate(0.96);
+  object-position: center center;
+  filter: contrast(1.04) saturate(1.08);
+  transition: transform 1.35s cubic-bezier(0.32, 0.02, 0.16, 1);
+}
+.prestart[data-phase="flyin"] .prestart-hero-photo,
+.prestart[data-phase="active"] .prestart-hero-photo {
+  transform: scale(1.18);
 }
 .prestart-hero-caption {
   position: absolute;
@@ -3008,6 +3022,11 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   padding: 28px 18px 12px;
   background: linear-gradient(180deg, transparent 0%, rgba(9, 12, 18, 0.82) 100%);
   pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.prestart[data-phase="flyin"] .prestart-hero-caption,
+.prestart[data-phase="active"] .prestart-hero-caption {
+  opacity: 0;
 }
 .prestart-hero-tag {
   font-size: 10.5px;

@@ -663,9 +663,9 @@ export class ExamScoring {
           const overshoot = 22.0 - bPillarZ // positive if passed past +22.0 toward -Z
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
-          if (overshoot < -0.45) {
+          if (overshoot < -0.50) {
             this.deduct(5, 'pedestrian', `Dừng non trước vạch người đi bộ (${errSign} cm)`, `Stopped too early before yellow line (${errSign} cm)`)
-          } else if (overshoot > 0.45) {
+          } else if (overshoot > 0.50) {
             this.deduct(5, 'pedestrian', `Dừng lố quá vạch người đi bộ (${errSign} cm)`, `Stopped past pedestrian stop line (${errSign} cm)`)
           }
           if (this.status === 'running') {
@@ -704,10 +704,10 @@ export class ExamScoring {
           const overshoot = 1.5 - bPillarZ
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
-          if (overshoot < -0.45) {
+          if (overshoot < -0.50) {
             // Vùng 1 — Dừng chưa tới vạch quy định: chỉ trừ 5 điểm, vẫn được đi tiếp!
             this.deduct(5, 'hill-start', `Dừng ngang dốc chưa tới vạch (${errSign} cm)`, `Stopped too early on hill (${errSign} cm)`)
-          } else if (overshoot > 0.45) {
+          } else if (overshoot > 0.50) {
             // Vùng 2 — Dừng vượt quá vạch quy định ngang dốc: LOẠI TRỰC TIẾP (về 0 điểm)!
             this.deduct(100, 'hill-start', `Dừng ngang dốc quá vạch quy định (${errSign} cm) — Truất quyền thi`, `Stopped past hill stop line (${errSign} cm) — Disqualified`, true)
             this.prevX = x
@@ -895,9 +895,9 @@ export class ExamScoring {
           const overshoot = -16.0 - bPillarX      // positive if B-pillar passed past -16.0 toward rails (-24.5)
           const errCm = Math.round(overshoot * 100)
           const errSign = errCm >= 0 ? `+${errCm}` : `${errCm}`
-          if (overshoot < -0.45) {
+          if (overshoot < -0.50) {
             this.deduct(5, 'rail-crossing', `Dừng non trước vạch đường sắt (${errSign} cm)`, `Stopped too far from railway yellow line (${errSign} cm)`)
-          } else if (overshoot > 0.45) {
+          } else if (overshoot > 0.50) {
             this.deduct(5, 'rail-crossing', `Dừng lố quá vạch đường sắt (${errSign} cm)`, `Stopped past railway stop line (${errSign} cm)`)
           }
           if (this.status === 'running') {

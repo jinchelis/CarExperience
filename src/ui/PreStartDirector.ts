@@ -126,7 +126,7 @@ export class PreStartDirector {
           <span class="prestart-corner br" aria-hidden="true"></span>
           ${mode === 'exam' ? `
             <figure class="prestart-hero-media">
-              <img class="prestart-hero-photo" src="${import.meta.env.BASE_URL}images/prestart-exam-hero.jpg" alt="Toyota Vios / Corolla trainer on Vietnam B1/B2 driving exam course" decoding="async" />
+              <img class="prestart-hero-photo" src="${import.meta.env.BASE_URL}images/prestart-exam-hero.jpg?v=map1" alt="Toàn cảnh 11 bài thi sa hình hạng B — Car Experience" decoding="async" />
               <figcaption class="prestart-hero-caption">
                 <span class="prestart-hero-tag"></span>
                 <span class="prestart-hero-meta"></span>
@@ -246,12 +246,12 @@ export class PreStartDirector {
 
   private configureCameraAnchors(mode: ExperienceMode) {
     if (mode === 'exam') {
-      // Elevated overlook across the authentic bottom straight (Start, Pedestrian, 10% Đề-pa ramp & 2-lane markings)
-      this.galleryAnchor.set(-22, 24, 70)
-      this.galleryLookAt.set(-24, 1.2, 42)
-      this.flyMidPos1.set(-38, 16, 56)
-      this.flyMidPos2.set(-57, 10, 46)
-      this.flyMidTarget.set(-51, 1.2, 45.8)
+      // High bird's-eye panoramic overlook matching the gilded full-map painting -> swoops straight into the Start line!
+      this.galleryAnchor.set(0, 62, 82)
+      this.galleryLookAt.set(0, 0, 2)
+      this.flyMidPos1.set(28, 34, 68)
+      this.flyMidPos2.set(52, 12, 56)
+      this.flyMidTarget.set(58, 1.2, 40)
     } else {
       // Overlook above Sakura Canal & Bridge looking toward the town & SLS
       this.galleryAnchor.set(78, 18.5, 76)

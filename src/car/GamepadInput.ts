@@ -26,15 +26,15 @@ const WHEEL_ID_REGEX = /wheel|g29|g920|g923|g27|g25|driving\s?force|thrustmaster
 
 /**
  * Precision dual-zone steering curve for Hall-Effect / Xbox thumbsticks (e.g. Machenike G5):
- * - Smooth micro-deadzone eliminates drift without a "dead step" feeling
- * - Cubic-linear blend (`0.38*x + 0.62*x^3`) gives surgical precision around straight-ahead (±15° for Bài 4B Đôi đũa)
- *   while still reaching full ±540° lock smoothly at the stick rim for Bài 4Z, 6B, 7B & 10B!
+ * - Smooth micro-deadzone (0.08) eliminates drift and accidental thumb twitch
+ * - Heavy cubic blend (`0.12*x + 0.88*x^3`) gives ultra-fine, calm micro-adjustments on small stick nudges
+ *   while still reaching full ±540° lock smoothly at the stick rim!
  */
-export function shapeGamepadStick(raw: number, deadzone = 0.065): number {
+export function shapeGamepadStick(raw: number, deadzone = 0.08): number {
   const abs = Math.abs(raw)
   if (abs <= deadzone) return 0
   const norm = Math.min(1, (abs - deadzone) / (1 - deadzone))
-  const shaped = 0.38 * norm + 0.62 * norm * norm * norm
+  const shaped = 0.12 * norm + 0.88 * norm * norm * norm
   return Math.sign(raw) * shaped
 }
 
@@ -280,7 +280,7 @@ export class GamepadInput {
     if (isWheel) {
       steerTarget = -applyLinearDeadzone(rawSteer, 0.006)
     } else {
-      const shaped = -shapeGamepadStick(rawSteer, 0.065)
+      const shaped = -shapeGamepadStick(rawSteer, 0.08)
       // Gentle speed-sensitive stabilization above 15 km/h (Bài 9 speed-change straight) while keeping 100% full lock <= 15 km/h
       const speedAuthority = speedKmh <= 15 ? 1 : MathUtils.clamp(1 - (speedKmh - 15) / 55, 0.72, 1)
       const desired = shaped * speedAuthority
@@ -386,7 +386,7 @@ export class GamepadInput {
         if (hasStick) {
           this.autoCenter = false
           const speedWeight = 1 - Math.min(0.28, absSpeed / 22)
-          const spinRate = 1.65 * speedWeight
+          const spinRate = 1.02 * speedWeight
           this.smoothSteer = MathUtils.clamp(this.smoothSteer + steerTarget * spinRate * dt, -1, 1)
         } else if (this.autoCenter) {
           const step = 2.40 * dt

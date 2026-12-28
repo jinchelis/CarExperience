@@ -54,118 +54,118 @@ function buildExamDemoRoute(): DemoWaypoint[] {
 
   return [
     // 1. Bài 1 — Line up straight before START line (z = 39.8) & stop briefly to trigger "Bắt đầu thi!" -> Left signal ON across z = 36!
-    { x: 59.8, z: 39.8, speedKmh: 6.5, signal: 'none', holdSec: 0.60, radius: 0.45, stationEntry: 'start' },
-    { x: 59.8, z: 32.5, speedKmh: 10.0, signal: 'left', radius: 1.6 },
+    { x: 59.8, z: 39.8, speedKmh: 7.5, signal: 'none', holdSec: 0.55, radius: 0.45, stationEntry: 'start' },
+    { x: 59.8, z: 32.5, speedKmh: 16.5, signal: 'left', radius: 1.6 },
 
     // 2. Bài 2 — Nhường người đi bộ (align Cột B over YELLOW line z = +22.0 -> bumper ~23cm before WHITE line +19.55!)
-    { x: 59.8, z: 21.95, speedKmh: 7.5, signal: 'none', holdSec: 0.65, radius: 0.35, stationEntry: 'pedestrian' },
+    { x: 59.8, z: 21.95, speedKmh: 9.0, signal: 'none', holdSec: 0.55, radius: 0.35, stationEntry: 'pedestrian' },
 
-    // 3. Bài 3 — Dốc Đề-pa chuẩn QCVN 10% (15m lên dốc cao 1.50m, rộng 7m · align Cột B over YELLOW line z = +1.5 -> handbrake 0.9s -> climb!)
-    { x: 59.8, z: 10.5, speedKmh: 16.0, radius: 1.8, stationEntry: 'hill-start' },
-    { x: 59.8, z: 1.45, speedKmh: 7.5, holdSec: 0.9, handbrakeHold: true, radius: 0.38 },
-    { x: 59.8, z: -12.0, speedKmh: 18.0, radius: 2.0 },
+    // 3. Bài 3 — Dốc Đề-pa chuẩn QCVN 10% (15m lên dốc cao 1.50m, rộng 7m · align Cột B over YELLOW line z = +1.5 -> handbrake 0.8s -> climb!)
+    { x: 59.8, z: 10.5, speedKmh: 19.0, radius: 1.8, stationEntry: 'hill-start' },
+    { x: 59.8, z: 1.45, speedKmh: 8.5, holdSec: 0.8, handbrakeHold: true, radius: 0.38 },
+    { x: 59.8, z: -12.0, speedKmh: 19.5, radius: 2.0 },
     { x: 59.8, z: -38.5, speedKmh: 22.0, radius: 2.2 },
 
     // North-East corner -> Bài 4B (Creep West on crisp 4.5m single-lane z = -42.5 -> FULL STOP cleanly at x = 28.15 + crank FULL LEFT +1.0 -> dead-center into Đôi đũa with ZERO reversing!)
-    { x: 56.5, z: -42.4, speedKmh: 9.5, radius: 1.8 },
-    { x: 35.0, z: -42.5, speedKmh: 12.0, radius: 1.8 },
-    { x: 28.15, z: -42.5, speedKmh: 4.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
-    { x: 24.79, z: -37.2, speedKmh: 5.2, radius: 0.9 },
+    { x: 56.5, z: -42.4, speedKmh: 11.5, radius: 1.8 },
+    { x: 35.0, z: -42.5, speedKmh: 17.5, radius: 1.8 },
+    { x: 28.15, z: -42.5, speedKmh: 5.5, stopAndSteer: 1.0, radius: 0.50, stationEntry: 'wheel-track-z' },
+    { x: 24.79, z: -37.2, speedKmh: 6.2, radius: 0.9 },
     // Southbound along x = 24.79 -> right tire rides dead-center at x = 24.05 inside 3.8m đôi đũa (z ∈ [-28.8, -25.0])!
-    { x: 24.79, z: -29.0, speedKmh: 5.8, radius: 0.85 },
-    { x: 24.79, z: -24.8, speedKmh: 5.5, radius: 0.85 },
+    { x: 24.79, z: -29.0, speedKmh: 7.2, radius: 0.85 },
+    { x: 24.79, z: -24.8, speedKmh: 6.5, radius: 0.85 },
     // Authentic crisp 4.2m Chữ Z (90° LEFT -> short leg -> 90° RIGHT): hug outer wall & pre-steer cleanly BEFORE reaching wall (ZERO bumper bumps, ZERO reversing!)
-    { x: 24.79, z: -21.55, speedKmh: 4.2, stopAndSteer: 1.0, radius: 0.45 },
-    { x: 28.8, z: -19.55, speedKmh: 4.8, radius: 0.95 },
-    { x: 33.45, z: -19.55, speedKmh: 4.2, stopAndSteer: -1.0, radius: 0.45 },
-    { x: 36.1, z: -15.5, speedKmh: 5.2, radius: 0.95 },
-    { x: 36.1, z: -3.2, speedKmh: 6.8, radius: 1.1 },
-    { x: 33.0, z: 0.2, speedKmh: 7.0, radius: 1.3 },
-    { x: 14.5, z: 0.2, speedKmh: 14.0, radius: 1.8 },
+    { x: 24.79, z: -21.55, speedKmh: 4.8, stopAndSteer: 1.0, radius: 0.45 },
+    { x: 28.8, z: -19.55, speedKmh: 5.8, radius: 0.95 },
+    { x: 33.45, z: -19.55, speedKmh: 4.8, stopAndSteer: -1.0, radius: 0.45 },
+    { x: 36.1, z: -15.5, speedKmh: 6.5, radius: 0.95 },
+    { x: 36.1, z: -3.2, speedKmh: 9.0, radius: 1.1 },
+    { x: 33.0, z: 0.2, speedKmh: 9.0, radius: 1.3 },
+    { x: 14.5, z: 0.2, speedKmh: 19.0, radius: 1.8 },
 
     // 5. Bài 5 — Straight West through Crossroads 5 (stop line x = +5.8, zero S-jog!)
-    { x: 9.2, z: 0.2, speedKmh: 9.0, waitRedLight: true, radius: 1.3, stationEntry: 'intersection' },
-    { x: 0.0, z: 0.2, speedKmh: 13.0, radius: 2.0 },
-    { x: -24.0, z: -2.0, speedKmh: 14.0, radius: 2.0 },
+    { x: 9.2, z: 0.2, speedKmh: 12.0, waitRedLight: true, radius: 1.3, stationEntry: 'intersection' },
+    { x: 0.0, z: 0.2, speedKmh: 17.5, radius: 2.0 },
+    { x: -24.0, z: -2.0, speedKmh: 19.5, radius: 2.0 },
 
     // 6. Bài 6B — Smooth wide sweep around "B" marker (-46.8, -11.4) with ZERO reversing -> Widened True Letter "S" -> turn RIGHT Southbound into Crossroads 5!
-    { x: -42.0, z: -1.2, speedKmh: 9.0, radius: 1.8, stationEntry: 's-curve' },
-    { x: -50.8, z: -1.5, speedKmh: 6.2, radius: 1.6 },
-    { x: -54.2, z: -6.2, speedKmh: 5.0, radius: 1.5 },
-    { x: -51.5, z: -10.8, speedKmh: 4.6, radius: 1.3 },
-    { x: -46.2, z: -11.4, speedKmh: 4.6, radius: 1.1 },
+    { x: -42.0, z: -1.2, speedKmh: 12.0, radius: 1.8, stationEntry: 's-curve' },
+    { x: -50.8, z: -1.5, speedKmh: 7.5, radius: 1.6 },
+    { x: -54.2, z: -6.2, speedKmh: 6.2, radius: 1.5 },
+    { x: -51.5, z: -10.8, speedKmh: 5.6, radius: 1.3 },
+    { x: -46.2, z: -11.4, speedKmh: 5.6, radius: 1.1 },
     ...sCurvePoints,
     // Turn RIGHT out of top-right S-curve mouth (-8.5, -34.6) onto Southbound x = -2.2 straight through Crossroads 5 down to South road (z = 41.2)!
-    { x: -4.2, z: -33.2, speedKmh: 7.5, radius: 1.5 },
-    { x: -2.2, z: -28.0, speedKmh: 10.5, radius: 1.6 },
-    { x: -2.2, z: -6.8, speedKmh: 8.0, waitRedLight: true, radius: 1.3 },
-    { x: -2.2, z: 37.0, speedKmh: 15.0, radius: 2.0 },
+    { x: -4.2, z: -33.2, speedKmh: 9.0, radius: 1.5 },
+    { x: -2.2, z: -28.0, speedKmh: 15.0, radius: 1.6 },
+    { x: -2.2, z: -6.8, speedKmh: 11.0, waitRedLight: true, radius: 1.3 },
+    { x: -2.2, z: 37.0, speedKmh: 20.5, radius: 2.0 },
 
     // 7. Bài 7B — Flipped 2-Court Vertical Bay Parking (opening SOUTH onto wide South road z = 41.2, above double yellow line z = 43.8!):
     // Turn RIGHT Westbound along z = 41.2 -> turn RIGHT Northbound into Court 1 (x = -36.32 hugging West bay curb)
     // -> FULL STOP at bay-center white line (z = 26.15) + crank FULL RIGHT (-1) -> 45° NE -> FULL STOP + R FULL LEFT (+1) -> straight West over twin yellow lines!
-    { x: -6.5, z: 41.2, speedKmh: 9.0, radius: 1.6 },
-    { x: -33.2, z: 41.2, speedKmh: 12.0, radius: 1.8 },
-    { x: -36.32, z: 37.5, speedKmh: 7.2, radius: 1.3 },
-    { x: -36.32, z: 31.5, speedKmh: 5.5, mirrorDip: true, radius: 1.0, stationEntry: 'vertical-parking' },
-    { x: -36.32, z: 26.05, speedKmh: 3.8, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
-    { x: -41.05, z: 26.0, speedKmh: 3.5, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI / 2, holdSec: 0.85, radius: 0.18 },
+    { x: -6.5, z: 41.2, speedKmh: 11.0, radius: 1.6 },
+    { x: -33.2, z: 41.2, speedKmh: 18.0, radius: 1.8 },
+    { x: -36.32, z: 37.5, speedKmh: 8.5, radius: 1.3 },
+    { x: -36.32, z: 31.5, speedKmh: 6.8, mirrorDip: true, radius: 1.0, stationEntry: 'vertical-parking' },
+    { x: -36.32, z: 26.05, speedKmh: 4.5, mirrorDip: true, holdSec: 0.15, stopAndSteer: -1.0, radius: 0.40 },
+    { x: -41.05, z: 26.0, speedKmh: 4.0, gear: 'R', mirrorDip: true, parkBay: 'vertical', verticalManeuver: true, alignYaw: Math.PI / 2, holdSec: 0.75, radius: 0.18 },
 
     // Exit vertical-1 (facing East +X): pull straight out East until shoulder aligns with bay mouth curb (x = -36.5) -> FULL STOP + crank FULL RIGHT (-1) -> creep slowly South!
-    { x: -36.5, z: 26.0, speedKmh: 4.2, gear: 'D', mirrorDip: false, stopAndSteer: -1.0, radius: 0.45 },
-    { x: -34.2, z: 30.8, speedKmh: 5.5, radius: 1.4 },
-    { x: -34.2, z: 38.4, speedKmh: 8.5, radius: 1.4 },
-    { x: -38.5, z: 41.2, speedKmh: 9.5, radius: 1.6 },
-    { x: -57.5, z: 41.2, speedKmh: 12.0, radius: 1.8 },
-    { x: -61.2, z: 37.0, speedKmh: 9.0, radius: 1.5 },
-    { x: -61.2, z: 8.0, speedKmh: 15.0, radius: 1.8 },
-    { x: -56.5, z: 4.2, speedKmh: 10.0, radius: 1.6 },
-    { x: -16.0, z: 4.2, speedKmh: 15.0, radius: 1.8 },
-    { x: -9.2, z: 4.2, speedKmh: 9.5, signal: 'left', waitRedLight: true, radius: 1.3 },
-    { x: -1.5, z: 4.2, speedKmh: 9.5, signal: 'left', radius: 1.5 },
-    { x: 2.2, z: -1.5, speedKmh: 11.5, signal: 'left', radius: 1.8 },
-    { x: 2.2, z: -40.5, speedKmh: 22.0, signal: 'left', radius: 2.2 },
+    { x: -36.5, z: 26.0, speedKmh: 4.8, gear: 'D', mirrorDip: false, stopAndSteer: -1.0, radius: 0.45 },
+    { x: -34.2, z: 30.8, speedKmh: 7.0, radius: 1.4 },
+    { x: -34.2, z: 38.4, speedKmh: 11.0, radius: 1.4 },
+    { x: -38.5, z: 41.2, speedKmh: 12.0, radius: 1.6 },
+    { x: -57.5, z: 41.2, speedKmh: 18.0, radius: 1.8 },
+    { x: -61.2, z: 37.0, speedKmh: 11.0, radius: 1.5 },
+    { x: -61.2, z: 8.0, speedKmh: 20.0, radius: 1.8 },
+    { x: -56.5, z: 4.2, speedKmh: 12.0, radius: 1.6 },
+    { x: -16.0, z: 4.2, speedKmh: 20.0, radius: 1.8 },
+    { x: -9.2, z: 4.2, speedKmh: 11.5, signal: 'left', waitRedLight: true, radius: 1.3 },
+    { x: -1.5, z: 4.2, speedKmh: 11.0, signal: 'left', radius: 1.5 },
+    { x: 2.2, z: -1.5, speedKmh: 14.0, signal: 'left', radius: 1.8 },
+    { x: 2.2, z: -40.5, speedKmh: 21.5, signal: 'left', radius: 2.2 },
 
     // 8. Bài 8 — Tạm dừng đường sắt (Turn LEFT onto crisp 4.5m North single-lane straight heading -X: align Cột B over YELLOW line x = -16.0 -> >6m clear of rails!)
-    { x: -3.0, z: -42.35, speedKmh: 10.0, signal: 'none', radius: 1.6 },
-    { x: -15.95, z: -42.35, speedKmh: 7.5, holdSec: 0.65, radius: 0.35, stationEntry: 'rail-crossing' },
-    { x: -62.5, z: -42.35, speedKmh: 18.0, radius: 2.2 },
+    { x: -3.0, z: -42.35, speedKmh: 12.0, signal: 'none', radius: 1.6 },
+    { x: -15.95, z: -42.35, speedKmh: 9.0, holdSec: 0.55, radius: 0.35, stationEntry: 'rail-crossing' },
+    { x: -62.5, z: -42.35, speedKmh: 21.5, radius: 2.2 },
 
     // 9. Bài 9 — Tăng tốc đường bằng on crisp 4.5m OUTER WEST single lane (x = -66.55, left of yellow divider x = -64.3, heading +Z South!)
-    { x: -66.55, z: -38.5, speedKmh: 10.5, radius: 1.8 },
-    { x: -66.55, z: -22.0, speedKmh: 22.0, radius: 2.2, stationEntry: 'speed-change' },
-    { x: -66.55, z: 8.0, speedKmh: 28.0, radius: 2.5 },
-    { x: -66.55, z: 22.0, speedKmh: 14.0, radius: 2.0 },
-    { x: -66.55, z: 42.0, speedKmh: 14.0, radius: 2.0 },
+    { x: -66.55, z: -38.5, speedKmh: 12.0, radius: 1.8 },
+    { x: -66.55, z: -22.0, speedKmh: 21.0, radius: 2.2, stationEntry: 'speed-change' },
+    { x: -66.55, z: 8.0, speedKmh: 29.0, radius: 2.5 },
+    { x: -66.55, z: 22.0, speedKmh: 15.0, radius: 2.0 },
+    { x: -66.55, z: 42.0, speedKmh: 18.0, radius: 2.0 },
 
     // South straight (below double yellow divider z = 43.8 -> Eastbound lane z = 46.4!)
-    // Stop right at the white centerline sightline of Bài 10B (x = 8.4, z = 46.4), crank FULL LEFT (+1.0) -> dead-straight into x = 13.55!
-    { x: -62.0, z: 46.4, speedKmh: 11.0, radius: 1.8 },
-    { x: 3.0, z: 46.4, speedKmh: 18.0, radius: 2.0 },
-    { x: 8.4, z: 46.4, speedKmh: 6.0, stopAndSteer: 1.0, radius: 0.45 },
-    { x: 12.8, z: 41.2, speedKmh: 7.0, radius: 1.2 },
-    { x: 13.25, z: 38.2, speedKmh: 7.5, radius: 1.0 },
+    // Stop right at the white centerline sightline of Bài 10B (x = 8.2, z = 46.4), crank FULL LEFT (+1.0) -> wide clean ~75cm gap at x = 13.15!
+    { x: -62.0, z: 46.4, speedKmh: 13.0, radius: 1.8 },
+    { x: 3.0, z: 46.4, speedKmh: 21.0, radius: 2.0 },
+    { x: 8.2, z: 46.4, speedKmh: 7.0, stopAndSteer: 1.0, radius: 0.45 },
+    { x: 12.4, z: 41.2, speedKmh: 8.0, radius: 1.2 },
+    { x: 13.05, z: 38.2, speedKmh: 8.5, radius: 1.0 },
 
     // 10. Bài 10B — Textbook 1-Shot Vietnamese Parallel Parking into lengthened 8.40m parallel-1 (cx = 16.0, cz = 33.0, yaw = PI):
-    // Roll straight along x = 13.55 until mirror aligns with front curb (z = 28.8) -> FULL STOP + crank FULL LEFT (+1) -> 37° NW
-    // -> FULL STOP + R straight -> FULL STOP + R full left -> straighten & BACK STRAIGHT ~1.2m (z = 34.75, backCm ≈ 28cm) across rear yellow lines!
-    { x: 13.55, z: 34.8, speedKmh: 7.5, mirrorDip: true, radius: 1.0, stationEntry: 'parallel-parking' },
-    { x: 13.55, z: 28.80, speedKmh: 5.2, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.50 },
-    { x: 16.0, z: 34.65, speedKmh: 2.8, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.85, radius: 0.18 },
+    // Roll straight along wide x = 13.15 (~76cm clean gap from bay curb so mirror sightline is effortless!) until z = 28.8 -> FULL STOP + FULL LEFT (+1) -> 37° NW
+    // -> FULL STOP + R straight -> FULL STOP + R full left -> straighten & BACK STRAIGHT ~1.2m (z = 34.65, backCm ≈ 38cm) across rear yellow lines!
+    { x: 13.15, z: 34.8, speedKmh: 8.5, mirrorDip: true, radius: 1.0, stationEntry: 'parallel-parking' },
+    { x: 13.15, z: 28.80, speedKmh: 5.8, mirrorDip: true, holdSec: 0.15, stopAndSteer: 1.0, radius: 0.50 },
+    { x: 16.0, z: 34.65, speedKmh: 3.4, gear: 'R', mirrorDip: true, parkBay: 'parallel', parallelManeuver: true, alignYaw: Math.PI, holdSec: 0.75, radius: 0.18 },
 
     // Clean full-left roll-out from parallel-1 -> Bài 10B Exit Traffic Light (z = 9.8) with RIGHT SIGNAL (R) -> Finish straight (x = 28.5)!
-    { x: 12.6, z: 25.0, speedKmh: 6.5, gear: 'D', mirrorDip: false, parallelExit: true, radius: 1.5 },
-    { x: 12.4, z: 13.0, speedKmh: 11.0, signal: 'right', waitRedLight: true, radius: 1.3 },
-    { x: 14.5, z: 7.2, speedKmh: 9.0, signal: 'right', radius: 1.6 },
-    { x: 25.0, z: 7.2, speedKmh: 10.5, signal: 'right', radius: 1.6 },
-    { x: 28.5, z: 11.5, speedKmh: 10.0, signal: 'right', radius: 1.6 },
+    { x: 12.6, z: 25.0, speedKmh: 7.5, gear: 'D', mirrorDip: false, parallelExit: true, radius: 1.5 },
+    { x: 12.4, z: 13.0, speedKmh: 14.0, signal: 'right', waitRedLight: true, radius: 1.3 },
+    { x: 14.5, z: 7.2, speedKmh: 11.0, signal: 'right', radius: 1.6 },
+    { x: 25.0, z: 7.2, speedKmh: 13.0, signal: 'right', radius: 1.6 },
+    { x: 28.5, z: 11.5, speedKmh: 12.0, signal: 'right', radius: 1.6 },
 
     // 11. Bài 11 — Kết thúc (Right signal ON straight South along x = 28.5 across z = +35.0 -> 100/100 THI ĐẠT!)
-    { x: 28.5, z: 39.5, speedKmh: 17.0, signal: 'right', radius: 1.8, stationEntry: 'finish' },
+    { x: 28.5, z: 39.5, speedKmh: 20.5, signal: 'right', radius: 1.8, stationEntry: 'finish' },
 
     // Authentic post-exam finish: turn left gently and park cleanly at "ĐỖ TRẢ XE" right in front of NHÀ ĐIỀU HÀNH (school hall) — do NOT enter Start line!
-    { x: 33.2, z: 46.8, speedKmh: 9.5, signal: 'left', radius: 1.6 },
-    { x: 43.0, z: 47.6, speedKmh: 6.5, signal: 'none', holdSec: 0.5, handbrakeHold: true, radius: 0.8 },
+    { x: 33.2, z: 46.8, speedKmh: 11.0, signal: 'left', radius: 1.6 },
+    { x: 43.0, z: 47.6, speedKmh: 7.5, signal: 'none', holdSec: 0.5, handbrakeHold: true, radius: 0.8 },
   ]
 }
 
@@ -276,18 +276,22 @@ export class ExamDemoDriver {
     }
     const absSpeed = Math.abs(state.speed)
     const onHillLaunch = pos.x > 53.5 && pos.x < 63.0 && pos.z < 10.2 && pos.z > -6.5 && state.speed < 1.35
+    const inSpeedAccel = pos.x < -64.2 && pos.z > -18.0 && pos.z < 9.5 && state.gear === '2' && !shifting && state.brake <= 0.12
     const needHalfClutch =
-      shifting ||
-      state.brake > 0.12 ||
-      state.handbrake ||
-      state.gear === 'N' ||
-      absSpeed < 0.85 ||
-      onHillLaunch
+      !inSpeedAccel && (
+        shifting ||
+        state.brake > 0.12 ||
+        state.handbrake ||
+        state.gear === 'N' ||
+        absSpeed < 0.85 ||
+        onHillLaunch
+      )
     const target = needHalfClutch ? 0.50 : 0
     if (needHalfClutch && state.clutch < 0.35) {
       state.clutch = 0.35
     }
-    const rate = needHalfClutch ? 1.8 : 0.75
+    // Release clutch briskly (3.2/s in Bài 9 Gear 2, 1.8/s elsewhere) so Gear 2 bites immediately with ZERO "ù ù" clutch slip!
+    const rate = needHalfClutch ? 2.2 : (inSpeedAccel ? 3.5 : 1.8)
     const diff = target - state.clutch
     state.clutch = Math.abs(diff) <= rate * dt ? target : state.clutch + Math.sign(diff) * rate * dt
   }
@@ -901,11 +905,14 @@ export class ExamDemoDriver {
 
     if (errKmh > 0.35) {
       state.brake = 0
-      // Extra confident throttle when climbing the 12% (1.80m) Đề-pa hill from a dead stop!
+      // Confident throttle on 12% hill climb, Bài 9 Gear 2 speed burst, and crisp straight-road cruising!
       const climbingHill = desiredGear === 'D' && pos.x > 53.5 && pos.x < 63.0 && pos.z < 10.2 && pos.z > -6.5
+      const speedBurst = desiredGear === 'D' && pos.x < -64.2 && pos.z > -18.0 && pos.z < 9.5
       state.driveDemand = climbingHill
         ? Math.min(1, Math.max(0.75, errKmh / 6))
-        : Math.min(1, Math.max(0.12, errKmh / 10))
+        : speedBurst
+          ? Math.min(1, Math.max(0.85, errKmh / 5))
+          : Math.min(1, Math.max(0.18, errKmh / 6.5))
     } else if (errKmh < -0.45) {
       state.driveDemand = 0
       state.brake = Math.min(0.92, (-errKmh - 0.15) / 5.5)

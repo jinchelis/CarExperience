@@ -266,7 +266,7 @@ export class TrainingPanel {
       <div class="training-top-bar">
         <div class="training-station-row">
           <select class="training-station-select" aria-label="Exam station"></select>
-          <button type="button" class="training-chip mirror-dip-btn" aria-pressed="false"></button>
+          <button type="button" class="training-chip mirror-dip-btn" aria-pressed="false" hidden></button>
           <button type="button" class="training-chip traffic-toggle-btn" aria-pressed="true"></button>
           <button type="button" class="training-chip wheel-toggle-btn" aria-pressed="${this.virtualOpen}"></button>
           <button type="button" class="training-chip seat-adjust-btn" aria-pressed="false"></button>

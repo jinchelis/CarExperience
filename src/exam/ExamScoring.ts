@@ -5,6 +5,7 @@ import {
   distPointToSegment2D,
   examEmergencySpots,
   examSequenceTriggerZones,
+  examStations,
   isInSpeedChangeZone,
   isWheelOnGrassIsland2D,
   projectFourWheels2D,
@@ -197,8 +198,11 @@ export class ExamScoring {
     this.resetInternal()
     this.status = 'running'
     this.syncToStation(stationId)
-    this.lastEventVi = `Bắt đầu từ bài đã chọn (${stationId}) — tiếp tục chạy thẳng về đích!`
-    this.lastEventEn = `Started from selected station (${stationId}) — continue forward!`
+    const st = examStations.find(s => s.id === stationId)
+    const nameVi = st?.nameVi ?? stationId
+    const nameEn = st?.nameEn ?? stationId
+    this.lastEventVi = `Bắt đầu từ ${nameVi} — tiếp tục chạy thẳng về đích!`
+    this.lastEventEn = `Started from ${nameEn} — continue forward!`
   }
 
   /**

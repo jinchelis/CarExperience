@@ -970,6 +970,11 @@ export class Experience {
       : Math.min(window.devicePixelRatio, responsiveCap)
     this.renderer.setPixelRatio(Math.max(0.65, dpr))
     this.renderer.setSize(width, height)
+    if (this.cameras && this.mode === 'exam') {
+      this.cameras.cockpit.fov = aspect < 1.55
+        ? Math.min(82, Math.round(72 * Math.pow(1.55 / Math.max(1.0, aspect), 0.35)))
+        : 72
+    }
     this.cameras?.resize(aspect)
   }
 

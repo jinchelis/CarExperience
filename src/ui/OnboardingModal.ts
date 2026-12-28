@@ -19,7 +19,7 @@ const copy = {
     welcomeLead: 'Hệ thống mô phỏng 11 bài thi sa hình hạng B (Số tự động / Số sàn) chuẩn QCVN dành cho học viên và giáo viên hướng dẫn — hoạt động trực tiếp trên trình duyệt, không cần cài đặt.',
     welcomeSpecs: [
       { label: 'Sa hình chuẩn QCVN (18 phút)', value: 'Đủ 11 bài liên hoàn, chấm điểm tự động 100/100 và giới hạn 18 phút chuẩn sát hạch.' },
-      { label: 'Gương & Điểm canh thật', value: 'Gương chiếu hậu trực tiếp, chức năng cụp gương lùi, liếc cột B và chỉnh vị trí ghế.' },
+      { label: 'Gương & Điểm canh thật', value: 'Gương chiếu hậu căn sẵn chuẩn sa hình nhìn rõ bánh sau & vạch chuồng, liếc cột B và chỉnh vị trí ghế.' },
       { label: 'Tương thích máy trường lái', value: 'Tự nhận diện cấu hình yếu, giữ nguyên gương và vạch canh kể cả ở mức đồ họa Cực thấp.' },
     ],
     guideTitle: 'Hướng dẫn sử dụng nhanh',
@@ -38,7 +38,7 @@ const copy = {
       {
         icon: svgIcons.mirror,
         label: 'Canh điểm & Gương',
-        desc: 'Chuyển sang góc nhìn "Khoang Lái" để ngồi trong xe. Giữ phím Z để liếc ngang cột B canh vạch dừng. Bấm "Cụp gương" khi ghép chuồng dọc/ngang và "Chỉnh ghế" để chỉnh tầm mắt.',
+        desc: 'Chuyển sang góc nhìn "Khoang Lái" để ngồi trong xe. Gương hai bên đã căn sẵn chuẩn sa hình nhìn rõ bánh sau và góc chuồng; giữ phím Z để liếc ngang cột B canh vạch dừng và bấm "Chỉnh ghế" để chỉnh tầm mắt.',
       },
       {
         icon: svgIcons.settings,
@@ -96,7 +96,7 @@ const copy = {
       {
         icon: svgIcons.mirror,
         label: 'Mirrors & Sightlines',
-        desc: 'Switch to "Cockpit" to sit inside. Hold Z for a 90° left B-pillar glance, click "Dip Mirrors" for bay parking, and use "Seat" to fine-tune eye height.',
+        desc: 'Switch to "Cockpit" to sit inside. Both wing mirrors are pre-calibrated for exam sightlines (rear tire & bay corners); hold Z for a 90° left B-pillar glance and use "Seat" to fine-tune eye height.',
       },
       {
         icon: svgIcons.settings,

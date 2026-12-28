@@ -166,6 +166,7 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 .prestart-corner.tr { top: -5px; right: -5px; border-top-width: 1.5px; border-right-width: 1.5px; }
 .prestart-corner.bl { bottom: -5px; left: -5px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
 .prestart-corner.br { bottom: -5px; right: -5px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+.prestart[data-exp-mode="exam"] .prestart-corner { display: none; }
 
 .prestart-loader {
   position: absolute;
@@ -2077,9 +2078,9 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 }
 .training-chip:hover { border-color: var(--accent-border); color: var(--text-primary); }
 .training-chip[aria-pressed="true"] {
-  border-color: rgba(111, 217, 178, 0.55);
-  background: rgba(111, 217, 178, 0.16);
-  color: var(--emerald);
+  border-color: rgba(52, 211, 153, 0.78);
+  background: rgba(10, 72, 56, 0.92);
+  color: #d1fae5;
 }
 
 .training-tip {
@@ -2168,8 +2169,8 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   font-size: 11px;
   color: var(--text-primary);
 }
-.bay-pill.is-tight { color: var(--amber); background: rgba(242, 190, 114, 0.14); }
-.bay-pill.is-over { color: var(--crimson); background: rgba(234, 111, 111, 0.2); }
+.bay-pill.is-tight { color: #fcd34d; background: rgba(245, 158, 11, 0.22); }
+.bay-pill.is-over { color: #ff9494; background: rgba(220, 38, 38, 0.30); }
 
 /* Emergency Hazard Alert Banner ("Tình huống nguy hiểm!") */
 .emergency-banner {
@@ -2273,8 +2274,9 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   left: 50%;
   bottom: 58px;
   transform: translateX(-50%);
-  width: min(440px, calc(100vw - 540px));
-  min-width: 310px;
+  width: max-content;
+  max-width: calc(100vw - 520px);
+  min-width: 340px;
   padding: 8px 12px 10px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-hairline);
@@ -2285,30 +2287,33 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   flex-direction: column;
   gap: 7px;
   pointer-events: auto;
+  overflow: hidden;
 }
 
 .steer-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 5px;
+  flex-wrap: nowrap;
 }
 .steer-readout {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--accent);
   white-space: nowrap;
 }
 .steer-mini-btn {
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: 6px;
-  border: 1px solid var(--border-hairline);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-secondary);
-  font-size: 10.5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 22, 34, 0.72);
+  color: var(--text-primary);
+  font-size: 10px;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .steer-mini-btn:hover { border-color: var(--accent-border); color: var(--text-primary); }
 .steer-mini-btn[aria-pressed="true"] {
@@ -2494,12 +2499,12 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   cursor: pointer;
 }
 
-/* On-Screen Virtual Steering Wheel & Pedals (Desktop opt-in / Mobile default) */
+/* On-Screen Virtual Steering Wheel & Pedals (Desktop opt-in / Mobile default — clears full B Sàn clutch dock!) */
 .virtual-deck {
   position: absolute;
   left: 22px;
   right: 22px;
-  bottom: 162px;
+  bottom: 224px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -2846,6 +2851,30 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   .vpedal { width: 54px; height: 70px; font-size: 10px; }
   .prestart-xbox-grid { grid-template-columns: 1fr; }
   .help-header { flex-wrap: wrap; }
+}
+
+/* Mobile Landscape Phones (e.g. 844x390 / 915x412): compact zero-overlap layout for PWA exam practice! */
+@media (max-height: 480px) and (max-width: 960px) {
+  .training-top-bar { top: 8px; gap: 4px; }
+  .training-station-row { flex-wrap: nowrap; gap: 4px; }
+  .training-station-select, .training-chip { height: 26px; line-height: 24px; padding: 0 7px; font-size: 10px; }
+  .training-tip { display: none; }
+  .exam-score-card { top: 44px; left: 10px; width: 178px; padding: 6px 8px; gap: 3px; }
+  .exam-score-pts { font-size: 17px; }
+  .exam-score-event, .exam-deductions { display: none; }
+  .training-steer-dock { bottom: 6px; padding: 4px 7px 5px; gap: 4px; min-width: 0; max-width: calc(100vw - 410px); }
+  .steer-readout { font-size: 9.5px; }
+  .steer-mini-btn { padding: 2px 5px; font-size: 9px; }
+  .steer-scale { display: none; }
+  .training-right-dock { right: 10px; bottom: 8px; }
+  .gearbox-card { width: 186px; padding: 6px 8px; gap: 5px; }
+  .trans-btn, .handbrake-btn { padding: 2px 6px; font-size: 9.5px; }
+  .gear-btn { height: 24px; font-size: 10.5px; }
+  .clutch-row { gap: 3px; }
+  .virtual-deck { left: 10px; right: 10px; bottom: 138px; }
+  .vwheel-wrap { width: 88px; height: 88px; }
+  .vwheel-disc { width: 78px; height: 78px; }
+  .vpedal { width: 48px; height: 64px; font-size: 9.5px; }
 }
 
 

@@ -41,11 +41,11 @@ export class LiveMirrors {
       if (leftGeo) {
         this.addUnit('left', leftGeo, {
           camPos: new Vector3(1.06, 0.96, 0.56),
-          // Normal un-dipped highway driving angle: level rear view along side body & horizon!
-          baseLook: new Vector3(1.22, 0.92, -12.0),
-          // Dipped ("Cụp gương"): tilts sharply down onto rear wheel contact patch, yellow/black bay lines & vivid red corner poles!
-          dipLook: new Vector3(0.84, 0.02, -1.75),
-          fov: 48,
+          // Permanent Vietnam sa hình wing-mirror calibration: frames rear door/fender on inner 25% & rear tire,
+          // yellow/black bay sensor lines, curbs & corner poles on outer 75% (no "Cụp gương" toggle needed!).
+          baseLook: new Vector3(0.94, 0.14, -2.55),
+          dipLook: new Vector3(0.94, 0.14, -2.55),
+          fov: 54,
           aspect: 0.211 / 0.126,
           res: [512, 320],
         })
@@ -53,9 +53,10 @@ export class LiveMirrors {
       if (rightGeo) {
         this.addUnit('right', rightGeo, {
           camPos: new Vector3(-1.06, 0.96, 0.56),
-          baseLook: new Vector3(-1.22, 0.92, -12.0),
-          dipLook: new Vector3(-0.84, 0.02, -1.75),
-          fov: 48,
+          // Permanent Vietnam sa hình right wing-mirror calibration for Đôi đũa, Ghép dọc & Ghép ngang sightlines!
+          baseLook: new Vector3(-0.94, 0.14, -2.55),
+          dipLook: new Vector3(-0.94, 0.14, -2.55),
+          fov: 54,
           aspect: 0.211 / 0.126,
           res: [512, 320],
         })
